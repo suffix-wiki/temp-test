@@ -1,1 +1,2 @@
-# karate-game
+# temp-test
+一時的に動作確認するためだけのリポジトリ
