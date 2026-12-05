@@ -1,0 +1,1687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GeoNavigator Pro - 位置情報取得・診断・確認ツール</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Leaflet.js CSS (地図表示用・フォールバック対応) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <!-- Google Fonts: Inter & Noto Sans JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Leaflet地図コンテナの高さ確保とZ-index制御 */
+    #map-container {
+      min-height: 300px;
+      height: 100%;
+      width: 100%;
+      z-index: 10;
+    }
+    /* レーダーアニメーション */
+    @keyframes radar-pulse {
+      0% {
+        transform: scale(0.35);
+        opacity: 0.85;
+      }
+      100% {
+        transform: scale(1.4);
+        opacity: 0;
+      }
+    }
+    .radar-ring {
+      animation: radar-pulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    .radar-ring-delayed {
+      animation: radar-pulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) 1.2s infinite;
+    }
+    /* スクロールバー調整 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- トースト通知エリア (alert()代替) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ヘッダー -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">GeoNavigator Pro</h1>
+            <span id="device-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">検出中...</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">マルチデバイス対応・位置情報取得＆環境トラブル自動診断</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- 環境再診断ボタン -->
+        <button
+          id="btn-rediagnose"
+          type="button"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-xs font-medium flex items-center gap-1.5"
+          title="環境と権限を再診断"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden md:inline">環境再診断</span>
+        </button>
+
+        <!-- ダークモード切替 -->
+        <button
+          id="btn-theme"
+          type="button"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition"
+          aria-label="テーマ切替"
+          title="ダーク/ライトモード切替"
+        >
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 1. 環境・権限リアルタイム診断バー -->
+    <section aria-label="環境診断ステータス" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <h2 class="text-sm font-bold text-slate-700 dark:text-slate-200 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          環境・権限プリフライト診断
+        </h2>
+        <span id="diag-summary-text" class="text-xs font-medium text-slate-500 dark:text-slate-400">診断を実行しています...</span>
+      </div>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <!-- 1) HTTPS / Secure Context -->
+        <div id="card-secure" class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+          <div id="icon-secure" class="mt-0.5 shrink-0"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">セキュア通信</div>
+            <div id="val-secure" class="text-xs font-bold truncate">確認中...</div>
+          </div>
+        </div>
+
+        <!-- 2) Geolocation API -->
+        <div id="card-api" class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+          <div id="icon-api" class="mt-0.5 shrink-0"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Geolocation API</div>
+            <div id="val-api" class="text-xs font-bold truncate">確認中...</div>
+          </div>
+        </div>
+
+        <!-- 3) Permissions API 状態 -->
+        <div id="card-perm" class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+          <div id="icon-perm" class="mt-0.5 shrink-0"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">位置情報の許可状態</div>
+            <div id="val-perm" class="text-xs font-bold truncate">確認中...</div>
+          </div>
+        </div>
+
+        <!-- 4) iframe / Permissions-Policy -->
+        <div id="card-iframe" class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
+          <div id="icon-iframe" class="mt-0.5 shrink-0"></div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">実行コンテキスト</div>
+            <div id="val-iframe" class="text-xs font-bold truncate">確認中...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 環境警告・iframe / 非HTTPS 自動解決バナー -->
+      <div id="env-alert-banner" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs space-y-2.5">
+        <div class="flex items-start gap-2.5">
+          <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div class="space-y-1 flex-1">
+            <p id="env-alert-title" class="font-bold text-sm">制限された実行環境を検出しました</p>
+            <p id="env-alert-desc" class="leading-relaxed opacity-90"></p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 pl-7">
+          <button
+            id="btn-open-newtab"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold transition flex items-center gap-1.5 shadow-sm"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+            新しいタブで開く（制限回避）
+          </button>
+          <button
+            id="btn-open-fallback-modal"
+            type="button"
+            class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-slate-700 font-semibold transition"
+          >
+            サンプル座標 / 手動入力でテストする
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. メイングリッド (PC 2カラム / モバイル 1カラム) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- 左カラム: 操作パネル & 取得データ詳細 (5カラム) -->
+      <div class="lg:col-span-5 space-y-5">
+
+        <!-- アクション＆測位設定カード -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold flex items-center gap-2">
+              <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              位置情報コントロール
+            </h2>
+            <span id="status-pill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              待機中
+            </span>
+          </div>
+
+          <!-- メイン操作ボタン（モバイルで押しやすい大きめサイズ） -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              id="btn-get-once"
+              type="button"
+              class="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-blue-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <svg id="spinner-once" class="w-4 h-4 animate-spin hidden" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <svg id="icon-once" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>現在地を1回取得</span>
+            </button>
+
+            <button
+              id="btn-watch-toggle"
+              type="button"
+              class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span id="watch-dot" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+              <span id="watch-btn-text">リアルタイム追跡開始</span>
+            </button>
+          </div>
+
+          <!-- スマートフォールバック通知 (高精度失敗→低精度自動切替時に点灯) -->
+          <div id="fallback-notice" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 text-xs text-amber-800 dark:text-amber-300 flex items-start gap-2">
+            <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+            <div>
+              <span class="font-bold">スマートリトライ作動:</span>
+              <span id="fallback-notice-text">高精度GPSがタイムアウトしたため、標準ネットワーク測位へ自動切替して取得しました。</span>
+            </div>
+          </div>
+
+          <!-- 測位オプション設定アコーディオン -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <label for="opt-high-accuracy" class="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 cursor-pointer">
+                <span>高精度モード (GPS優先)</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 font-medium">自動フォールバック付</span>
+              </label>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="opt-high-accuracy" class="sr-only peer" checked />
+                <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="opt-timeout" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">タイムアウト時間</label>
+                <select id="opt-timeout" class="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="5000">5秒 (高速判定)</option>
+                  <option value="10000" selected>10秒 (推奨)</option>
+                  <option value="20000">20秒 (屋内向け)</option>
+                  <option value="30000">30秒 (じっくり待機)</option>
+                </select>
+              </div>
+              <div>
+                <label for="opt-max-age" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">キャッシュ許容時間</label>
+                <select id="opt-max-age" class="w-full text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-medium focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="0" selected>0秒 (常に最新を取得)</option>
+                  <option value="10000">10秒以内なら再利用</option>
+                  <option value="60000">60秒以内なら再利用</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. エラー発生時・トラブルシューティングガイド（エラー時自動展開 / 手動開閉可能） -->
+        <section id="troubleshoot-section" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm transition-all">
+          <button
+            id="btn-toggle-troubleshoot"
+            type="button"
+            class="w-full p-4 flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition"
+          >
+            <div class="flex items-center gap-2.5">
+              <span id="troubleshoot-badge" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </span>
+              <div>
+                <h3 id="troubleshoot-title" class="text-sm font-bold">権限拒否・取得失敗時の解決ガイド</h3>
+                <p id="troubleshoot-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">OS・ブラウザ別の許可手順とテスト用座標入力</p>
+              </div>
+            </div>
+            <svg id="troubleshoot-chevron" class="w-5 h-5 text-slate-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="troubleshoot-body" class="hidden border-t border-slate-100 dark:border-slate-800 p-4 space-y-4">
+            <!-- 直近エラーの詳細ボックス -->
+            <div id="last-error-box" class="hidden p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span id="last-error-code" class="text-xs font-bold px-2 py-0.5 rounded bg-rose-200/70 dark:bg-rose-900 text-rose-900 dark:text-rose-100">ERROR</span>
+                <button id="btn-retry-after-fix" type="button" class="text-xs font-bold underline hover:opacity-80">設定変更後に再試行 →</button>
+              </div>
+              <p id="last-error-msg" class="text-xs leading-relaxed font-medium"></p>
+            </div>
+
+            <!-- OS/ブラウザ別タブ -->
+            <div>
+              <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">お使いの端末・ブラウザを選択して解除手順を表示:</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl" role="tablist">
+                <button type="button" data-os-tab="ios" class="os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition">iPhone Safari</button>
+                <button type="button" data-os-tab="android" class="os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition">Android Chrome</button>
+                <button type="button" data-os-tab="pc-chrome" class="os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition">PC Chrome/Edge</button>
+                <button type="button" data-os-tab="pc-safari" class="os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition">Mac Safari</button>
+              </div>
+
+              <!-- タブコンテンツ -->
+              <div id="os-guide-content" class="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs space-y-2 leading-relaxed">
+                <!-- JSで動的に描画 -->
+              </div>
+            </div>
+
+            <!-- 制限環境・テスト用のサンプル座標 / 手動座標シミュレーター -->
+            <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700 dark:text-slate-200">代替手段: サンプル座標 / 手動入力モード</span>
+                <span class="text-[10px] text-slate-400">GPS不可・iframe環境用</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" class="sample-coord-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-xs font-medium transition" data-lat="35.681236" data-lng="139.767125" data-name="東京駅">
+                  📍 東京駅
+                </button>
+                <button type="button" class="sample-coord-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-xs font-medium transition" data-lat="34.702485" data-lng="135.495951" data-name="大阪駅">
+                  📍 大阪駅
+                </button>
+                <button type="button" class="sample-coord-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-xs font-medium transition" data-lat="35.170915" data-lng="136.881537" data-name="名古屋駅">
+                  📍 名古屋駅
+                </button>
+                <button type="button" class="sample-coord-btn px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950 border border-slate-200 dark:border-slate-700 text-xs font-medium transition" data-lat="43.068661" data-lng="141.350755" data-name="札幌駅">
+                  📍 札幌駅
+                </button>
+              </div>
+              <form id="manual-coord-form" class="grid grid-cols-12 gap-2 pt-1">
+                <input
+                  type="number"
+                  step="any"
+                  id="manual-lat"
+                  placeholder="緯度 (例: 35.6812)"
+                  class="col-span-5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 font-mono"
+                  required
+                />
+                <input
+                  type="number"
+                  step="any"
+                  id="manual-lng"
+                  placeholder="経度 (例: 139.7671)"
+                  class="col-span-5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-2 font-mono"
+                  required
+                />
+                <button
+                  type="submit"
+                  class="col-span-2 rounded-lg bg-slate-800 hover:bg-slate-700 dark:bg-blue-600 dark:hover:bg-blue-700 text-white text-xs font-bold transition"
+                >
+                  適用
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. 取得座標・詳細テレメトリカード -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              取得座標データ詳細
+            </h2>
+            <span id="provider-mode-badge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+              未取得
+            </span>
+          </div>
+
+          <!-- 緯度・経度 メインボックス -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">緯度 (Latitude)</div>
+              <div id="disp-lat" class="text-lg sm:text-xl font-mono font-bold tracking-tight mt-0.5 text-slate-900 dark:text-white">---.------</div>
+              <div id="disp-lat-dms" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">--° --' --.--"</div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">経度 (Longitude)</div>
+              <div id="disp-lng" class="text-lg sm:text-xl font-mono font-bold tracking-tight mt-0.5 text-slate-900 dark:text-white">---.------</div>
+              <div id="disp-lng-dms" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">--° --' --.--"</div>
+            </div>
+          </div>
+
+          <!-- サブメトリクス (精度・高度・速度・方位) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">誤差半径 (Accuracy)</div>
+              <div id="disp-acc" class="font-mono font-bold text-sm mt-0.5">-- m</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">高度 (Altitude)</div>
+              <div id="disp-alt" class="font-mono font-bold text-sm mt-0.5">-- m</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">高度精度</div>
+              <div id="disp-alt-acc" class="font-mono font-bold text-sm mt-0.5">-- m</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">移動速度 (Speed)</div>
+              <div id="disp-speed" class="font-mono font-bold text-sm mt-0.5">-- km/h</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">進行方位 (Heading)</div>
+              <div id="disp-heading" class="font-mono font-bold text-sm mt-0.5">-- °</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/70">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">取得時刻</div>
+              <div id="disp-time" class="font-mono font-bold text-sm mt-0.5">--:--:--</div>
+            </div>
+          </div>
+
+          <!-- コピー & 外部マップ連携ボタン -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                id="btn-copy-latlng"
+                type="button"
+                disabled
+                class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                緯度, 経度コピー
+              </button>
+              <button
+                id="btn-copy-json"
+                type="button"
+                disabled
+                class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 disabled:pointer-events-none dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                </svg>
+                JSON形式でコピー
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <a
+                id="link-google-maps"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-disabled="true"
+                class="py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:hover:bg-blue-900/60 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold transition flex items-center justify-center gap-1.5 opacity-40 pointer-events-none"
+              >
+                <span>Googleマップで開く</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+              <a
+                id="link-osm"
+                href="#"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-disabled="true"
+                class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold transition flex items-center justify-center gap-1.5 opacity-40 pointer-events-none"
+              >
+                <span>OpenStreetMapで開く</span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 右カラム: インタラクティブ地図 / レーダー & 取得履歴ログ (7カラム) -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+
+        <!-- 5. 地図・精度レーダービュー -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold">現在地マップ＆誤差範囲サークル</h2>
+              <span id="map-engine-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">Leaflet OSM</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btn-recenter-map"
+                type="button"
+                disabled
+                class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 disabled:opacity-40 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold transition"
+              >
+                現在地へ戻る
+              </button>
+              <button
+                id="btn-toggle-view-mode"
+                type="button"
+                class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950 dark:hover:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold transition"
+              >
+                レーダー表示切替
+              </button>
+            </div>
+          </div>
+
+          <!-- 地図＆レーダー表示領域 -->
+          <div class="relative w-full h-[340px] sm:h-[420px] bg-slate-100 dark:bg-slate-800">
+            <!-- Leaflet Map -->
+            <div id="map-container" class="w-full h-full"></div>
+
+            <!-- レーダー＆オフラインフォールバックビュー -->
+            <div id="radar-overlay" class="hidden absolute inset-0 z-20 bg-slate-900 text-white flex flex-col items-center justify-center p-6 select-none">
+              <div class="relative w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+                <!-- 同心円グリッド -->
+                <div class="absolute inset-0 rounded-full border border-emerald-500/30"></div>
+                <div class="absolute inset-8 rounded-full border border-emerald-500/30"></div>
+                <div class="absolute inset-16 rounded-full border border-emerald-500/30"></div>
+                <!-- 十字線 -->
+                <div class="absolute inset-x-0 h-px bg-emerald-500/20"></div>
+                <div class="absolute inset-y-0 w-px bg-emerald-500/20"></div>
+                <!-- パルス波紋 -->
+                <div class="radar-ring absolute inset-4 rounded-full border-2 border-emerald-400/60 bg-emerald-400/10"></div>
+                <div class="radar-ring-delayed absolute inset-4 rounded-full border-2 border-emerald-400/40"></div>
+                <!-- 中心ピン -->
+                <div class="relative z-10 w-4 h-4 rounded-full bg-emerald-400 shadow-lg shadow-emerald-400/80 ring-4 ring-emerald-400/30"></div>
+              </div>
+              <div class="mt-4 text-center space-y-1">
+                <p id="radar-coord-text" class="font-mono text-sm font-bold text-emerald-300">位置情報待機中...</p>
+                <p id="radar-acc-text" class="text-xs text-slate-400">誤差半径: -- m / 地図タイル非依存レーダーモード</p>
+              </div>
+            </div>
+
+            <!-- 初回未取得時のオーバーレイ案内 -->
+            <div id="map-initial-placeholder" class="absolute inset-0 z-20 bg-slate-900/60 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center text-white">
+              <div class="w-12 h-12 rounded-2xl bg-blue-600/90 flex items-center justify-center mb-3 shadow-lg">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </div>
+              <p class="font-bold text-sm sm:text-base">「現在地を1回取得」または「追跡開始」を押してください</p>
+              <p class="text-xs text-slate-200 mt-1 max-w-md">取得した緯度・経度と誤差範囲（±m）が地図上に自動プロットされます。</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. 取得履歴ログ (最大20件) -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold">測位履歴ログ</h2>
+              <span id="history-count" class="text-xs font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0 / 20</span>
+            </div>
+            <button
+              id="btn-clear-history"
+              type="button"
+              class="text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 px-2.5 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition"
+            >
+              履歴をクリア
+            </button>
+          </div>
+
+          <div class="overflow-x-auto flex-1">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                  <th class="py-2 pr-3 font-semibold">時刻</th>
+                  <th class="py-2 px-3 font-semibold">緯度, 経度</th>
+                  <th class="py-2 px-3 font-semibold">精度</th>
+                  <th class="py-2 pl-3 font-semibold text-right">測位方式</th>
+                </tr>
+              </thead>
+              <tbody id="history-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono">
+                <tr>
+                  <td colspan="4" class="py-8 text-center font-sans text-slate-400">まだ測位履歴はありません</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Leaflet.js Script -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    /**
+     * GeoNavigator Pro - アプリケーションコアロジック
+     * PC・スマートフォン両対応、権限診断、スマートリトライ、フォールバック機能搭載
+     */
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. アプリケーション状態管理
+      // ==========================================
+      const state = {
+        watchId: null,
+        isWatching: false,
+        isFetchingOnce: false,
+        currentPosition: null, // { lat, lng, accuracy, altitude, altitudeAccuracy, heading, speed, timestamp, modeLabel }
+        history: [],
+        maxHistory: 20,
+        map: null,
+        marker: null,
+        accuracyCircle: null,
+        leafletAvailable: typeof window.L !== 'undefined',
+        forceRadarMode: false,
+        envStatus: {
+          isSecure: false,
+          hasApi: false,
+          permissionState: 'unknown', // 'granted' | 'prompt' | 'denied' | 'unsupported'
+          isIframe: false,
+          policyBlocked: false,
+        },
+        detectedOS: 'pc-chrome',
+      };
+
+      // ==========================================
+      // 2. DOM要素のキャッシュ
+      // ==========================================
+      const el = {
+        deviceBadge: document.getElementById('device-badge'),
+        btnRediagnose: document.getElementById('btn-rediagnose'),
+        btnTheme: document.getElementById('btn-theme'),
+        diagSummaryText: document.getElementById('diag-summary-text'),
+
+        // 診断カード
+        cardSecure: document.getElementById('card-secure'),
+        iconSecure: document.getElementById('icon-secure'),
+        valSecure: document.getElementById('val-secure'),
+        cardApi: document.getElementById('card-api'),
+        iconApi: document.getElementById('icon-api'),
+        valApi: document.getElementById('val-api'),
+        cardPerm: document.getElementById('card-perm'),
+        iconPerm: document.getElementById('icon-perm'),
+        valPerm: document.getElementById('val-perm'),
+        cardIframe: document.getElementById('card-iframe'),
+        iconIframe: document.getElementById('icon-iframe'),
+        valIframe: document.getElementById('val-iframe'),
+
+        // 環境警告バナー
+        envAlertBanner: document.getElementById('env-alert-banner'),
+        envAlertTitle: document.getElementById('env-alert-title'),
+        envAlertDesc: document.getElementById('env-alert-desc'),
+        btnOpenNewtab: document.getElementById('btn-open-newtab'),
+        btnOpenFallbackModal: document.getElementById('btn-open-fallback-modal'),
+
+        // コントロール
+        statusPill: document.getElementById('status-pill'),
+        btnGetOnce: document.getElementById('btn-get-once'),
+        spinnerOnce: document.getElementById('spinner-once'),
+        iconOnce: document.getElementById('icon-once'),
+        btnWatchToggle: document.getElementById('btn-watch-toggle'),
+        watchDot: document.getElementById('watch-dot'),
+        watchBtnText: document.getElementById('watch-btn-text'),
+        fallbackNotice: document.getElementById('fallback-notice'),
+        fallbackNoticeText: document.getElementById('fallback-notice-text'),
+        optHighAccuracy: document.getElementById('opt-high-accuracy'),
+        optTimeout: document.getElementById('opt-timeout'),
+        optMaxAge: document.getElementById('opt-max-age'),
+
+        // トラブルシューティング
+        troubleshootSection: document.getElementById('troubleshoot-section'),
+        btnToggleTroubleshoot: document.getElementById('btn-toggle-troubleshoot'),
+        troubleshootBadge: document.getElementById('troubleshoot-badge'),
+        troubleshootTitle: document.getElementById('troubleshoot-title'),
+        troubleshootSubtitle: document.getElementById('troubleshoot-subtitle'),
+        troubleshootChevron: document.getElementById('troubleshoot-chevron'),
+        troubleshootBody: document.getElementById('troubleshoot-body'),
+        lastErrorBox: document.getElementById('last-error-box'),
+        lastErrorCode: document.getElementById('last-error-code'),
+        lastErrorMsg: document.getElementById('last-error-msg'),
+        btnRetryAfterFix: document.getElementById('btn-retry-after-fix'),
+        osGuideContent: document.getElementById('os-guide-content'),
+        manualCoordForm: document.getElementById('manual-coord-form'),
+        manualLat: document.getElementById('manual-lat'),
+        manualLng: document.getElementById('manual-lng'),
+
+        // データ表示
+        providerModeBadge: document.getElementById('provider-mode-badge'),
+        dispLat: document.getElementById('disp-lat'),
+        dispLatDms: document.getElementById('disp-lat-dms'),
+        dispLng: document.getElementById('disp-lng'),
+        dispLngDms: document.getElementById('disp-lng-dms'),
+        dispAcc: document.getElementById('disp-acc'),
+        dispAlt: document.getElementById('disp-alt'),
+        dispAltAcc: document.getElementById('disp-alt-acc'),
+        dispSpeed: document.getElementById('disp-speed'),
+        dispHeading: document.getElementById('disp-heading'),
+        dispTime: document.getElementById('disp-time'),
+        btnCopyLatLng: document.getElementById('btn-copy-latlng'),
+        btnCopyJson: document.getElementById('btn-copy-json'),
+        linkGoogleMaps: document.getElementById('link-google-maps'),
+        linkOsm: document.getElementById('link-osm'),
+
+        // 地図＆レーダー
+        mapContainer: document.getElementById('map-container'),
+        radarOverlay: document.getElementById('radar-overlay'),
+        radarCoordText: document.getElementById('radar-coord-text'),
+        radarAccText: document.getElementById('radar-acc-text'),
+        mapInitialPlaceholder: document.getElementById('map-initial-placeholder'),
+        mapEngineBadge: document.getElementById('map-engine-badge'),
+        btnRecenterMap: document.getElementById('btn-recenter-map'),
+        btnToggleViewMode: document.getElementById('btn-toggle-view-mode'),
+
+        // 履歴
+        historyCount: document.getElementById('history-count'),
+        historyTbody: document.getElementById('history-tbody'),
+        btnClearHistory: document.getElementById('btn-clear-history'),
+      };
+
+      // ==========================================
+      // 3. ユーティリティ関数 (トースト通知・コピー・DMS変換)
+      // ==========================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-emerald-600 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-500',
+          warning: 'bg-amber-600 text-white border-amber-500',
+          info: 'bg-slate-800 text-white border-slate-700',
+        };
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3500);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // iFrame制限に強いクリップボードコピー関数
+      function copyTextToClipboard(text, successMsg) {
+        try {
+          const textArea = document.createElement('textarea');
+          textArea.value = text;
+          textArea.style.position = 'fixed';
+          textArea.style.left = '-9999px';
+          textArea.style.top = '0';
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+          const successful = document.execCommand('copy');
+          document.body.removeChild(textArea);
+
+          if (successful) {
+            showToast(successMsg, 'success');
+            return;
+          }
+        } catch (err) {
+          // フォールバックへ
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(() => showToast(successMsg, 'success'))
+            .catch(() => showToast('コピーに失敗しました。手動で選択してください。', 'error'));
+        } else {
+          showToast('クリップボードへのアクセスが制限されています。', 'warning');
+        }
+      }
+
+      // 10進数座標を度分秒(DMS)に変換
+      function toDMS(deg, isLat) {
+        const absolute = Math.abs(deg);
+        const degrees = Math.floor(absolute);
+        const minutesNotTruncated = (absolute - degrees) * 60;
+        const minutes = Math.floor(minutesNotTruncated);
+        const seconds = ((minutesNotTruncated - minutes) * 60).toFixed(2);
+        const dir = isLat ? (deg >= 0 ? 'N' : 'S') : deg >= 0 ? 'E' : 'W';
+        return `${dir} ${degrees}° ${String(minutes).padStart(2, '0')}' ${String(seconds).padStart(5, '0')}"`;
+      }
+
+      function formatTime(ts) {
+        const d = new Date(ts);
+        return d.toLocaleTimeString('ja-JP', { hour12: false });
+      }
+
+      // ==========================================
+      // 4. 端末OS・ブラウザ自動判定 & トラブル解決ガイド
+      // ==========================================
+      function detectDeviceAndOS() {
+        const ua = navigator.userAgent || '';
+        const isIPhone = /iPhone|iPad|iPod/i.test(ua);
+        const isAndroid = /Android/i.test(ua);
+        const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIPhone;
+        const isSafari = /Safari/i.test(ua) && !/Chrome|CriOS|Edg/i.test(ua);
+
+        if (isIPhone) {
+          state.detectedOS = 'ios';
+          el.deviceBadge.textContent = 'iOS / iPhone';
+          // モバイルは高精度GPSをデフォルトON
+          el.optHighAccuracy.checked = true;
+        } else if (isAndroid) {
+          state.detectedOS = 'android';
+          el.deviceBadge.textContent = 'Android モバイル';
+          el.optHighAccuracy.checked = true;
+        } else if (isMac && isSafari) {
+          state.detectedOS = 'pc-safari';
+          el.deviceBadge.textContent = 'Mac Safari';
+        } else {
+          state.detectedOS = 'pc-chrome';
+          el.deviceBadge.textContent = 'PC ブラウザ';
+        }
+
+        selectOsGuideTab(state.detectedOS);
+      }
+
+      const OS_GUIDES = {
+        ios: `
+          <p class="font-bold text-slate-800 dark:text-slate-100">📱 iPhone / iPad (Safari / Chrome) の許可手順:</p>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+            <li>iPhoneの <strong>「設定」アプリ</strong> ＞ <strong>「プライバシーとセキュリティ」</strong> ＞ <strong>「位置情報サービス」</strong> が <strong>オン</strong> になっているか確認します。</li>
+            <li>同画面の下部にある <strong>「SafariのWebサイト」</strong>（またはChrome）をタップし、<strong>「このAppの使用中」</strong> を選択し、<strong>「正確な位置情報」</strong> をオンにします。</li>
+            <li>Safari画面のアドレスバー左側の <strong>「ぁあ」または鍵・設定アイコン</strong> ＞ <strong>「Webサイトの設定」</strong> ＞ <strong>「位置情報」</strong> を「許可」に変更し、ページを再読み込みしてください。</li>
+          </ol>
+        `,
+        android: `
+          <p class="font-bold text-slate-800 dark:text-slate-100">🤖 Android (Chrome / Edge) の許可手順:</p>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+            <li>画面上部のクイック設定パネルから <strong>「位置情報 (GPS)」</strong> がオンになっているか確認します。</li>
+            <li>Chromeのアドレスバー左側の <strong>鍵アイコン（またはチューニングアイコン）</strong> をタップ ＞ <strong>「権限」</strong> ＞ <strong>「位置情報」</strong> を <strong>「許可」</strong> に切り替えます。</li>
+            <li>解決しない場合は、端末の <strong>「設定」＞「アプリ」＞「Chrome」＞「権限」＞「位置情報」</strong> から「アプリの使用中のみ許可」を選択してください。</li>
+          </ol>
+        `,
+        'pc-chrome': `
+          <p class="font-bold text-slate-800 dark:text-slate-100">💻 Windows / Mac (Chrome / Edge) の許可手順:</p>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+            <li>アドレスバー左端の <strong>チューニングアイコン（または鍵マーク）</strong> をクリックします。</li>
+            <li><strong>「位置情報」</strong> のスイッチを <strong>オン（許可）</strong> に切り替えるか、「権限をリセット」を押してページを再読み込みします。</li>
+            <li><strong>Windowsで位置情報が取得できない場合:</strong> Windowsの <strong>「設定」＞「プライバシーとセキュリティ」＞「位置情報」</strong> から「位置情報サービス」および「デスクトップアプリに場所へのアクセスを許可する」をオンにしてください（PCはWi-Fi測位を使うためWi-FiをONにすると精度が上がります）。</li>
+          </ol>
+        `,
+        'pc-safari': `
+          <p class="font-bold text-slate-800 dark:text-slate-100">🖥️ Mac (Safari) の許可手順:</p>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-600 dark:text-slate-300">
+            <li>Macメニューバーの <strong>「Safari」＞「設定...」＞「Webサイト」タブ</strong> ＞ 左メニューの <strong>「位置情報」</strong> を開きます。</li>
+            <li>現在のWebサイトのプルダウンを <strong>「許可」</strong> に変更します。</li>
+            <li>Mac本体の <strong>「システム設定」＞「プライバシーとセキュリティ」＞「位置情報サービス」</strong> で「位置情報サービス」と「Safari」がオンになっていることを確認してください。</li>
+          </ol>
+        `,
+      };
+
+      function selectOsGuideTab(osKey) {
+        document.querySelectorAll('.os-tab-btn').forEach((btn) => {
+          const isActive = btn.dataset.osTab === osKey;
+          btn.className = isActive
+            ? 'os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition bg-white dark:bg-slate-700 text-blue-600 dark:text-blue-300 shadow-sm'
+            : 'os-tab-btn py-1.5 px-2 rounded-lg text-xs font-bold transition text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        });
+        el.osGuideContent.innerHTML = OS_GUIDES[osKey] || OS_GUIDES['pc-chrome'];
+      }
+
+      function setTroubleshootOpen(isOpen) {
+        if (isOpen) {
+          el.troubleshootBody.classList.remove('hidden');
+          el.troubleshootChevron.classList.add('rotate-180');
+        } else {
+          el.troubleshootBody.classList.add('hidden');
+          el.troubleshootChevron.classList.remove('rotate-180');
+        }
+      }
+
+      // ==========================================
+      // 5. 環境・権限プリフライト診断エンジン
+      // ==========================================
+      const BADGE_ICONS = {
+        ok: `<span class="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>`,
+        warn: `<span class="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-600 dark:text-amber-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01"/></svg></span>`,
+        err: `<span class="w-5 h-5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></span>`,
+      };
+
+      function applyCardTone(cardEl, tone) {
+        cardEl.classList.remove(
+          'border-slate-200', 'dark:border-slate-700',
+          'border-emerald-200', 'dark:border-emerald-800/70', 'bg-emerald-50/40', 'dark:bg-emerald-950/20',
+          'border-amber-200', 'dark:border-amber-800/70', 'bg-amber-50/40', 'dark:bg-amber-950/20',
+          'border-rose-200', 'dark:border-rose-800/70', 'bg-rose-50/40', 'dark:bg-rose-950/20'
+        );
+        if (tone === 'ok') {
+          cardEl.classList.add('border-emerald-200', 'dark:border-emerald-800/70', 'bg-emerald-50/40', 'dark:bg-emerald-950/20');
+        } else if (tone === 'warn') {
+          cardEl.classList.add('border-amber-200', 'dark:border-amber-800/70', 'bg-amber-50/40', 'dark:bg-amber-950/20');
+        } else if (tone === 'err') {
+          cardEl.classList.add('border-rose-200', 'dark:border-rose-800/70', 'bg-rose-50/40', 'dark:bg-rose-950/20');
+        } else {
+          cardEl.classList.add('border-slate-200', 'dark:border-slate-700');
+        }
+      }
+
+      async function runEnvironmentDiagnostics(notify = false) {
+        // 1) Secure Context 判定 (HTTPS または localhost)
+        const isSecure = Boolean(window.isSecureContext);
+        state.envStatus.isSecure = isSecure;
+        if (isSecure) {
+          el.iconSecure.innerHTML = BADGE_ICONS.ok;
+          el.valSecure.textContent = location.protocol === 'https:' ? 'HTTPS 保護済' : 'Localhost 許可';
+          applyCardTone(el.cardSecure, 'ok');
+        } else {
+          el.iconSecure.innerHTML = BADGE_ICONS.err;
+          el.valSecure.textContent = '非HTTPS (制限あり)';
+          applyCardTone(el.cardSecure, 'err');
+        }
+
+        // 2) Geolocation API 対応判定
+        const hasApi = 'geolocation' in navigator;
+        state.envStatus.hasApi = hasApi;
+        if (hasApi) {
+          el.iconApi.innerHTML = BADGE_ICONS.ok;
+          el.valApi.textContent = '利用可能 (対応済)';
+          applyCardTone(el.cardApi, 'ok');
+        } else {
+          el.iconApi.innerHTML = BADGE_ICONS.err;
+          el.valApi.textContent = 'ブラウザ非対応';
+          applyCardTone(el.cardApi, 'err');
+        }
+
+        // 3) iframe & Permissions-Policy 判定
+        let isIframe = false;
+        try {
+          isIframe = window.self !== window.top;
+        } catch (e) {
+          isIframe = true;
+        }
+        state.envStatus.isIframe = isIframe;
+
+        let policyBlocked = false;
+        if (document.featurePolicy && typeof document.featurePolicy.allowsFeature === 'function') {
+          policyBlocked = !document.featurePolicy.allowsFeature('geolocation');
+        } else if (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === 'function') {
+          policyBlocked = !document.permissionsPolicy.allowsFeature('geolocation');
+        }
+        state.envStatus.policyBlocked = policyBlocked;
+
+        if (policyBlocked) {
+          el.iconIframe.innerHTML = BADGE_ICONS.err;
+          el.valIframe.textContent = 'iframeポリシー制限';
+          applyCardTone(el.cardIframe, 'err');
+        } else if (isIframe) {
+          el.iconIframe.innerHTML = BADGE_ICONS.warn;
+          el.valIframe.textContent = 'iframe内実行中';
+          applyCardTone(el.cardIframe, 'warn');
+        } else {
+          el.iconIframe.innerHTML = BADGE_ICONS.ok;
+          el.valIframe.textContent = 'トップウィンドウ正常';
+          applyCardTone(el.cardIframe, 'ok');
+        }
+
+        // 4) Permissions API 監視 (Safari等での非対応時も安全にハンドリング)
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          try {
+            const permStatus = await navigator.permissions.query({ name: 'geolocation' });
+            updatePermissionUI(permStatus.state);
+            permStatus.onchange = () => {
+              updatePermissionUI(permStatus.state);
+              if (permStatus.state === 'granted') {
+                showToast('位置情報の許可が有効になりました！', 'success');
+                el.lastErrorBox.classList.add('hidden');
+              }
+            };
+          } catch (err) {
+            state.envStatus.permissionState = 'unsupported';
+            el.iconPerm.innerHTML = BADGE_ICONS.warn;
+            el.valPerm.textContent = '取得時に確認';
+            applyCardTone(el.cardPerm, 'warn');
+          }
+        } else {
+          state.envStatus.permissionState = 'unsupported';
+          el.iconPerm.innerHTML = BADGE_ICONS.warn;
+          el.valPerm.textContent = '取得時に確認 (Safari等)';
+          applyCardTone(el.cardPerm, 'warn');
+        }
+
+        // 総合サマリーと警告バナーの表示判定
+        updateEnvBannerAndSummary();
+
+        if (notify) {
+          showToast('環境と権限の再診断が完了しました', 'info');
+        }
+      }
+
+      function updatePermissionUI(permState) {
+        state.envStatus.permissionState = permState;
+        if (permState === 'granted') {
+          el.iconPerm.innerHTML = BADGE_ICONS.ok;
+          el.valPerm.textContent = '許可済み (Granted)';
+          applyCardTone(el.cardPerm, 'ok');
+        } else if (permState === 'prompt') {
+          el.iconPerm.innerHTML = BADGE_ICONS.warn;
+          el.valPerm.textContent = '未確認 (取得時に許可)';
+          applyCardTone(el.cardPerm, 'warn');
+        } else if (permState === 'denied') {
+          el.iconPerm.innerHTML = BADGE_ICONS.err;
+          el.valPerm.textContent = 'ブロック中 (Denied)';
+          applyCardTone(el.cardPerm, 'err');
+          // 既に拒否されている場合はトラブル解決ガイドを自動オープン
+          setTroubleshootOpen(true);
+          el.troubleshootBadge.className = 'w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center';
+        }
+        updateEnvBannerAndSummary();
+      }
+
+      function updateEnvBannerAndSummary() {
+        const { isSecure, hasApi, permissionState, isIframe, policyBlocked } = state.envStatus;
+
+        if (!isSecure) {
+          el.envAlertBanner.classList.remove('hidden');
+          el.envAlertTitle.textContent = 'HTTPS（セキュア通信）ではないため位置情報がブロックされる可能性があります';
+          el.envAlertDesc.textContent =
+            '現代のブラウザ（Chrome / Safari / Edge）は、セキュリティ保護のため HTTPS または localhost 以外のページでの位置情報取得を禁止しています。HTTPS環境で開くか、下のサンプル座標テストをご利用ください。';
+          el.diagSummaryText.textContent = '⚠️ 非HTTPS環境を検出';
+        } else if (policyBlocked) {
+          el.envAlertBanner.classList.remove('hidden');
+          el.envAlertTitle.textContent = '埋め込みフレーム (iframe / Permissions-Policy) により位置情報が制限されています';
+          el.envAlertDesc.textContent =
+            'プレビュー用iframeのセキュリティポリシーによりGeolocation APIがブロックされています。「新しいタブで開く」を押すか、「サンプル座標 / 手動入力でテストする」をご利用ください。';
+          el.diagSummaryText.textContent = '⚠️ iframeポリシー制限を検出';
+        } else if (isIframe && permissionState === 'denied') {
+          el.envAlertBanner.classList.remove('hidden');
+          el.envAlertTitle.textContent = 'iframe内での位置情報アクセスが拒否されています';
+          el.envAlertDesc.textContent =
+            '埋め込み環境ではブラウザが権限ダイアログを表示せず自動拒否することがあります。新しいタブで直接開くか、サンプル座標テストをご利用ください。';
+          el.diagSummaryText.textContent = '⚠️ iframe権限制限';
+        } else if (!hasApi) {
+          el.envAlertBanner.classList.remove('hidden');
+          el.envAlertTitle.textContent = 'お使いのブラウザは Geolocation API に対応していません';
+          el.envAlertDesc.textContent = '最新の Chrome、Safari、Edge、Firefox でアクセスしてください。';
+          el.diagSummaryText.textContent = '❌ API非対応';
+        } else if (permissionState === 'denied') {
+          el.envAlertBanner.classList.add('hidden');
+          el.diagSummaryText.textContent = '❌ 位置情報権限が拒否されています（下の解決ガイドを確認）';
+        } else {
+          el.envAlertBanner.classList.add('hidden');
+          el.diagSummaryText.textContent = '✅ 測位準備完了（正常）';
+        }
+      }
+
+      // ==========================================
+      // 6. 位置情報取得エンジン (スマートリトライ＆追跡)
+      // ==========================================
+      function getOptionsFromUI(overrideHighAccuracy = null) {
+        const highAcc = overrideHighAccuracy !== null ? overrideHighAccuracy : el.optHighAccuracy.checked;
+        return {
+          enableHighAccuracy: highAcc,
+          timeout: parseInt(el.optTimeout.value, 10) || 10000,
+          maximumAge: parseInt(el.optMaxAge.value, 10) || 0,
+        };
+      }
+
+      function setStatusPill(text, tone) {
+        const styles = {
+          idle: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+          loading: 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 animate-pulse',
+          success: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300',
+          warning: 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300',
+          error: 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300',
+        };
+        el.statusPill.className = `px-2.5 py-1 rounded-full text-xs font-bold transition ${styles[tone] || styles.idle}`;
+        el.statusPill.textContent = text;
+      }
+
+      /**
+       * 単発取得 (スマートリトライ内蔵)
+       * 高精度(GPS)で TIMEOUT または POSITION_UNAVAILABLE になった場合、
+       * 自動的に低精度(Wi-Fi/ネットワーク測位)へフォールバックして再取得する。
+       */
+      function requestSinglePosition() {
+        if (!('geolocation' in navigator)) {
+          handleGeoError({ code: 2, message: 'Geolocation API非対応ブラウザです。' });
+          return;
+        }
+
+        el.fallbackNotice.classList.add('hidden');
+        el.lastErrorBox.classList.add('hidden');
+        setFetchingLoading(true);
+        setStatusPill('測位中...', 'loading');
+
+        const primaryOptions = getOptionsFromUI();
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            setFetchingLoading(false);
+            const modeLabel = primaryOptions.enableHighAccuracy ? '高精度GPS/測位' : '標準ネットワーク測位';
+            handleGeoSuccess(pos, modeLabel, false);
+          },
+          (err) => {
+            // 権限拒否(code === 1)はリトライしても意味がないため即座にガイド表示
+            if (err.code === 1) {
+              setFetchingLoading(false);
+              handleGeoError(err);
+              return;
+            }
+
+            // 高精度モードでタイムアウト(3)または位置特定不可(2)の場合、低精度モードへ自動フォールバック
+            if (primaryOptions.enableHighAccuracy && (err.code === 2 || err.code === 3)) {
+              setStatusPill('標準測位へ自動切替中...', 'warning');
+              const fallbackOptions = {
+                enableHighAccuracy: false,
+                timeout: Math.max(primaryOptions.timeout, 12000),
+                maximumAge: 30000, // 直近キャッシュも許容して成功率を最大化
+              };
+
+              navigator.geolocation.getCurrentPosition(
+                (fallbackPos) => {
+                  setFetchingLoading(false);
+                  el.fallbackNotice.classList.remove('hidden');
+                  el.fallbackNoticeText.textContent =
+                    '高精度GPS測位がタイムアウト/不可だったため、PC・屋内向けの標準ネットワーク測位へ自動切替して位置を取得しました。';
+                  handleGeoSuccess(fallbackPos, '標準測位 (自動切替)', true);
+                },
+                (fallbackErr) => {
+                  setFetchingLoading(false);
+                  handleGeoError(fallbackErr);
+                },
+                fallbackOptions
+              );
+            } else {
+              setFetchingLoading(false);
+              handleGeoError(err);
+            }
+          },
+          primaryOptions
+        );
+      }
+
+      function setFetchingLoading(isLoading) {
+        state.isFetchingOnce = isLoading;
+        el.btnGetOnce.disabled = isLoading;
+        if (isLoading) {
+          el.spinnerOnce.classList.remove('hidden');
+          el.iconOnce.classList.add('hidden');
+        } else {
+          el.spinnerOnce.classList.add('hidden');
+          el.iconOnce.classList.remove('hidden');
+        }
+      }
+
+      /**
+       * リアルタイム連続追跡 (watchPosition)
+       */
+      function toggleWatchPosition() {
+        if (state.isWatching) {
+          stopWatchPosition();
+          showToast('リアルタイム追跡を停止しました', 'info');
+          return;
+        }
+
+        if (!('geolocation' in navigator)) {
+          handleGeoError({ code: 2, message: 'Geolocation API非対応ブラウザです。' });
+          return;
+        }
+
+        el.fallbackNotice.classList.add('hidden');
+        el.lastErrorBox.classList.add('hidden');
+        state.isWatching = true;
+        updateWatchButtonUI(true);
+        setStatusPill('リアルタイム追跡中', 'loading');
+
+        const options = getOptionsFromUI();
+        let hasFallbackSwitched = false;
+
+        const startWatcher = (watchOpts, isFallback = false) => {
+          state.watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              const label = isFallback
+                ? '追跡中 (標準自動切替)'
+                : watchOpts.enableHighAccuracy
+                ? '追跡中 (高精度)'
+                : '追跡中 (標準)';
+              handleGeoSuccess(pos, label, isFallback);
+            },
+            (err) => {
+              if (err.code === 1) {
+                stopWatchPosition();
+                handleGeoError(err);
+                return;
+              }
+              // 高精度追跡中にタイムアウトした場合、標準モードのwatcherへ自動乗り換え
+              if (watchOpts.enableHighAccuracy && !hasFallbackSwitched && (err.code === 2 || err.code === 3)) {
+                hasFallbackSwitched = true;
+                if (state.watchId !== null) {
+                  navigator.geolocation.clearWatch(state.watchId);
+                }
+                el.fallbackNotice.classList.remove('hidden');
+                el.fallbackNoticeText.textContent =
+                  '高精度GPS信号が弱いため、標準ネットワーク測位による連続追跡へ自動移行しました。';
+                startWatcher({ enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 }, true);
+              } else {
+                handleGeoError(err, true);
+              }
+            },
+            watchOpts
+          );
+        };
+
+        startWatcher(options, false);
+        showToast('リアルタイム位置追跡を開始しました', 'info');
+      }
+
+      function stopWatchPosition() {
+        if (state.watchId !== null) {
+          navigator.geolocation.clearWatch(state.watchId);
+          state.watchId = null;
+        }
+        state.isWatching = false;
+        updateWatchButtonUI(false);
+        setStatusPill(state.currentPosition ? '取得完了 (待機中)' : '待機中', state.currentPosition ? 'success' : 'idle');
+      }
+
+      function updateWatchButtonUI(watching) {
+        if (watching) {
+          el.btnWatchToggle.classList.remove('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-600/20');
+          el.btnWatchToggle.classList.add('bg-rose-600', 'hover:bg-rose-700', 'shadow-rose-600/20');
+          el.watchDot.classList.add('animate-ping');
+          el.watchBtnText.textContent = '追跡を停止する';
+        } else {
+          el.btnWatchToggle.classList.remove('bg-rose-600', 'hover:bg-rose-700', 'shadow-rose-600/20');
+          el.btnWatchToggle.classList.add('bg-emerald-600', 'hover:bg-emerald-700', 'shadow-emerald-600/20');
+          el.watchDot.classList.remove('animate-ping');
+          el.watchBtnText.textContent = 'リアルタイム追跡開始';
+        }
+      }
+
+      // ==========================================
+      // 7. 取得成功・エラーハンドリング＆UI反映
+      // ==========================================
+      function handleGeoSuccess(position, modeLabel = 'GPS/測位', isFallback = false) {
+        const c = position.coords;
+        const data = {
+          lat: c.latitude,
+          lng: c.longitude,
+          accuracy: c.accuracy != null ? Math.round(c.accuracy * 10) / 10 : null,
+          altitude: c.altitude != null ? Math.round(c.altitude * 10) / 10 : null,
+          altitudeAccuracy: c.altitudeAccuracy != null ? Math.round(c.altitudeAccuracy * 10) / 10 : null,
+          heading: c.heading != null && !Number.isNaN(c.heading) ? Math.round(c.heading) : null,
+          speed: c.speed != null && !Number.isNaN(c.speed) ? c.speed : null,
+          timestamp: position.timestamp || Date.now(),
+          modeLabel,
+        };
+
+        state.currentPosition = data;
+        el.lastErrorBox.classList.add('hidden');
+        el.troubleshootBadge.className = 'w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center';
+
+        if (!state.isWatching) {
+          setStatusPill(isFallback ? '取得成功 (自動切替)' : '取得成功', isFallback ? 'warning' : 'success');
+        } else {
+          setStatusPill('リアルタイム追跡中', 'success');
+        }
+
+        // 権限ステータス表示も実質許可済みに更新
+        if (state.envStatus.permissionState !== 'granted') {
+          updatePermissionUI('granted');
+        }
+
+        renderCoordinateDetails(data);
+        updateMapAndRadar(data);
+        appendHistory(data);
+
+        if (!state.isWatching) {
+          showToast(`現在地を取得しました (誤差 ±${data.accuracy ?? '?'}m)`, 'success');
+        }
+      }
+
+      function handleGeoError(err, keepWatching = false) {
+        let codeLabel = 'UNKNOWN_ERROR';
+        let userMessage = '';
+
+        switch (err.code) {
+          case 1: // PERMISSION_DENIED
+            codeLabel = 'PERMISSION_DENIED (権限拒否)';
+            userMessage =
+              'ブラウザまたはOSの設定で位置情報のアクセスが拒否されています。下のOS/ブラウザ別手順から位置情報を「許可」に変更し、「再試行」を押してください。';
+            updatePermissionUI('denied');
+            break;
+          case 2: // POSITION_UNAVAILABLE
+            codeLabel = 'POSITION_UNAVAILABLE (測位不可)';
+            userMessage =
+              '電波状況やWi-Fi/GPS環境の影響で現在地を特定できませんでした。窓際へ移動するか、Wi-Fiをオンにして再度お試しください。屋内テストの場合は下の「サンプル座標」も利用できます。';
+            break;
+          case 3: // TIMEOUT
+            codeLabel = 'TIMEOUT (タイムアウト)';
+            userMessage =
+              '制限時間内に位置情報を取得できませんでした。上の「タイムアウト時間」を20秒〜30秒に延ばすか、「高精度モード」をオフにして再試行してください。';
+            break;
+          default:
+            codeLabel = 'GEOLOCATION_ERROR';
+            userMessage = err.message || '位置情報の取得中に予期しないエラーが発生しました。';
+        }
+
+        if (!keepWatching) {
+          setStatusPill('取得エラー', 'error');
+        }
+
+        // エラー詳細パネルを自動展開して解決策を提示
+        el.lastErrorCode.textContent = codeLabel;
+        el.lastErrorMsg.textContent = userMessage;
+        el.lastErrorBox.classList.remove('hidden');
+        el.troubleshootBadge.className = 'w-7 h-7 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center';
+        setTroubleshootOpen(true);
+
+        showToast(`位置情報エラー: ${codeLabel}`, 'error');
+      }
+
+      // 手動入力 / サンプル座標の適用
+      function applySimulatedPosition(lat, lng, placeName = '手動設定座標') {
+        if (state.isWatching) {
+          stopWatchPosition();
+        }
+        el.fallbackNotice.classList.remove('hidden');
+        el.fallbackNoticeText.textContent = `テスト用フォールバック座標「${placeName}」を適用しました。地図表示やコピー機能をそのまま確認できます。`;
+
+        handleGeoSuccess(
+          {
+            coords: {
+              latitude: lat,
+              longitude: lng,
+              accuracy: 15,
+              altitude: 12.5,
+              altitudeAccuracy: 5,
+              heading: 0,
+              speed: 0,
+            },
+            timestamp: Date.now(),
+          },
+          `テスト (${placeName})`,
+          true
+        );
+      }
+
+      function renderCoordinateDetails(data) {
+        el.providerModeBadge.textContent = data.modeLabel;
+        el.providerModeBadge.className =
+          'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300';
+
+        el.dispLat.textContent = data.lat.toFixed(6);
+        el.dispLatDms.textContent = toDMS(data.lat, true);
+
+        el.dispLng.textContent = data.lng.toFixed(6);
+        el.dispLngDms.textContent = toDMS(data.lng, false);
+
+        el.dispAcc.textContent = data.accuracy != null ? `± ${data.accuracy} m` : '取得なし';
+        el.dispAlt.textContent = data.altitude != null ? `${data.altitude} m` : '取得なし';
+        el.dispAltAcc.textContent = data.altitudeAccuracy != null ? `± ${data.altitudeAccuracy} m` : '取得なし';
+
+        if (data.speed != null) {
+          const kmh = (data.speed * 3.6).toFixed(1);
+          el.dispSpeed.textContent = `${kmh} km/h (${data.speed.toFixed(1)} m/s)`;
+        } else {
+          el.dispSpeed.textContent = '0.0 km/h (静止)';
+        }
+
+        el.dispHeading.textContent = data.heading != null ? `${data.heading}°` : '取得なし';
+        el.dispTime.textContent = formatTime(data.timestamp);
+
+        // コピー・外部リンクの有効化
+        el.btnCopyLatLng.disabled = false;
+        el.btnCopyJson.disabled = false;
+        el.btnRecenterMap.disabled = false;
+
+        const gmapsUrl = `https://www.google.com/maps?q=${data.lat},${data.lng}`;
+        const osmUrl = `https://www.openstreetmap.org/?mlat=${data.lat}&mlon=${data.lng}#map=16/${data.lat}/${data.lng}`;
+
+        el.linkGoogleMaps.href = gmapsUrl;
+        el.linkGoogleMaps.classList.remove('opacity-40', 'pointer-events-none');
+        el.linkGoogleMaps.removeAttribute('aria-disabled');
+
+        el.linkOsm.href = osmUrl;
+        el.linkOsm.classList.remove('opacity-40', 'pointer-events-none');
+        el.linkOsm.removeAttribute('aria-disabled');
+      }
+
+      // ==========================================
+      // 8. 地図 (Leaflet) & レーダービュー制御
+      // ==========================================
+      function initMap() {
+        if (!state.leafletAvailable) {
+          // CDN読み込み失敗時は自動的にレーダーモードへフォールバック
+          state.forceRadarMode = true;
+          el.mapEngineBadge.textContent = 'Radar Fallback';
+          el.radarOverlay.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          // 初期中心は東京周辺
+          state.map = L.map('map-container', {
+            zoomControl: true,
+            attributionControl: true,
+          }).setView([35.681236, 139.767125], 13);
+
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors',
+          }).addTo(state.map);
+        } catch (e) {
+          state.leafletAvailable = false;
+          state.forceRadarMode = true;
+          el.mapEngineBadge.textContent = 'Radar Fallback';
+          el.radarOverlay.classList.remove('hidden');
+        }
+      }
+
+      function updateMapAndRadar(data) {
+        el.mapInitialPlaceholder.classList.add('hidden');
+
+        // レーダー表示側のテキスト更新
+        el.radarCoordText.textContent = `${data.lat.toFixed(6)}, ${data.lng.toFixed(6)}`;
+        el.radarAccText.textContent = `誤差半径: ±${data.accuracy ?? '?'} m | ${data.modeLabel}`;
+
+        if (!state.leafletAvailable || !state.map) return;
+
+        const latLng = [data.lat, data.lng];
+        const radius = data.accuracy || 20;
+
+        if (!state.marker) {
+          state.marker = L.marker(latLng).addTo(state.map);
+        } else {
+          state.marker.setLatLng(latLng);
+        }
+
+        state.marker
+          .bindPopup(
+            `<div style="font-family:sans-serif;font-size:12px;line-height:1.5;">
+              <strong>現在地 (${escapeHtml(data.modeLabel)})</strong><br/>
+              緯度: ${data.lat.toFixed(6)}<br/>
+              経度: ${data.lng.toFixed(6)}<br/>
+              精度: ±${data.accuracy ?? '?'} m
+            </div>`
+          )
+          .openPopup();
+
+        if (!state.accuracyCircle) {
+          state.accuracyCircle = L.circle(latLng, {
+            radius: radius,
+            color: '#2563eb',
+            fillColor: '#3b82f6',
+            fillOpacity: 0.18,
+            weight: 2,
+          }).addTo(state.map);
+        } else {
+          state.accuracyCircle.setLatLng(latLng);
+          state.accuracyCircle.setRadius(radius);
+        }
+
+        // 精度に応じた適切なズームレベル計算
+        const targetZoom = radius > 1000 ? 13 : radius > 300 ? 15 : 17;
+        state.map.setView(latLng, targetZoom, { animate: true });
+        setTimeout(() => state.map.invalidateSize(), 150);
+      }
+
+      function toggleRadarView() {
+        if (!state.leafletAvailable) {
+          showToast('オフライン/地図未ロードのためレーダー表示で動作しています', 'info');
+          return;
+        }
+        state.forceRadarMode = !state.forceRadarMode;
+        if (state.forceRadarMode) {
+          el.radarOverlay.classList.remove('hidden');
+          el.btnToggleViewMode.textContent = '地図表示に戻す';
+          el.mapEngineBadge.textContent = 'Precision Radar';
+        } else {
+          el.radarOverlay.classList.add('hidden');
+          el.btnToggleViewMode.textContent = 'レーダー表示切替';
+          el.mapEngineBadge.textContent = 'Leaflet OSM';
+          if (state.map) state.map.invalidateSize();
+        }
+      }
+
+      // ==========================================
+      // 9. 取得履歴ログ管理
+      // ==========================================
+      function appendHistory(data) {
+        state.history.unshift(data);
+        if (state.history.length > state.maxHistory) {
+          state.history.pop();
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        el.historyCount.textContent = `${state.history.length} / ${state.maxHistory}`;
+        if (state.history.length === 0) {
+          el.historyTbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center font-sans text-slate-400">まだ測位履歴はありません</td></tr>`;
+          return;
+        }
+
+        el.historyTbody.innerHTML = state.history
+          .map(
+            (item, idx) => `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition cursor-pointer" data-history-idx="${idx}" title="クリックで地図と詳細に反映">
+              <td class="py-2.5 pr-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatTime(item.timestamp)}</td>
+              <td class="py-2.5 px-3 font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap">${item.lat.toFixed(5)}, ${item.lng.toFixed(5)}</td>
+              <td class="py-2.5 px-3 text-slate-600 dark:text-slate-300 whitespace-nowrap">±${item.accuracy ?? '?'}m</td>
+              <td class="py-2.5 pl-3 text-right font-sans">
+                <span class="inline-block px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">${escapeHtml(item.modeLabel)}</span>
+              </td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      // ==========================================
+      // 10. イベントリスナー登録 & 初期化
+      // ==========================================
+      function bindEvents() {
+        // テーマ切替
+        el.btnTheme.addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+        });
+
+        // 環境再診断
+        el.btnRediagnose.addEventListener('click', () => {
+          runEnvironmentDiagnostics(true);
+        });
+
+        // 新しいタブで開く (iframe制限解除用)
+        el.btnOpenNewtab.addEventListener('click', () => {
+          window.open(window.location.href, '_blank', 'noopener,noreferrer');
+        });
+
+        // サンプル座標パネルを開く
+        el.btnOpenFallbackModal.addEventListener('click', () => {
+          setTroubleshootOpen(true);
+          el.troubleshootSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        // 単発取得 & 連続追跡
+        el.btnGetOnce.addEventListener('click', requestSinglePosition);
+        el.btnWatchToggle.addEventListener('click', toggleWatchPosition);
+
+        // トラブルシューティング開閉 & 再試行
+        el.btnToggleTroubleshoot.addEventListener('click', () => {
+          const isHidden = el.troubleshootBody.classList.contains('hidden');
+          setTroubleshootOpen(isHidden);
+        });
+        el.btnRetryAfterFix.addEventListener('click', requestSinglePosition);
+
+        // OS別タブ切替
+        document.querySelectorAll('.os-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => selectOsGuideTab(btn.dataset.osTab));
+        });
+
+        // サンプル座標ボタン
+        document.querySelectorAll('.sample-coord-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lat = parseFloat(btn.dataset.lat);
+            const lng = parseFloat(btn.dataset.lng);
+            const name = btn.dataset.name;
+            applySimulatedPosition(lat, lng, name);
+          });
+        });
+
+        // 手動座標入力フォーム
+        el.manualCoordForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const lat = parseFloat(el.manualLat.value);
+          const lng = parseFloat(el.manualLng.value);
+          if (Number.isNaN(lat) || Number.isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+            showToast('緯度は-90〜90、経度は-180〜180の範囲で入力してください', 'error');
+            return;
+          }
+          applySimulatedPosition(lat, lng, '手動入力座標');
+        });
+
+        // 座標コピー
+        el.btnCopyLatLng.addEventListener('click', () => {
+          if (!state.currentPosition) return;
+          const text = `${state.currentPosition.lat.toFixed(6)}, ${state.currentPosition.lng.toFixed(6)}`;
+          copyTextToClipboard(text, `座標をコピーしました: ${text}`);
+        });
+
+        el.btnCopyJson.addEventListener('click', () => {
+          if (!state.currentPosition) return;
+          const jsonStr = JSON.stringify(state.currentPosition, null, 2);
+          copyTextToClipboard(jsonStr, 'JSONデータをクリップボードにコピーしました');
+        });
+
+        // 地図コントロール
+        el.btnRecenterMap.addEventListener('click', () => {
+          if (!state.currentPosition || !state.map) return;
+          state.map.setView([state.currentPosition.lat, state.currentPosition.lng], 17, { animate: true });
+        });
+
+        el.btnToggleViewMode.addEventListener('click', toggleRadarView);
+
+        // 履歴行クリックで再表示 & 履歴クリア
+        el.historyTbody.addEventListener('click', (e) => {
+          const row = e.target.closest('tr[data-history-idx]');
+          if (!row) return;
+          const idx = parseInt(row.dataset.historyIdx, 10);
+          const item = state.history[idx];
+          if (item) {
+            state.currentPosition = item;
+            renderCoordinateDetails(item);
+            updateMapAndRadar(item);
+            showToast('履歴の座標を地図に再表示しました', 'info');
+          }
+        });
+
+        el.btnClearHistory.addEventListener('click', () => {
+          state.history = [];
+          renderHistory();
+          showToast('測位履歴をクリアしました', 'info');
+        });
+      }
+
+      // ウィンドウロード時に初期化実行
+      window.addEventListener('load', () => {
+        detectDeviceAndOS();
+        initMap();
+        bindEvents();
+        runEnvironmentDiagnostics(false);
+      });
+    })();
+  </script>
+</body>
+</html>
