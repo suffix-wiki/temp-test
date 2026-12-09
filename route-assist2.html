@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>AR道筋ナビゲーション | リアルタイムGPS＆カメラAR案内 (Ver 2.3)</title>
+  <title>AR道筋ナビゲーション | リアルタイムGPS＆カメラAR案内 (Ver 2.4)</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -212,7 +212,7 @@
 
       <!-- ステータス＆ワンタップON/OFFバー (360px幅でも折り返し・収まりが良いコンパクト設計) -->
       <div class="flex flex-wrap items-center justify-between gap-1 pointer-events-auto">
-        <!-- 左グループ: 検索ボタン & 方位バッジ -->
+        <!-- 左グループ: 検索ボタン & 設定ボタン & 方位バッジ -->
         <div class="flex items-center gap-1 shrink-0">
           <button id="toggle-drawer-btn" type="button"
             class="glass-pill bg-sky-500/30 hover:bg-sky-500/45 border-sky-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-white flex items-center gap-1">
@@ -220,6 +220,15 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
             </svg>
             <span id="drawer-toggle-label">検索</span>
+          </button>
+
+          <button id="toggle-settings-btn" type="button"
+            class="glass-pill bg-slate-800/85 hover:bg-slate-700/95 border-slate-600/70 active:scale-95 transition px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-slate-200 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>設定</span>
           </button>
 
           <div class="glass-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-sky-300">
@@ -286,20 +295,16 @@
     <!-- ==================== ARオーバーレイレイヤー (カメラ映像または空間グリッドの真上 z-20) ==================== -->
     <div id="ar-overlay-layer" class="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center">
 
-      <!-- 目的地未設定時のコンパクト案内 (カメラON・OFFどちらでも表示し、必要に応じてカメラONも誘導) -->
+      <!-- 目的地未設定時のコンパクト案内 (重複するカメラONボタンは排除し、上部メニュー案内へ統一) -->
       <div id="ar-empty-guide" class="pointer-events-auto glass-panel rounded-3xl px-4 py-3 max-w-xs sm:max-w-sm mx-3 text-center mt-10">
         <p class="text-xs sm:text-sm font-bold text-white mb-1">目的地を設定するとAR矢印が表示されます</p>
         <p id="ar-empty-subtext" class="text-[11px] text-slate-300 mb-2.5">
-          上部の「検索」から目的地を探すか、地図をタップして指定してください。
+          上部メニューから「カメラ：ON」で実カメラ映像に切り替えられます。目的地は「検索」または地図タップで指定できます。
         </p>
         <div class="flex flex-wrap items-center justify-center gap-2">
           <button id="open-search-cta" type="button"
             class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-md">
             目的地を検索する
-          </button>
-          <button id="empty-enable-camera-btn" type="button"
-            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-xs transition">
-            📷 カメラをONにする
           </button>
           <button id="prompt-open-newtab-btn" type="button"
             class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-200 font-bold text-[11px] transition">
@@ -402,13 +407,13 @@
       </div>
     </div>
 
-    <!-- ==================== 折りたたみ式 検索＆ルート・リルート設定ドロワー ==================== -->
+    <!-- ==================== 1. 折りたたみ式 検索ドロワー (現在地 -> 到着地 -> 別ルート/経路クリア -> 移動手段) ==================== -->
     <aside id="control-drawer"
       class="hidden fixed md:absolute bottom-2 md:bottom-auto md:top-14 left-2 right-2 md:left-3 md:right-auto md:w-96 z-50 glass-panel rounded-3xl p-3.5 sm:p-4 max-h-[62dvh] md:max-h-[calc(100dvh-5rem)] overflow-y-auto shadow-2xl transition-all">
       <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-700/80">
         <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-sky-400"></span>
-          目的地検索・ルートオプション
+          目的地検索・ルート案内
         </h3>
         <button id="close-drawer-btn" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -417,9 +422,38 @@
         </button>
       </div>
 
-      <!-- 1. 到着予定地 (目的地検索) -->
-      <div class="mb-2.5">
-        <label for="dest-search-input" class="block text-[11px] font-bold text-slate-300 mb-1">到着予定地（目的地を検索）</label>
+      <!-- 1. 現在地 (実GPS連動・再取得ボタン統一) -->
+      <div class="mb-3">
+        <label class="block text-[11px] font-bold text-slate-300 mb-1">1. 現在地（位置情報連動）</label>
+        <div class="flex items-center gap-1.5">
+          <input id="origin-display-input" type="text" readonly value="📡 GPSで現在地を取得中..."
+            class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none" />
+          <button id="recenter-gps-btn" type="button" title="最新のGPS現在地を再取得（標準測位含む）"
+            class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-extrabold text-sky-200 shrink-0">
+            GPS再取得
+          </button>
+        </div>
+        <div id="gps-detail-stats" class="text-[10px] text-slate-400 mt-1 flex items-center justify-between gap-2">
+          <span>精度: 計測中</span>
+          <span>速度: -- km/h</span>
+        </div>
+
+        <!-- GPS診断＆トラブル対処ボックス (再取得ボタンは上のGPS再取得へ統一) -->
+        <div id="gps-diagnostic-box" class="hidden mt-2 p-2.5 rounded-2xl bg-amber-950/55 border border-amber-500/40 text-[10px] sm:text-[11px] text-amber-100 space-y-1.5">
+          <div id="gps-diag-summary" class="font-bold text-amber-200">位置情報ステータスを確認中</div>
+          <p id="gps-diag-advice" class="text-slate-200 leading-relaxed"></p>
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <button id="drawer-open-newtab-btn" type="button"
+              class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-[10px] transition">
+              新しいタブで開く
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 到着予定地 (目的地検索) -->
+      <div class="mb-3">
+        <label for="dest-search-input" class="block text-[11px] font-bold text-slate-300 mb-1">2. 到着予定地（目的地を検索）</label>
         <form id="dest-search-form" class="flex items-center gap-1.5">
           <input id="dest-search-input" type="text" placeholder="駅名・施設名・住所 または 緯度,経度"
             class="flex-1 bg-slate-900/95 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
@@ -433,41 +467,20 @@
         <ul id="search-results-list" class="hidden mt-2 divide-y divide-slate-800 bg-slate-900/95 border border-slate-700/80 rounded-2xl overflow-hidden max-h-40 overflow-y-auto"></ul>
       </div>
 
-      <!-- 2. 現在地 (実GPS連動・再同期) -->
-      <div class="mb-2.5">
-        <label class="block text-[11px] font-bold text-slate-300 mb-1">現在地（位置情報連動）</label>
-        <div class="flex items-center gap-1.5">
-          <input id="origin-display-input" type="text" readonly value="📡 GPSで現在地を取得中..."
-            class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none" />
-          <button id="recenter-gps-btn" type="button" title="最新のGPS現在地を再取得"
-            class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-extrabold text-sky-200 shrink-0">
-            GPS再取得
-          </button>
-        </div>
-        <div id="gps-detail-stats" class="text-[10px] text-slate-400 mt-1 flex items-center justify-between gap-2">
-          <span>精度: 計測中</span>
-          <span>速度: -- km/h</span>
-        </div>
-
-        <!-- GPS診断＆トラブル対処ボックス -->
-        <div id="gps-diagnostic-box" class="hidden mt-2 p-2.5 rounded-2xl bg-amber-950/55 border border-amber-500/40 text-[10px] sm:text-[11px] text-amber-100 space-y-1.5">
-          <div id="gps-diag-summary" class="font-bold text-amber-200">位置情報ステータスを確認中</div>
-          <p id="gps-diag-advice" class="text-slate-200 leading-relaxed"></p>
-          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-            <button id="drawer-retry-gps-btn" type="button"
-              class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10px] transition">
-              再取得（標準測位含む）
-            </button>
-            <button id="drawer-open-newtab-btn" type="button"
-              class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-[10px] transition">
-              新しいタブで開く
-            </button>
-          </div>
-        </div>
+      <!-- 3. 別ルートを探す・経路クリア -->
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-1.5">
+        <button id="drawer-alt-route-btn" type="button"
+          class="flex-1 py-2 px-3 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/50 text-indigo-200 font-extrabold text-[11px] transition">
+          🔀 別ルートを探す
+        </button>
+        <button id="clear-route-btn" type="button"
+          class="py-2 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 font-bold text-[11px] transition">
+          経路クリア
+        </button>
       </div>
 
-      <!-- 3. 移動手段 (徒歩 / 車) -->
-      <div class="mb-2.5">
+      <!-- 4. 移動手段プロファイル (徒歩 / 車) -->
+      <div class="pt-2.5 border-t border-slate-800">
         <span class="block text-[11px] font-bold text-slate-300 mb-1">移動手段プロファイル</span>
         <div class="grid grid-cols-2 gap-2">
           <button id="mode-foot-btn" type="button" data-mode="foot"
@@ -481,55 +494,59 @@
             <span>車 (driving)</span>
           </button>
         </div>
+        <p class="text-[10px] text-slate-400 leading-snug mt-2">
+          ※ 地図タップで目的地設定・現在地移動（Shift+クリックで現在地移動）ができます。
+        </p>
+      </div>
+    </aside>
+
+    <!-- ==================== 2. 折りたたみ式 設定ドロワー (ルート逸脱時の再検索ポリシー・m単位スライダー) ==================== -->
+    <aside id="settings-drawer"
+      class="hidden fixed md:absolute bottom-2 md:bottom-auto md:top-14 left-2 right-2 md:left-3 md:right-auto md:w-96 z-50 glass-panel rounded-3xl p-3.5 sm:p-4 max-h-[62dvh] md:max-h-[calc(100dvh-5rem)] overflow-y-auto shadow-2xl transition-all">
+      <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-700/80">
+        <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          ナビゲーション設定
+        </h3>
+        <button id="close-settings-btn" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
-      <!-- 4. ルート逸脱時の再検索ポリシー・しきい値＆別ルート探索 -->
-      <div class="mb-2.5 p-2.5 rounded-2xl bg-slate-900/85 border border-slate-700/80 space-y-2">
+      <!-- ルート逸脱時の自動再検索＆許容逸脱距離バー (m単位) -->
+      <div class="p-3 rounded-2xl bg-slate-900/85 border border-slate-700/80 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold text-slate-200">ルート逸脱時の自動再検索</span>
+          <span class="text-xs font-bold text-slate-200">ルート逸脱時の再検索</span>
           <div class="flex items-center gap-1 bg-slate-950 p-0.5 rounded-xl border border-slate-700">
             <button id="reroute-auto-btn" type="button"
-              class="px-2 py-1 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition">
+              class="px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-extrabold transition">
               自動リルート
             </button>
             <button id="reroute-lock-btn" type="button"
-              class="px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition">
+              class="px-2.5 py-1 rounded-lg text-slate-300 hover:text-white text-[11px] font-semibold transition">
               ルート固定
             </button>
           </div>
         </div>
 
-        <div id="reroute-threshold-group">
-          <div class="flex items-center justify-between text-[10px] text-slate-300 mb-1">
-            <span>再検索までの許容逸脱距離</span>
-            <span id="reroute-threshold-val" class="font-extrabold text-sky-300">80 m</span>
+        <div id="reroute-threshold-group" class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-300">
+            <label for="reroute-threshold-slider">再検索までの許容逸脱距離</label>
+            <span id="reroute-threshold-val" class="font-extrabold text-sky-300 text-xs">80 m</span>
           </div>
-          <div class="grid grid-cols-4 gap-1">
-            <button type="button" data-threshold="50" class="reroute-thresh-btn py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">50m</button>
-            <button type="button" data-threshold="80" class="reroute-thresh-btn py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-[10px] font-extrabold text-sky-200">80m</button>
-            <button type="button" data-threshold="120" class="reroute-thresh-btn py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">120m</button>
-            <button type="button" data-threshold="200" class="reroute-thresh-btn py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300">200m</button>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] text-slate-400 shrink-0">10m</span>
+            <input id="reroute-threshold-slider" type="range" min="10" max="500" step="1" value="80" class="flex-1" />
+            <span class="text-[10px] text-slate-400 shrink-0">500m</span>
           </div>
         </div>
-        <p id="reroute-policy-hint" class="text-[10px] text-slate-400 leading-snug">
+
+        <p id="reroute-policy-hint" class="text-[11px] text-slate-400 leading-snug">
           ルートから 80m 以上離れる状態が続いた場合のみ再検索します。
         </p>
       </div>
-
-      <!-- 5. 別ルート検索・経路クリア -->
-      <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-1.5">
-        <button id="drawer-alt-route-btn" type="button"
-          class="flex-1 py-1.5 px-3 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/40 border border-indigo-400/50 text-indigo-200 font-extrabold text-[11px] transition">
-          🔀 別ルートを探す
-        </button>
-        <button id="clear-route-btn" type="button"
-          class="py-1.5 px-3 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 font-bold text-[11px] transition">
-          経路クリア
-        </button>
-      </div>
-      <p class="text-[10px] text-slate-400 leading-snug mt-1.5">
-        ※ 地図タップで目的地設定・現在地移動（Shift+クリックで現在地移動）ができます。
-      </p>
     </aside>
   </main>
 
@@ -644,7 +661,6 @@
       toggleGpsBtn: document.getElementById('toggle-gps-btn'),
       gpsToggleLabel: document.getElementById('gps-toggle-label'),
       gpsAccBadge: document.getElementById('gps-acc-badge'),
-      emptyEnableCameraBtn: document.getElementById('empty-enable-camera-btn'),
       arEmptySubtext: document.getElementById('ar-empty-subtext'),
       promptOpenNewtabBtn: document.getElementById('prompt-open-newtab-btn'),
       toggleMapBtn: document.getElementById('toggle-map-btn'),
@@ -653,6 +669,9 @@
       toggleDrawerBtn: document.getElementById('toggle-drawer-btn'),
       closeDrawerBtn: document.getElementById('close-drawer-btn'),
       controlDrawer: document.getElementById('control-drawer'),
+      toggleSettingsBtn: document.getElementById('toggle-settings-btn'),
+      closeSettingsBtn: document.getElementById('close-settings-btn'),
+      settingsDrawer: document.getElementById('settings-drawer'),
       openSearchCta: document.getElementById('open-search-cta'),
       clearRouteBtn: document.getElementById('clear-route-btn'),
       gpsDot: document.getElementById('gps-dot'),
@@ -660,7 +679,6 @@
       gpsDiagnosticBox: document.getElementById('gps-diagnostic-box'),
       gpsDiagSummary: document.getElementById('gps-diag-summary'),
       gpsDiagAdvice: document.getElementById('gps-diag-advice'),
-      drawerRetryGpsBtn: document.getElementById('drawer-retry-gps-btn'),
       drawerOpenNewtabBtn: document.getElementById('drawer-open-newtab-btn'),
       headingDisplay: document.getElementById('heading-display'),
       compassSimSlider: document.getElementById('compass-sim-slider'),
@@ -674,6 +692,7 @@
       rerouteAutoBtn: document.getElementById('reroute-auto-btn'),
       rerouteLockBtn: document.getElementById('reroute-lock-btn'),
       rerouteThresholdGroup: document.getElementById('reroute-threshold-group'),
+      rerouteThresholdSlider: document.getElementById('reroute-threshold-slider'),
       rerouteThresholdVal: document.getElementById('reroute-threshold-val'),
       reroutePolicyHint: document.getElementById('reroute-policy-hint'),
       drawerAltRouteBtn: document.getElementById('drawer-alt-route-btn'),
@@ -786,15 +805,13 @@
         els.toggleCameraBtn.className = 'glass-pill bg-sky-500/30 hover:bg-sky-500/45 border-sky-400/60 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-sky-200 flex items-center gap-1';
         els.cameraVideo.classList.remove('hidden');
         els.arBackdropCanvas.classList.add('hidden');
-        els.emptyEnableCameraBtn.classList.add('hidden');
         els.arEmptySubtext.textContent = '上部の「検索」から目的地を探すか、地図をタップして指定してください。';
       } else {
         els.cameraToggleLabel.textContent = 'カメラ: OFF';
         els.toggleCameraBtn.className = 'glass-pill bg-slate-800/80 hover:bg-slate-700/90 border-slate-600/70 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-slate-300 flex items-center gap-1';
         els.cameraVideo.classList.add('hidden');
         els.arBackdropCanvas.classList.remove('hidden');
-        els.emptyEnableCameraBtn.classList.remove('hidden');
-        els.arEmptySubtext.textContent = 'カメラOFF時は空間グリッド上にAR矢印を表示します。実カメラを重ねる場合は「カメラ: ON」を押してください。';
+        els.arEmptySubtext.textContent = '上部メニューから「カメラ：ON」にすると実カメラ映像を重ねられます。目的地は「検索」または地図タップで指定できます。';
       }
     }
 
@@ -2191,26 +2208,20 @@
 
     function updateReroutePolicyUI() {
       if (state.autoRerouteEnabled) {
-        els.rerouteAutoBtn.className = 'px-2 py-1 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
-        els.rerouteLockBtn.className = 'px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition';
+        els.rerouteAutoBtn.className = 'px-2.5 py-1 rounded-lg bg-sky-500 text-slate-950 text-[11px] font-extrabold transition';
+        els.rerouteLockBtn.className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white text-[11px] font-semibold transition';
         els.rerouteThresholdGroup.classList.remove('opacity-45', 'pointer-events-none');
         els.rerouteThresholdVal.textContent = `${state.rerouteThresholdMeters} m`;
+        if (els.rerouteThresholdSlider) {
+          els.rerouteThresholdSlider.value = String(state.rerouteThresholdMeters);
+        }
         els.reroutePolicyHint.textContent = `ルートから ${state.rerouteThresholdMeters}m 以上離れる状態が続いた場合のみ再検索します。`;
       } else {
-        els.rerouteLockBtn.className = 'px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold transition';
-        els.rerouteAutoBtn.className = 'px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition';
+        els.rerouteLockBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[11px] font-extrabold transition';
+        els.rerouteAutoBtn.className = 'px-2.5 py-1 rounded-lg text-slate-300 hover:text-white text-[11px] font-semibold transition';
         els.rerouteThresholdGroup.classList.add('opacity-45', 'pointer-events-none');
         els.reroutePolicyHint.textContent = 'ルート固定中: 経路から外れても自動再検索せず、設定済み最短ルートを維持します。';
       }
-
-      document.querySelectorAll('.reroute-thresh-btn').forEach(btn => {
-        const val = parseInt(btn.getAttribute('data-threshold'), 10);
-        if (val === state.rerouteThresholdMeters) {
-          btn.className = 'reroute-thresh-btn py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-[10px] font-extrabold text-sky-200';
-        } else {
-          btn.className = 'reroute-thresh-btn py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-slate-300';
-        }
-      });
     }
 
     // ==================== 7. ルート進行・逸脱リルート(設定反映)・AR矢印更新 ====================
@@ -2440,7 +2451,6 @@
           startRealCamera(true);
         }
       });
-      els.emptyEnableCameraBtn.addEventListener('click', () => startRealCamera(true));
       els.promptOpenNewtabBtn.addEventListener('click', openCurrentPageInNewTab);
       els.drawerOpenNewtabBtn.addEventListener('click', openCurrentPageInNewTab);
 
@@ -2454,11 +2464,13 @@
         }
       });
 
-      // 検索ドロワー開閉
+      // 検索ドロワー開閉 (設定ドロワーは排他で閉じる)
       els.toggleDrawerBtn.addEventListener('click', () => {
+        els.settingsDrawer.classList.add('hidden');
         els.controlDrawer.classList.toggle('hidden');
       });
       els.openSearchCta.addEventListener('click', () => {
+        els.settingsDrawer.classList.add('hidden');
         els.controlDrawer.classList.remove('hidden');
         setTimeout(() => els.destSearchInput.focus(), 100);
       });
@@ -2466,7 +2478,16 @@
         els.controlDrawer.classList.add('hidden');
       });
 
-      // リルート設定 (自動リルート / ルート固定 / 許容逸脱距離しきい値)
+      // 設定ドロワー開閉 (検索ドロワーは排他で閉じる)
+      els.toggleSettingsBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.add('hidden');
+        els.settingsDrawer.classList.toggle('hidden');
+      });
+      els.closeSettingsBtn.addEventListener('click', () => {
+        els.settingsDrawer.classList.add('hidden');
+      });
+
+      // リルート設定 (自動リルート / ルート固定 / 許容逸脱距離バー m単位)
       els.rerouteAutoBtn.addEventListener('click', () => {
         state.autoRerouteEnabled = true;
         state.offRouteStreak = 0;
@@ -2479,16 +2500,16 @@
         updateReroutePolicyUI();
         showToast('ルート固定ON（経路から外れても最短ルートを維持します）', 'info');
       });
-      document.querySelectorAll('.reroute-thresh-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const val = parseInt(btn.getAttribute('data-threshold'), 10);
-          if (!isNaN(val) && val > 0) {
-            state.rerouteThresholdMeters = val;
-            state.offRouteStreak = 0;
-            updateReroutePolicyUI();
-            showToast(`再検索しきい値を ${val}m に設定しました`, 'info');
-          }
-        });
+      els.rerouteThresholdSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        if (!isNaN(val) && val >= 10) {
+          state.rerouteThresholdMeters = val;
+          state.offRouteStreak = 0;
+          updateReroutePolicyUI();
+        }
+      });
+      els.rerouteThresholdSlider.addEventListener('change', () => {
+        showToast(`再検索しきい値を ${state.rerouteThresholdMeters}m に設定しました`, 'info');
       });
 
       // 別ルートを探す
@@ -2524,7 +2545,6 @@
         showToast('GPS現在地を取得・同期しています...', 'info');
       };
       els.recenterGpsBtn.addEventListener('click', triggerGpsSync);
-      els.drawerRetryGpsBtn.addEventListener('click', triggerGpsSync);
       els.mapSyncNowBtn.addEventListener('click', triggerGpsSync);
 
       // 地図タイル手動切替 (地理院 / Esri / 内蔵マップ)
@@ -2595,14 +2615,17 @@
       try {
         const requiredIds = [
           'cameraVideo', 'ar-backdrop-canvas', 'ar-3d-arrow-wrapper',
-          'nav-instruction-card', 'control-drawer', 'map', 'split-resizer',
-          'toggle-camera-btn', 'toggle-gps-btn', 'toggle-map-btn', 'toggle-drawer-btn',
-          'reroute-auto-btn', 'reroute-lock-btn', 'banner-alt-route-btn', 'drawer-alt-route-btn'
+          'nav-instruction-card', 'control-drawer', 'settings-drawer', 'map', 'split-resizer',
+          'toggle-camera-btn', 'toggle-gps-btn', 'toggle-map-btn',
+          'toggle-drawer-btn', 'toggle-settings-btn',
+          'reroute-auto-btn', 'reroute-lock-btn', 'reroute-threshold-slider',
+          'banner-alt-route-btn', 'drawer-alt-route-btn'
         ];
         requiredIds.forEach((id) => {
           console.assert(Boolean(document.getElementById(id)), `Missing element: #${id}`);
         });
-        console.assert(!document.getElementById('drawer-demo-bg-btn'), 'Demo bg button should be removed');
+        console.assert(!document.getElementById('empty-enable-camera-btn'), 'Duplicate center camera button should be removed');
+        console.assert(!document.getElementById('drawer-retry-gps-btn'), 'Duplicate GPS retry button should be removed');
         console.assert(els.toggleDrawerBtn.textContent.trim() === '検索', 'Drawer button should be labeled 検索');
 
         const fns = [
