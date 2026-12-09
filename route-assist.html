@@ -1,0 +1,2298 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>AR道筋ナビゲーション | リアルタイムGPS＆カメラAR案内 (Ver 2.2)</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts (Inter & Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS (Automatic interactive SVG fallback if CDN fails) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    /* 100dvh固定・セーフエリア対応レイアウト */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #050811;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    /* モダンダークグラスモーフィズム */
+    .glass-panel {
+      background: rgba(9, 15, 28, 0.90);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-pill {
+      background: rgba(9, 15, 28, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    /* 実カメラ映像の投影スタイル (z-0, object-cover, opacity 100%) */
+    #cameraVideo {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 1;
+      z-index: 0;
+      background-color: #050811;
+    }
+
+    /* 3D遠近感空間 (ライブカメラ映像の路面方向へ重ね合わせ) */
+    .ar-perspective {
+      perspective: 700px;
+      transform-style: preserve-3d;
+    }
+
+    /* 連続3連シェブロンの道筋アニメーション */
+    @keyframes chevronPulse1 {
+      0%, 100% { opacity: 0.25; transform: translateY(5px) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-4px) scale(1.03); }
+    }
+    @keyframes chevronPulse2 {
+      0%, 100% { opacity: 0.3; transform: translateY(5px) scale(0.96); }
+      50% { opacity: 1.0; transform: translateY(-5px) scale(1.04); }
+    }
+    @keyframes chevronPulse3 {
+      0%, 100% { opacity: 0.4; transform: translateY(5px) scale(0.97); }
+      50% { opacity: 1.0; transform: translateY(-6px) scale(1.05); }
+    }
+
+    .chevron-1 { animation: chevronPulse1 1.3s ease-in-out infinite 0.0s; }
+    .chevron-2 { animation: chevronPulse2 1.3s ease-in-out infinite 0.25s; }
+    .chevron-3 { animation: chevronPulse3 1.3s ease-in-out infinite 0.50s; }
+
+    /* メイン3D矢印の浮遊アニメーション */
+    @keyframes floatArrow {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-8px) scale(1.04); }
+    }
+    .ar-main-float {
+      animation: floatArrow 1.75s ease-in-out infinite;
+    }
+
+    /* レーダーリングアニメーション */
+    @keyframes radarWave {
+      0% { transform: scale(0.65); opacity: 0.85; }
+      100% { transform: scale(2.15); opacity: 0; }
+    }
+    .radar-wave {
+      animation: radarWave 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    /* Leafletマップコンテナ */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      background: #0b1221;
+    }
+
+    /* カスタムレンジスライダー */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.35);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+    }
+
+    /* スクロールバー */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+  </style>
+
+  <!-- グローバルエラー＆未処理Promise拒否ハンドラ (画面真っ白防止ガード) -->
+  <script>
+    (function setupErrorBoundary() {
+      window.__AR_NAV_ERRORS__ = [];
+      function pushSafeToast(msg) {
+        try {
+          if (!msg || /api[\s_-]*key/i.test(String(msg))) return;
+          var container = document.getElementById('toast-container');
+          if (!container) return;
+          var el = document.createElement('div');
+          el.className = 'glass-pill border-amber-400/70 text-amber-200 px-3 py-1.5 rounded-2xl text-[11px] font-semibold shadow-xl';
+          el.textContent = msg;
+          container.appendChild(el);
+          setTimeout(function () {
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 3200);
+        } catch (_) {}
+      }
+      window.addEventListener('error', function (event) {
+        try {
+          var detail = (event && event.message) || '予期しないエラーが発生しました';
+          window.__AR_NAV_ERRORS__.push(detail);
+          pushSafeToast('注意: ' + detail);
+        } catch (_) {}
+      });
+      window.addEventListener('unhandledrejection', function (event) {
+        try {
+          var reason = event && event.reason;
+          var detail = (reason && reason.message) || String(reason || '非同期処理エラー');
+          window.__AR_NAV_ERRORS__.push(detail);
+        } catch (_) {}
+      });
+    })();
+  </script>
+</head>
+<body class="flex flex-col md:flex-row w-full h-[100dvh] overflow-hidden bg-slate-950 text-slate-50">
+
+  <!-- 非ブロッキングトースト通知コンテナ -->
+  <div id="toast-container" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-[9999] flex flex-col items-center gap-1.5 w-[92vw] max-w-md"></div>
+
+  <!-- ==================== 1. ライブカメラ＆ARルート矢印領域 ==================== -->
+  <!-- モバイル地図ON時: h-[54dvh], モバイル地図OFF時: h-full / PC: flex-1 h-full -->
+  <main id="camera-section" class="relative w-full h-[54dvh] md:flex-1 md:h-full overflow-hidden transition-all duration-300 bg-slate-950">
+
+    <!-- 実カメラ映像 (<video> z-0, object-cover, opacity 100%) -->
+    <video id="cameraVideo" autoplay playsinline muted></video>
+
+    <!-- 手動テスト用デモ背景キャンバス (通常・起動時は非表示、ユーザーが手動切替した時のみ表示) -->
+    <canvas id="demo-camera-canvas" class="hidden absolute inset-0 w-full h-full z-0"></canvas>
+
+    <!-- 上下縁の視認性確保用グラデーション (中央のライブカメラ情景はクリアに表示) -->
+    <div class="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-slate-950/80 via-slate-950/25 to-transparent z-10"></div>
+    <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent z-10"></div>
+
+    <!-- ==================== トップHUD (GPS/方位ステータス & ターンバイターン案内バナー) ==================== -->
+    <header class="absolute top-0 inset-x-0 z-30 p-2 sm:p-3 flex flex-col gap-2 pointer-events-none">
+
+      <!-- ステータス＆アクションバー -->
+      <div class="flex items-center justify-between gap-1.5 pointer-events-auto">
+        <!-- GPS測位ステータス & 現在方位 -->
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button id="header-gps-sync-btn" type="button" title="タップしてGPS現在地を再取得・同期"
+            class="glass-pill hover:bg-slate-800/90 active:scale-95 transition px-2.5 py-1.5 rounded-full flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold truncate">
+            <span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="gps-status-text" class="truncate">📡 GPSで現在地を取得中...</span>
+          </button>
+
+          <div class="glass-pill px-2.5 py-1.5 rounded-full flex items-center gap-1 text-[11px] sm:text-xs font-semibold text-sky-300 shrink-0">
+            <span>🧭</span>
+            <span id="heading-display">0°(北)</span>
+          </div>
+        </div>
+
+        <!-- 検索ドロワー開閉 & 地図ON/OFF切替 -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="toggle-drawer-btn" type="button"
+            class="glass-pill bg-sky-500/25 hover:bg-sky-500/40 border-sky-400/50 active:scale-95 transition px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-bold text-white flex items-center gap-1">
+            <svg class="w-3.5 h-3.5 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <span id="drawer-toggle-label">検索・設定</span>
+          </button>
+
+          <button id="toggle-map-btn" type="button" title="地図の表示・非表示を切り替え"
+            class="glass-pill bg-sky-500/25 hover:bg-sky-500/40 border-sky-400/50 active:scale-95 transition px-2.5 sm:px-3 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-sky-200 flex items-center gap-1">
+            <span>🗺️</span>
+            <span id="map-toggle-label">地図: ON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ターンバイターン案内バナー (ルート設定時に表示) -->
+      <div id="nav-instruction-card" class="hidden pointer-events-auto glass-panel rounded-2xl px-3 py-2 sm:p-3 max-w-xl w-full mx-auto transition-all">
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-sky-500/25 border border-sky-400/50 flex items-center justify-center shrink-0 text-sky-300">
+            <svg id="turn-icon-svg" class="w-6 h-6 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+            </svg>
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-baseline gap-1.5">
+              <span id="next-step-dist" class="text-base sm:text-lg font-extrabold text-white tracking-tight">-- m</span>
+              <span id="next-step-dir-label" class="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-full bg-sky-500/30 text-sky-200">直進</span>
+            </div>
+            <p id="next-step-text" class="text-[11px] sm:text-xs text-slate-200 truncate">目的地へ向かって進みます</p>
+          </div>
+
+          <div class="text-right shrink-0 border-l border-slate-700/80 pl-2.5">
+            <div id="total-remaining-dist" class="text-xs sm:text-sm font-extrabold text-emerald-300">-- km</div>
+            <div id="total-remaining-time" class="text-[10px] sm:text-[11px] text-slate-400">約 -- 分</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== ARオーバーレイレイヤー (カメラ映像の真上 z-20) ==================== -->
+    <div id="ar-overlay-layer" class="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center">
+
+      <!-- カメラ未起動・ブロック時の起動ボタンオーバーレイ (自動デモ背景は表示しない) -->
+      <div id="camera-permission-prompt" class="pointer-events-auto glass-panel rounded-3xl p-4 sm:p-5 max-w-xs sm:max-w-sm mx-3 text-center flex flex-col items-center gap-2.5">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-400/50 text-sky-300 flex items-center justify-center">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <div id="camera-prompt-title" class="text-sm sm:text-base font-extrabold text-white">ライブカメラを起動してAR案内</div>
+        <p id="camera-prompt-desc" class="text-[11px] sm:text-xs text-slate-300 leading-relaxed">
+          実際のカメラ映像の上に、目的地ルートの進行方向矢印を重ねて表示します。
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+          <button id="start-camera-cta-btn" type="button"
+            class="px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-400 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm transition shadow-lg shadow-sky-500/30">
+            📷 カメラを起動してAR表示を開始
+          </button>
+          <button id="prompt-open-newtab-btn" type="button"
+            class="hidden px-3 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[11px] transition">
+            ↗ 新しいタブで開く
+          </button>
+        </div>
+      </div>
+
+      <!-- 目的地未設定時のコンパクト案内 (カメラ起動後・ルート未設定時) -->
+      <div id="ar-empty-guide" class="hidden pointer-events-auto glass-panel rounded-3xl px-4 py-3 max-w-xs sm:max-w-sm mx-3 text-center mt-8">
+        <p class="text-xs sm:text-sm font-bold text-white mb-1">目的地を設定するとAR矢印が表示されます</p>
+        <p class="text-[11px] text-slate-300 mb-2.5">
+          「検索・設定」から目的地を検索するか、下の地図をタップして目的地を指定してください。
+        </p>
+        <button id="open-search-cta" type="button"
+          class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shadow-md">
+          目的地を検索する
+        </button>
+      </div>
+
+      <!-- ライブカメラ映像上の3D AR道筋矢印＆3連シェブロン (ルート設定時に表示) -->
+      <div id="ar-active-hud" class="hidden relative w-full h-full flex flex-col items-center justify-center">
+
+        <!-- 視野外 (±45°以上) 方向ガイドインジケーター -->
+        <div id="offscreen-left-indicator" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 glass-pill px-2.5 py-2 rounded-2xl border-amber-400/85 bg-amber-950/80 text-amber-200 flex items-center gap-1 shadow-xl animate-pulse">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M15 19l-7-7 7-7" />
+          </svg>
+          <span class="text-xs font-extrabold">左へ回転</span>
+        </div>
+
+        <div id="offscreen-right-indicator" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 glass-pill px-2.5 py-2 rounded-2xl border-amber-400/85 bg-amber-950/80 text-amber-200 flex items-center gap-1 shadow-xl animate-pulse">
+          <span class="text-xs font-extrabold">右へ回転</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+
+        <!-- 3D AR 道筋矢印ユニット -->
+        <div class="ar-perspective flex flex-col items-center justify-center mt-14 sm:mt-12">
+          <!-- 次の誘導点までの距離＆方位バッジ -->
+          <div id="ar-target-badge" class="mb-1.5 glass-pill px-3 py-1 rounded-full border-sky-400/65 flex flex-wrap items-center justify-center gap-1.5 shadow-lg">
+            <span class="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
+            <span id="ar-waypoint-dist" class="text-xs sm:text-sm font-extrabold text-white">次の誘導点まで -- m</span>
+            <span id="ar-relative-angle" class="text-[11px] font-bold text-sky-300">(正面 0°)</span>
+            <span id="ar-target-bearing-text" class="hidden sm:inline text-[11px] text-slate-300 border-l border-slate-600 pl-1.5">目標方位: --°</span>
+          </div>
+
+          <!-- 毎フレーム滑らかに回転する3D矢印ラッパー -->
+          <div id="ar-3d-arrow-wrapper" class="will-change-transform">
+            <div class="relative flex items-center justify-center">
+              <!-- 路面投影レーダーリング -->
+              <div class="absolute bottom-2 w-36 h-36 sm:w-44 sm:h-44 rounded-full border-2 border-sky-400/55 radar-wave"></div>
+
+              <!-- 3連アニメーションシェブロン + メイン3D進行方向矢印 SVG -->
+              <svg id="ar-main-arrow-svg" class="w-44 h-52 sm:w-56 sm:h-64 drop-shadow-[0_12px_26px_rgba(14,165,233,0.92)]" viewBox="0 0 220 260" fill="none">
+                <defs>
+                  <linearGradient id="arMainGrad" x1="110" y1="12" x2="110" y2="160" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#e0f2fe" />
+                    <stop offset="45%" stop-color="#0ea5e9" />
+                    <stop offset="100%" stop-color="#1d4ed8" stop-opacity="0.95" />
+                  </linearGradient>
+                  <linearGradient id="arChevronGrad" x1="110" y1="135" x2="110" y2="255" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.95" />
+                    <stop offset="100%" stop-color="#0284c7" stop-opacity="0.35" />
+                  </linearGradient>
+                </defs>
+
+                <!-- 1段目シェブロン -->
+                <path class="chevron-1" d="M56 238 L110 194 L164 238 L150 250 L110 218 L70 250 Z"
+                      fill="url(#arChevronGrad)" stroke="rgba(255,255,255,0.7)" stroke-width="2" />
+
+                <!-- 2段目シェブロン -->
+                <path class="chevron-2" d="M62 198 L110 156 L158 198 L145 210 L110 180 L75 210 Z"
+                      fill="url(#arChevronGrad)" stroke="rgba(255,255,255,0.78)" stroke-width="2.2" />
+
+                <!-- 3段目 メイン3D進行方向矢印 -->
+                <g class="ar-main-float">
+                  <path d="M110 14 L182 94 L142 94 L142 152 L78 152 L78 94 L38 94 Z"
+                        fill="url(#arMainGrad)" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round" />
+                  <path d="M110 26 L166 88 L134 88 L134 144"
+                        stroke="rgba(255,255,255,0.75)" stroke-width="3" stroke-linecap="round" />
+                </g>
+              </svg>
+
+              <!-- 到着通知バッジ (目的地15m以内で表示) -->
+              <div id="ar-arrived-badge" class="hidden flex-col items-center justify-center bg-emerald-500/95 border-2 border-white text-slate-950 px-5 py-3.5 rounded-3xl shadow-2xl">
+                <svg class="w-10 h-10 mb-1 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" d="M5 13l4 4L19 7" />
+                </svg>
+                <span class="font-extrabold text-sm sm:text-base">目的地周辺に到着！</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 下部コンパクトHUD (コンパス方位スライダー / センサー連動 / 模擬移動) ==================== -->
+    <div class="absolute bottom-2 inset-x-2 sm:inset-x-3 z-30 flex items-center justify-between gap-1.5 pointer-events-none">
+
+      <!-- 方位スライダー (0-359°) & コンパスセンサー有効化ボタン -->
+      <div class="pointer-events-auto glass-pill px-2.5 py-1.5 rounded-2xl flex items-center gap-2 flex-1 max-w-xs">
+        <span class="text-[10px] sm:text-[11px] font-bold text-slate-300 whitespace-nowrap">方位:</span>
+        <input id="compass-sim-slider" type="range" min="0" max="359" value="0" class="w-full min-w-[56px]" />
+        <button id="enable-sensor-btn" type="button" title="端末のコンパスセンサーを有効化 (iOS 13+対応)"
+          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-sky-300 whitespace-nowrap shrink-0">
+          センサー連動
+        </button>
+      </div>
+
+      <!-- ルート自動歩行シミュレーション (再生/停止・1x/3x/10x速度切替) -->
+      <div id="sim-walk-bar" class="hidden pointer-events-auto glass-pill px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 shrink-0">
+        <button id="toggle-sim-walk-btn" type="button"
+          class="px-2.5 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-[11px] flex items-center gap-1 transition">
+          <span id="sim-walk-icon">▶</span>
+          <span id="sim-walk-label">模擬移動</span>
+        </button>
+        <button id="sim-speed-btn" type="button" title="模擬移動速度を 1x / 3x / 10x で切り替え"
+          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-extrabold text-sky-300">
+          1x
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== 折りたたみ式 検索＆GPS・カメラ設定ドロワー ==================== -->
+    <aside id="control-drawer"
+      class="hidden fixed md:absolute bottom-2 md:bottom-auto md:top-14 left-2 right-2 md:left-3 md:right-auto md:w-96 z-50 glass-panel rounded-3xl p-3.5 sm:p-4 max-h-[55dvh] md:max-h-[calc(100dvh-5rem)] overflow-y-auto shadow-2xl transition-all">
+      <div class="flex items-center justify-between pb-2 mb-2.5 border-b border-slate-700/80">
+        <h3 class="text-xs sm:text-sm font-extrabold text-white flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+          目的地検索・GPS・表示設定
+        </h3>
+        <button id="close-drawer-btn" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- 1. 現在地 (実GPS連動・任意出発地リセット対応) -->
+      <div class="mb-2.5">
+        <label class="block text-[11px] font-bold text-slate-300 mb-1">現在地（GPSリアルタイム連動）</label>
+        <div class="flex items-center gap-1.5">
+          <input id="origin-display-input" type="text" readonly value="📡 GPSで現在地を取得中..."
+            class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none" />
+          <button id="recenter-gps-btn" type="button" title="最新の高精度GPS現在地を再取得"
+            class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-extrabold text-sky-200 shrink-0">
+            GPS現在地
+          </button>
+        </div>
+        <div id="gps-detail-stats" class="text-[10px] text-slate-400 mt-1 flex items-center justify-between gap-2">
+          <span>精度: 計測中</span>
+          <span>速度: -- km/h</span>
+        </div>
+
+        <!-- GPS診断＆トラブル対処ボックス (権限拒否/タイムアウト/iframe制限時に案内表示) -->
+        <div id="gps-diagnostic-box" class="hidden mt-2 p-2.5 rounded-2xl bg-amber-950/55 border border-amber-500/40 text-[10px] sm:text-[11px] text-amber-100 space-y-1.5">
+          <div id="gps-diag-summary" class="font-bold text-amber-200">位置情報ステータスを確認中</div>
+          <p id="gps-diag-advice" class="text-slate-200 leading-relaxed"></p>
+          <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <button id="drawer-retry-gps-btn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[10px] transition">
+              再取得（標準測位含む）
+            </button>
+            <button id="drawer-open-newtab-btn" type="button"
+              class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-[10px] transition">
+              新しいタブで開く
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 到着予定地 (目的地検索) -->
+      <div class="mb-2.5">
+        <label for="dest-search-input" class="block text-[11px] font-bold text-slate-300 mb-1">到着予定地（目的地を検索）</label>
+        <form id="dest-search-form" class="flex items-center gap-1.5">
+          <input id="dest-search-input" type="text" placeholder="駅名・施設名・住所 または 緯度,経度"
+            class="flex-1 bg-slate-900/95 border border-slate-700 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+          <button id="dest-search-btn" type="submit"
+            class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shrink-0 transition">
+            検索
+          </button>
+        </form>
+
+        <!-- 検索候補リスト -->
+        <ul id="search-results-list" class="hidden mt-2 divide-y divide-slate-800 bg-slate-900/95 border border-slate-700/80 rounded-2xl overflow-hidden max-h-40 overflow-y-auto"></ul>
+      </div>
+
+      <!-- 3. 移動手段 (徒歩 / 車) -->
+      <div class="mb-2.5">
+        <span class="block text-[11px] font-bold text-slate-300 mb-1">移動手段プロファイル</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="mode-foot-btn" type="button" data-mode="foot"
+            class="travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>🚶</span>
+            <span>徒歩 (foot)</span>
+          </button>
+          <button id="mode-driving-btn" type="button" data-mode="driving"
+            class="travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+            <span>🚗</span>
+            <span>車 (driving)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. カメラ再起動・手動デモ背景切替・経路クリア -->
+      <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-1.5">
+        <button id="drawer-restart-camera-btn" type="button"
+          class="py-1.5 px-2.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 font-bold text-[11px] transition">
+          📷 実カメラ再起動
+        </button>
+        <button id="drawer-demo-bg-btn" type="button"
+          class="py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-semibold text-[11px] transition">
+          デモ背景切替
+        </button>
+        <button id="clear-route-btn" type="button"
+          class="py-1.5 px-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 font-bold text-[11px] transition">
+          経路クリア
+        </button>
+      </div>
+      <p class="text-[10px] text-slate-400 leading-snug mt-1.5">
+        ※ 地図タップで目的地設定・現在地移動（Shift+クリックで現在地移動）ができます。
+      </p>
+    </aside>
+  </main>
+
+  <!-- ==================== 2. 地図表示領域 (モバイル下46dvh / PC右サイド) ==================== -->
+  <section id="map-section"
+    class="relative w-full h-[46dvh] md:w-[400px] lg:w-[460px] md:h-full shrink-0 border-t md:border-t-0 md:border-l border-slate-700/80 bg-slate-900 transition-all duration-300 z-20">
+
+    <!-- Leaflet / SVG フォールバック地図 -->
+    <div id="map"></div>
+
+    <!-- 地図右上コントロール (追従ロック & 現在地へ戻る & 地図タイル切替) -->
+    <div class="absolute top-2 right-2 z-[500] flex flex-col gap-1.5 items-end">
+      <button id="map-follow-btn" type="button" title="現在地追従ロック切り替え"
+        class="glass-pill bg-sky-500/30 border-sky-400/60 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold text-sky-200 shadow flex items-center gap-1">
+        <span>🎯</span>
+        <span id="map-follow-label">追従ロック: ON</span>
+      </button>
+
+      <button id="map-sync-now-btn" type="button" title="現在地へ地図中心を戻す・GPS再同期"
+        class="glass-pill hover:bg-slate-800/90 px-2.5 py-1.5 rounded-xl text-[11px] font-bold text-emerald-300 shadow flex items-center gap-1">
+        <span>📍</span>
+        <span>現在地へ戻る</span>
+      </button>
+
+      <button id="map-tile-switch-btn" type="button" title="地図タイルの表示ソースを切り替え (地理院 / Esri / 内蔵マップ)"
+        class="glass-pill hover:bg-slate-800/90 px-2.5 py-1.5 rounded-xl text-[10px] font-bold text-slate-200 shadow flex items-center gap-1">
+        <span>🗺️</span>
+        <span id="map-tile-label">地図切替: 地理院</span>
+      </button>
+    </div>
+
+    <!-- 地図下部タップモード切替 ("目的地を設定" vs "現在地を移動") -->
+    <div class="absolute bottom-2 left-2 z-[500] flex items-center gap-1 glass-pill p-1 rounded-xl shadow-lg">
+      <button id="map-mode-dest-btn" type="button"
+        class="px-2 py-1 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition">
+        目的地を設定
+      </button>
+      <button id="map-mode-move-btn" type="button"
+        class="px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition">
+        現在地を移動
+      </button>
+    </div>
+  </section>
+
+  <!-- Leaflet JS (Automatic interactive SVG fallback if CDN fails) -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- ==================== アプリケーションロジック (Ver 2.2 - 完全版) ==================== -->
+  <script>
+    const state = {
+      currentPos: null, // { lat, lng, accuracy, speed, isRealGps, providerLabel }
+      lastHighAccPos: null,
+      destPos: null,    // { lat, lng, name }
+      heading: 0,
+      useDeviceSensor: false,
+      renderedArrowAngle: 0,
+      targetArrowAngle: 0,
+      isRealCameraActive: false,
+      isManualDemoBg: false,
+      cameraStream: null,
+      isMapVisible: true,
+      isMapFollowing: true,
+      mapClickMode: 'dest', // 'dest' | 'move'
+      routeProfile: 'foot', // 'foot' | 'driving'
+      routeCoords: [],
+      routeSteps: [],
+      nearestRouteIndex: 0,
+      currentStepIndex: 0,
+      totalDistance: 0,
+      totalDuration: 0,
+      isRerouting: false,
+      currentArTarget: null,
+      isSimWalking: false,
+      simWalkTimer: null,
+      simSpeedMultiplier: 1,
+      simRouteProgressIndex: 0,
+      envDiag: {
+        isSecure: false,
+        hasGeolocation: false,
+        hasMediaDevices: false,
+        isIframe: false,
+        policyBlocked: false,
+        permissionState: 'unknown',
+        lastErrorCode: null,
+        lastErrorMessage: ''
+      }
+    };
+
+    const els = {
+      cameraSection: document.getElementById('camera-section'),
+      cameraVideo: document.getElementById('cameraVideo'),
+      demoCanvas: document.getElementById('demo-camera-canvas'),
+      cameraPermissionPrompt: document.getElementById('camera-permission-prompt'),
+      cameraPromptTitle: document.getElementById('camera-prompt-title'),
+      cameraPromptDesc: document.getElementById('camera-prompt-desc'),
+      startCameraCtaBtn: document.getElementById('start-camera-cta-btn'),
+      promptOpenNewtabBtn: document.getElementById('prompt-open-newtab-btn'),
+      drawerRestartCameraBtn: document.getElementById('drawer-restart-camera-btn'),
+      drawerDemoBgBtn: document.getElementById('drawer-demo-bg-btn'),
+      toggleMapBtn: document.getElementById('toggle-map-btn'),
+      mapToggleLabel: document.getElementById('map-toggle-label'),
+      mapSection: document.getElementById('map-section'),
+      toggleDrawerBtn: document.getElementById('toggle-drawer-btn'),
+      closeDrawerBtn: document.getElementById('close-drawer-btn'),
+      controlDrawer: document.getElementById('control-drawer'),
+      openSearchCta: document.getElementById('open-search-cta'),
+      clearRouteBtn: document.getElementById('clear-route-btn'),
+      headerGpsSyncBtn: document.getElementById('header-gps-sync-btn'),
+      gpsDot: document.getElementById('gps-dot'),
+      gpsStatusText: document.getElementById('gps-status-text'),
+      gpsDetailStats: document.getElementById('gps-detail-stats'),
+      gpsDiagnosticBox: document.getElementById('gps-diagnostic-box'),
+      gpsDiagSummary: document.getElementById('gps-diag-summary'),
+      gpsDiagAdvice: document.getElementById('gps-diag-advice'),
+      drawerRetryGpsBtn: document.getElementById('drawer-retry-gps-btn'),
+      drawerOpenNewtabBtn: document.getElementById('drawer-open-newtab-btn'),
+      headingDisplay: document.getElementById('heading-display'),
+      compassSimSlider: document.getElementById('compass-sim-slider'),
+      enableSensorBtn: document.getElementById('enable-sensor-btn'),
+      originDisplayInput: document.getElementById('origin-display-input'),
+      recenterGpsBtn: document.getElementById('recenter-gps-btn'),
+      destSearchForm: document.getElementById('dest-search-form'),
+      destSearchInput: document.getElementById('dest-search-input'),
+      destSearchBtn: document.getElementById('dest-search-btn'),
+      searchResultsList: document.getElementById('search-results-list'),
+      navInstructionCard: document.getElementById('nav-instruction-card'),
+      nextStepDist: document.getElementById('next-step-dist'),
+      nextStepDirLabel: document.getElementById('next-step-dir-label'),
+      nextStepText: document.getElementById('next-step-text'),
+      turnIconSvg: document.getElementById('turn-icon-svg'),
+      totalRemainingDist: document.getElementById('total-remaining-dist'),
+      totalRemainingTime: document.getElementById('total-remaining-time'),
+      arEmptyGuide: document.getElementById('ar-empty-guide'),
+      arActiveHud: document.getElementById('ar-active-hud'),
+      arWaypointDist: document.getElementById('ar-waypoint-dist'),
+      arRelativeAngle: document.getElementById('ar-relative-angle'),
+      arTargetBearingText: document.getElementById('ar-target-bearing-text'),
+      ar3dArrowWrapper: document.getElementById('ar-3d-arrow-wrapper'),
+      arMainArrowSvg: document.getElementById('ar-main-arrow-svg'),
+      arArrivedBadge: document.getElementById('ar-arrived-badge'),
+      offscreenLeft: document.getElementById('offscreen-left-indicator'),
+      offscreenRight: document.getElementById('offscreen-right-indicator'),
+      simWalkBar: document.getElementById('sim-walk-bar'),
+      toggleSimWalkBtn: document.getElementById('toggle-sim-walk-btn'),
+      simWalkIcon: document.getElementById('sim-walk-icon'),
+      simWalkLabel: document.getElementById('sim-walk-label'),
+      simSpeedBtn: document.getElementById('sim-speed-btn'),
+      mapFollowBtn: document.getElementById('map-follow-btn'),
+      mapFollowLabel: document.getElementById('map-follow-label'),
+      mapSyncNowBtn: document.getElementById('map-sync-now-btn'),
+      mapTileSwitchBtn: document.getElementById('map-tile-switch-btn'),
+      mapTileLabel: document.getElementById('map-tile-label'),
+      mapModeDestBtn: document.getElementById('map-mode-dest-btn'),
+      mapModeMoveBtn: document.getElementById('map-mode-move-btn'),
+      toastContainer: document.getElementById('toast-container')
+    };
+
+    // ==================== ユーティリティ ====================
+    function showToast(message, type = 'info') {
+      try {
+        if (!els.toastContainer) return;
+        const safeMessage = String(message || '').replace(/api[\s_-]*key\s*(required)?/gi, '');
+        if (!safeMessage.trim()) return;
+        const palette = {
+          info: 'border-sky-400/60 text-sky-100 bg-slate-900/95',
+          success: 'border-emerald-400/60 text-emerald-100 bg-slate-900/95',
+          warning: 'border-amber-400/60 text-amber-100 bg-slate-900/95',
+          error: 'border-rose-400/60 text-rose-100 bg-slate-900/95'
+        };
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto glass-pill border px-3.5 py-1.5 rounded-2xl text-[11px] sm:text-xs font-semibold shadow-2xl transition-all duration-300 ${palette[type] || palette.info}`;
+        el.textContent = safeMessage;
+        els.toastContainer.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(-8px)';
+          setTimeout(() => el.remove(), 300);
+        }, 2800);
+      } catch (_) {}
+    }
+
+    function calcDistance(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (d) => (d * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcBearing(lat1, lng1, lat2, lng2) {
+      const toRad = (d) => (d * Math.PI) / 180;
+      const toDeg = (r) => (r * 180) / Math.PI;
+      const y = Math.sin(toRad(lng2 - lng1)) * Math.cos(toRad(lat2));
+      const x =
+        Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+        Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(toRad(lng2 - lng1));
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function normalizeAngleDiff(angle) {
+      return ((angle + 180) % 360 + 360) % 360 - 180;
+    }
+
+    function getCardinalDirection(deg) {
+      const dirs = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
+      return dirs[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
+    }
+
+    function formatDistance(meters) {
+      if (!isFinite(meters) || meters < 0) return '-- m';
+      if (meters < 1000) return `${Math.round(meters)} m`;
+      return `${(meters / 1000).toFixed(1)} km`;
+    }
+
+    function openCurrentPageInNewTab() {
+      try {
+        window.open(window.location.href, '_blank', 'noopener,noreferrer');
+      } catch (_) {
+        showToast('ブラウザの新しいタブからURLを開いてください', 'info');
+      }
+    }
+
+    function refreshArOverlayVisibility() {
+      if (!state.isRealCameraActive && !state.isManualDemoBg) {
+        els.cameraPermissionPrompt.classList.remove('hidden');
+        els.arEmptyGuide.classList.add('hidden');
+        els.arActiveHud.classList.add('hidden');
+        return;
+      }
+
+      els.cameraPermissionPrompt.classList.add('hidden');
+      if (state.destPos && state.routeCoords.length > 0) {
+        els.arEmptyGuide.classList.add('hidden');
+        els.arActiveHud.classList.remove('hidden');
+      } else {
+        els.arEmptyGuide.classList.remove('hidden');
+        els.arActiveHud.classList.add('hidden');
+      }
+    }
+
+    // ==================== 1. 実カメラ投影＆AR矢印アニメーション (camera-assist.html強化版) ====================
+    function stopExistingCameraStream() {
+      if (state.cameraStream) {
+        try {
+          state.cameraStream.getTracks().forEach((track) => {
+            try { track.stop(); } catch (_) {}
+          });
+        } catch (_) {}
+        state.cameraStream = null;
+      }
+      if (els.cameraVideo) {
+        try { els.cameraVideo.srcObject = null; } catch (_) {}
+      }
+    }
+
+    async function waitForVideoReady(videoEl, timeoutMs = 2500) {
+      if (!videoEl) return;
+      if (videoEl.readyState >= 2) return;
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          videoEl.removeEventListener('loadedmetadata', finish);
+          videoEl.removeEventListener('canplay', finish);
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(finish, timeoutMs);
+        videoEl.addEventListener('loadedmetadata', finish, { once: true });
+        videoEl.addEventListener('canplay', finish, { once: true });
+      });
+    }
+
+    // 多段階制約フォールバック: 背面HD -> 背面標準 -> 任意カメラ
+    async function acquireCameraStreamWithFallback() {
+      const constraintSteps = [
+        {
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        },
+        {
+          video: {
+            facingMode: { ideal: 'environment' }
+          },
+          audio: false
+        },
+        {
+          video: true,
+          audio: false
+        }
+      ];
+
+      let lastErr = null;
+      for (let i = 0; i < constraintSteps.length; i++) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraintSteps[i]);
+        } catch (err) {
+          lastErr = err;
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError' || err.name === 'SecurityError')) {
+            break;
+          }
+        }
+      }
+      throw lastErr || new Error('getUserMedia failed');
+    }
+
+    async function startRealCamera(userInitiated = false) {
+      const hasMedia = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+      state.envDiag.hasMediaDevices = hasMedia;
+
+      if (!hasMedia) {
+        state.isRealCameraActive = false;
+        els.cameraPromptTitle.textContent = 'カメラAPIが利用できません';
+        els.cameraPromptDesc.textContent = !window.isSecureContext
+          ? 'HTTPSまたはlocalhost環境で開くか、新しいタブで開いてカメラ権限をお試しください。'
+          : 'お使いのブラウザではカメラAPIが利用できません。検索メニューからデモ背景も選択できます。';
+        if (state.envDiag.isIframe) els.promptOpenNewtabBtn.classList.remove('hidden');
+        refreshArOverlayVisibility();
+        if (userInitiated) showToast('お使いの環境ではカメラAPIが利用できません', 'warning');
+        return;
+      }
+
+      try {
+        stopExistingCameraStream();
+
+        const stream = await acquireCameraStreamWithFallback();
+        state.cameraStream = stream;
+        state.isManualDemoBg = false;
+        els.demoCanvas.classList.add('hidden');
+
+        els.cameraVideo.muted = true;
+        els.cameraVideo.playsInline = true;
+        els.cameraVideo.autoplay = true;
+        els.cameraVideo.setAttribute('playsinline', 'true');
+        els.cameraVideo.setAttribute('autoplay', 'true');
+        els.cameraVideo.setAttribute('muted', 'true');
+        els.cameraVideo.srcObject = stream;
+
+        await waitForVideoReady(els.cameraVideo, 2500);
+        try {
+          await els.cameraVideo.play();
+        } catch (_) {
+          // ユーザー操作後の再試行に備え、ストリーム自体は保持
+        }
+
+        state.isRealCameraActive = true;
+        els.promptOpenNewtabBtn.classList.add('hidden');
+        refreshArOverlayVisibility();
+        if (userInitiated) showToast('ライブカメラを起動しました', 'success');
+      } catch (err) {
+        stopExistingCameraStream();
+        state.isRealCameraActive = false;
+
+        const errName = (err && err.name) || '';
+        const isDenied = errName === 'NotAllowedError' || errName === 'PermissionDeniedError';
+        const isNotFound = errName === 'NotFoundError' || errName === 'DevicesNotFoundError';
+
+        if (isDenied) {
+          els.cameraPromptTitle.textContent = 'カメラの使用が許可されていません';
+          els.cameraPromptDesc.textContent = state.envDiag.isIframe
+            ? '埋め込みプレビューで制限されている可能性があります。「新しいタブで開く」か、ボタンをタップして再試行してください。'
+            : 'ブラウザのアドレスバーや設定からカメラのアクセスを許可し、ボタンを押して起動してください。';
+          if (state.envDiag.isIframe) els.promptOpenNewtabBtn.classList.remove('hidden');
+        } else if (isNotFound) {
+          els.cameraPromptTitle.textContent = '利用可能なカメラが見つかりません';
+          els.cameraPromptDesc.textContent = 'カメラ端末が接続されていないか無効です。検索メニューの「デモ背景切替」でAR矢印の動作を確認できます。';
+        } else {
+          els.cameraPromptTitle.textContent = 'カメラを起動してAR案内';
+          els.cameraPromptDesc.textContent = 'カメラ権限またはプレビュー制限により自動開始できませんでした。ボタンをタップしてカメラを起動してください。';
+          if (state.envDiag.isIframe) els.promptOpenNewtabBtn.classList.remove('hidden');
+        }
+
+        refreshArOverlayVisibility();
+        if (userInitiated) showToast('カメラを起動できませんでした。権限や接続をご確認ください', 'warning');
+      }
+    }
+
+    function toggleManualDemoBackground() {
+      if (state.isManualDemoBg) {
+        state.isManualDemoBg = false;
+        els.demoCanvas.classList.add('hidden');
+        startRealCamera(true);
+      } else {
+        stopExistingCameraStream();
+        state.isRealCameraActive = false;
+        state.isManualDemoBg = true;
+        els.demoCanvas.classList.remove('hidden');
+        refreshArOverlayVisibility();
+        showToast('手動テスト用デモ背景に切り替えました', 'info');
+      }
+    }
+
+    let demoRoadOffset = 0;
+
+    function animationLoop() {
+      try {
+        // 毎フレームAR矢印をターゲット方位角へ滑らかに補間回転
+        if (state.destPos && state.currentArTarget && els.ar3dArrowWrapper) {
+          const diff = normalizeAngleDiff(state.targetArrowAngle - state.renderedArrowAngle);
+          state.renderedArrowAngle += diff * 0.24;
+          els.ar3dArrowWrapper.style.transform = `rotateX(52deg) rotateZ(${state.renderedArrowAngle.toFixed(2)}deg)`;
+        }
+
+        // ユーザーが手動でデモ背景を有効にした場合のみ描画
+        if (state.isManualDemoBg && !state.isRealCameraActive && els.demoCanvas) {
+          const canvas = els.demoCanvas;
+          const ctx = canvas.getContext('2d');
+          const rect = canvas.parentElement ? canvas.parentElement.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight };
+          const w = Math.max(100, Math.floor(rect.width));
+          const h = Math.max(100, Math.floor(rect.height));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+
+          const horizonY = h * 0.45;
+          const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+          sky.addColorStop(0, '#050811');
+          sky.addColorStop(1, '#1e293b');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, w, horizonY);
+
+          const ground = ctx.createLinearGradient(0, horizonY, 0, h);
+          ground.addColorStop(0, '#0f172a');
+          ground.addColorStop(1, '#020617');
+          ctx.fillStyle = ground;
+          ctx.fillRect(0, horizonY, w, h - horizonY);
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+          ctx.lineWidth = 1;
+          for (let i = -6; i <= 6; i++) {
+            ctx.beginPath();
+            ctx.moveTo(w / 2 + i * 22, horizonY);
+            ctx.lineTo(w / 2 + i * 160, h);
+            ctx.stroke();
+          }
+
+          if (state.isSimWalking) {
+            demoRoadOffset = (demoRoadOffset + 1.5 * Math.min(state.simSpeedMultiplier, 4)) % 40;
+          }
+          for (let y = horizonY + 10; y < h; y += 26) {
+            const p = (y - horizonY) / (h - horizonY);
+            const oy = y + demoRoadOffset * p;
+            if (oy < h) {
+              ctx.beginPath();
+              ctx.moveTo(0, oy);
+              ctx.lineTo(w, oy);
+              ctx.stroke();
+            }
+          }
+        }
+      } catch (_) {}
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // ==================== 2. 地図エンジン (国土地理院 + Esri + 内蔵街区フォールバック) ====================
+    let map = null;
+    let isFallbackMap = false;
+    let fallbackSvg = null;
+    let fallbackCenter = { lat: 35.681236, lng: 139.767125 };
+    let fallbackZoom = 17;
+
+    let userMarker = null;
+    let accuracyCircle = null;
+    let destMarker = null;
+    let passedPolyline = null;
+    let remainingPolyline = null;
+
+    let currentTileLayer = null;
+    let mapModeIndex = 0; // 0: 地理院, 1: Esri, 2: 内蔵マップ
+
+    const tileProviders = [
+      {
+        label: '地理院',
+        url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
+        opts: {
+          maxZoom: 18,
+          crossOrigin: true,
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: '&copy; 国土地理院 (GSI Japan)'
+        }
+      },
+      {
+        label: 'Esri',
+        url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        opts: {
+          maxZoom: 19,
+          crossOrigin: true,
+          referrerPolicy: 'strict-origin-when-cross-origin',
+          attribution: '&copy; Esri & Contributors'
+        }
+      }
+    ];
+
+    function setMapTileSource(modeIdx, isAutoFallback = false) {
+      mapModeIndex = modeIdx % 3;
+
+      if (mapModeIndex === 2 || typeof window.L === 'undefined' || typeof window.L.map !== 'function') {
+        if (map) {
+          try { map.remove(); } catch (_) {}
+          map = null;
+        }
+        userMarker = null;
+        accuracyCircle = null;
+        destMarker = null;
+        passedPolyline = null;
+        remainingPolyline = null;
+        currentTileLayer = null;
+        initFallbackSvgMap();
+        if (els.mapTileLabel) els.mapTileLabel.textContent = '地図切替: 内蔵マップ';
+        if (!isAutoFallback) showToast('内蔵街区マップに切り替えました', 'info');
+        return;
+      }
+
+      if (isFallbackMap) {
+        isFallbackMap = false;
+        fallbackSvg = null;
+        const container = document.getElementById('map');
+        if (container) container.innerHTML = '';
+        createLeafletInstance();
+      }
+
+      if (!map) return;
+
+      if (currentTileLayer && map.hasLayer(currentTileLayer)) {
+        map.removeLayer(currentTileLayer);
+      }
+
+      const provider = tileProviders[mapModeIndex];
+      let tileErrorCount = 0;
+      currentTileLayer = L.tileLayer(provider.url, provider.opts);
+      currentTileLayer.on('tileerror', () => {
+        tileErrorCount++;
+        if (tileErrorCount >= 4) {
+          setMapTileSource(mapModeIndex + 1, true);
+        }
+      });
+      currentTileLayer.addTo(map);
+
+      if (els.mapTileLabel) els.mapTileLabel.textContent = `地図切替: ${provider.label}`;
+      if (!isAutoFallback) {
+        showToast(`地図表示を「${provider.label}」に切り替えました`, 'info');
+      }
+    }
+
+    function createLeafletInstance() {
+      const center = state.currentPos || fallbackCenter;
+      map = L.map('map', { zoomControl: false, attributionControl: true }).setView([center.lat, center.lng], 16);
+      L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+      map.on('click', (e) => {
+        handleMapClick(e.latlng.lat, e.latlng.lng, !!(e.originalEvent && e.originalEvent.shiftKey));
+      });
+
+      map.on('dragstart', () => {
+        if (state.isMapFollowing) {
+          state.isMapFollowing = false;
+          updateFollowButtonUI();
+        }
+      });
+
+      updateUserMarkerOnMap();
+      updateDestMarkerOnMap();
+      updateRoutePolylineOnMap();
+    }
+
+    function initMap() {
+      try {
+        if (typeof window.L !== 'undefined' && typeof window.L.map === 'function') {
+          createLeafletInstance();
+          setMapTileSource(0, true);
+          return;
+        }
+      } catch (err) {
+        console.warn('Leaflet初期化失敗、内蔵インタラクティブ地図を使用:', err);
+      }
+      setMapTileSource(2, true);
+    }
+
+    function initFallbackSvgMap() {
+      isFallbackMap = true;
+      const container = document.getElementById('map');
+      if (!container) return;
+      container.innerHTML = '';
+
+      fallbackSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      fallbackSvg.setAttribute('class', 'w-full h-full block cursor-crosshair bg-slate-900');
+      fallbackSvg.setAttribute('viewBox', '0 0 600 400');
+
+      fallbackSvg.addEventListener('click', (e) => {
+        const rect = fallbackSvg.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const scale = Math.pow(2, fallbackZoom - 16) * 0.00018;
+        const lng = fallbackCenter.lng + ((px - rect.width / 2) / Math.max(1, rect.width)) * 600 * scale;
+        const lat = fallbackCenter.lat - ((py - rect.height / 2) / Math.max(1, rect.height)) * 400 * scale;
+        handleMapClick(lat, lng, !!e.shiftKey);
+      });
+
+      container.appendChild(fallbackSvg);
+      renderFallbackSvgMap();
+    }
+
+    function handleMapClick(lat, lng, shiftKey) {
+      if (shiftKey || state.mapClickMode === 'move') {
+        stopSimWalking();
+        applyCurrentPosition(lat, lng, 5, null, false, '地図指定地点', false, '地図指定');
+        showToast('現在地を地図タップ位置に移動しました', 'info');
+        if (state.destPos) {
+          fetchAndBuildRoute();
+        }
+      } else {
+        setDestination(lat, lng, `地図上の地点 (${lat.toFixed(4)}, ${lng.toFixed(4)})`);
+      }
+    }
+
+    function renderFallbackSvgMap() {
+      if (!isFallbackMap || !fallbackSvg) return;
+      const container = document.getElementById('map');
+      const w = Math.max(200, container ? container.clientWidth : 600);
+      const h = Math.max(200, container ? container.clientHeight : 400);
+      fallbackSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+
+      if (state.currentPos && state.isMapFollowing) {
+        fallbackCenter = { lat: state.currentPos.lat, lng: state.currentPos.lng };
+      }
+
+      const degPerPxLat = 0.0012 / Math.pow(2, fallbackZoom - 16);
+      const degPerPxLng = degPerPxLat / Math.max(0.3, Math.cos((fallbackCenter.lat * Math.PI) / 180));
+      const toScreen = (lat, lng) => ({
+        x: w / 2 + (lng - fallbackCenter.lng) / degPerPxLng,
+        y: h / 2 - (lat - fallbackCenter.lat) / degPerPxLat
+      });
+
+      let html = `<rect width="${w}" height="${h}" fill="#0f172a" />`;
+      const blockW = 84;
+      const blockH = 68;
+      const roadW = 14;
+      const strideX = blockW + roadW;
+      const strideY = blockH + roadW;
+      const offsetX = ((w / 2) % strideX) - strideX;
+      const offsetY = ((h / 2) % strideY) - strideY;
+
+      for (let bx = offsetX; bx < w + strideX; bx += strideX) {
+        for (let by = offsetY; by < h + strideY; by += strideY) {
+          html += `<rect x="${(bx + roadW).toFixed(1)}" y="${(by + roadW).toFixed(1)}" width="${blockW}" height="${blockH}" rx="6" fill="#1e293b" stroke="#334155" stroke-width="1" />`;
+        }
+      }
+      html += `<g stroke="#475569" stroke-width="1.2" stroke-dasharray="6,6">`;
+      for (let rx = offsetX + roadW / 2; rx < w; rx += strideX) {
+        html += `<line x1="${rx.toFixed(1)}" y1="0" x2="${rx.toFixed(1)}" y2="${h}" />`;
+      }
+      for (let ry = offsetY + roadW / 2; ry < h; ry += strideY) {
+        html += `<line x1="0" y1="${ry.toFixed(1)}" x2="${w}" y2="${ry.toFixed(1)}" />`;
+      }
+      html += `</g>`;
+
+      if (state.currentPos && state.routeCoords.length > 1) {
+        const splitIdx = Math.max(0, Math.min(state.nearestRouteIndex, state.routeCoords.length - 1));
+        if (splitIdx > 0) {
+          const ptsPassed = state.routeCoords.slice(0, splitIdx + 1).map(c => {
+            const p = toScreen(c[0], c[1]);
+            return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+          }).join(' ');
+          html += `<polyline points="${ptsPassed}" fill="none" stroke="#94a3b8" stroke-width="4.5" stroke-dasharray="6,6" />`;
+        }
+        const remList = [[state.currentPos.lat, state.currentPos.lng], ...state.routeCoords.slice(splitIdx)];
+        const ptsRem = remList.map(c => {
+          const p = toScreen(c[0], c[1]);
+          return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+        }).join(' ');
+        html += `<polyline points="${ptsRem}" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+
+      if (state.destPos) {
+        const dp = toScreen(state.destPos.lat, state.destPos.lng);
+        html += `
+          <circle cx="${dp.x}" cy="${dp.y}" r="9" fill="#f43f5e" stroke="#ffffff" stroke-width="2.5" />
+          <text x="${dp.x}" y="${dp.y - 14}" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="bold">目的地</text>
+        `;
+      }
+
+      if (state.currentPos) {
+        const up = toScreen(state.currentPos.lat, state.currentPos.lng);
+        const accPx = Math.min(80, Math.max(14, ((state.currentPos.accuracy || 15) / (degPerPxLat * 111320))));
+        html += `
+          <circle cx="${up.x}" cy="${up.y}" r="${accPx.toFixed(1)}" fill="rgba(56,189,248,0.14)" stroke="rgba(56,189,248,0.45)" stroke-width="1" />
+          <g transform="translate(${up.x}, ${up.y}) rotate(${state.heading})">
+            <polygon points="0,-28 16,0 -16,0" fill="rgba(56,189,248,0.45)" />
+          </g>
+          <circle cx="${up.x}" cy="${up.y}" r="16" fill="rgba(56,189,248,0.22)" />
+          <circle cx="${up.x}" cy="${up.y}" r="8" fill="#0284c7" stroke="#ffffff" stroke-width="2.5" />
+        `;
+      }
+
+      fallbackSvg.innerHTML = html;
+    }
+
+    function createUserConeIcon(heading) {
+      return L.divIcon({
+        className: 'custom-user-marker',
+        html: `
+          <div style="position:relative; width:48px; height:48px; display:flex; align-items:center; justify-content:center;">
+            <div style="position:absolute; width:48px; height:48px; transform:rotate(${heading}deg);">
+              <svg viewBox="0 0 48 48" width="48" height="48">
+                <path d="M24 2 L42 24 L6 24 Z" fill="rgba(56, 189, 248, 0.48)" />
+              </svg>
+            </div>
+            <div style="position:absolute; width:26px; height:26px; background:rgba(56, 189, 248, 0.25); border-radius:50%;"></div>
+            <div style="width:16px; height:16px; background:#0284c7; border:3px solid #ffffff; border-radius:50%; box-shadow:0 0 14px rgba(2,132,199,0.95); z-index:2;"></div>
+          </div>
+        `,
+        iconSize: [48, 48],
+        iconAnchor: [24, 24]
+      });
+    }
+
+    function updateUserMarkerOnMap() {
+      if (!state.currentPos) return;
+      if (isFallbackMap) {
+        renderFallbackSvgMap();
+        return;
+      }
+      if (!map) return;
+
+      const latLng = [state.currentPos.lat, state.currentPos.lng];
+      const accRadius = Math.min(state.currentPos.accuracy || 15, 120);
+
+      if (!accuracyCircle) {
+        accuracyCircle = L.circle(latLng, {
+          radius: accRadius,
+          color: '#38bdf8',
+          weight: 1,
+          fillColor: '#38bdf8',
+          fillOpacity: 0.14,
+          interactive: false
+        }).addTo(map);
+      } else {
+        accuracyCircle.setLatLng(latLng);
+        accuracyCircle.setRadius(accRadius);
+      }
+
+      if (!userMarker) {
+        userMarker = L.marker(latLng, {
+          icon: createUserConeIcon(state.heading),
+          zIndexOffset: 1000
+        }).addTo(map);
+      } else {
+        userMarker.setLatLng(latLng);
+        userMarker.setIcon(createUserConeIcon(state.heading));
+      }
+
+      if (state.isMapFollowing) {
+        map.panTo(latLng, { animate: true, duration: 0.35 });
+      }
+    }
+
+    function updateDestMarkerOnMap() {
+      if (isFallbackMap) {
+        renderFallbackSvgMap();
+        return;
+      }
+      if (!map) return;
+      if (!state.destPos) {
+        if (destMarker) {
+          map.removeLayer(destMarker);
+          destMarker = null;
+        }
+        return;
+      }
+
+      const latLng = [state.destPos.lat, state.destPos.lng];
+      const icon = L.divIcon({
+        className: 'custom-dest-marker',
+        html: `
+          <div style="width:28px; height:28px; background:#f43f5e; border:3px solid #ffffff; border-radius:50% 50% 50% 0; transform:rotate(-45deg); box-shadow:0 4px 12px rgba(244,63,94,0.65); display:flex; align-items:center; justify-content:center;">
+            <div style="width:8px; height:8px; background:#fff; border-radius:50%; transform:rotate(45deg);"></div>
+          </div>
+        `,
+        iconSize: [28, 34],
+        iconAnchor: [14, 32]
+      });
+
+      if (!destMarker) {
+        destMarker = L.marker(latLng, { icon }).addTo(map);
+      } else {
+        destMarker.setLatLng(latLng);
+      }
+      destMarker.bindPopup(`<b>目的地:</b><br>${state.destPos.name}`);
+    }
+
+    function updateRoutePolylineOnMap() {
+      if (isFallbackMap) {
+        renderFallbackSvgMap();
+        return;
+      }
+      if (!map) return;
+      if (passedPolyline) { map.removeLayer(passedPolyline); passedPolyline = null; }
+      if (remainingPolyline) { map.removeLayer(remainingPolyline); remainingPolyline = null; }
+
+      if (!state.currentPos || !state.routeCoords || state.routeCoords.length === 0) return;
+
+      const splitIdx = Math.max(0, Math.min(state.nearestRouteIndex, state.routeCoords.length - 1));
+      if (splitIdx > 0) {
+        passedPolyline = L.polyline(state.routeCoords.slice(0, splitIdx + 1), {
+          color: '#64748b',
+          weight: 5,
+          opacity: 0.72,
+          dashArray: '6, 8',
+          lineJoin: 'round'
+        }).addTo(map);
+      }
+
+      const remCoords = [[state.currentPos.lat, state.currentPos.lng], ...state.routeCoords.slice(splitIdx)];
+      remainingPolyline = L.polyline(remCoords, {
+        color: '#38bdf8',
+        weight: 6.5,
+        opacity: 0.95,
+        lineJoin: 'round'
+      }).addTo(map);
+    }
+
+    function updateFollowButtonUI() {
+      if (state.isMapFollowing) {
+        els.mapFollowBtn.classList.add('bg-sky-500/30', 'border-sky-400/60', 'text-sky-200');
+        els.mapFollowLabel.textContent = '追従ロック: ON';
+      } else {
+        els.mapFollowBtn.classList.remove('bg-sky-500/30', 'border-sky-400/60', 'text-sky-200');
+        els.mapFollowLabel.textContent = '追従ロック: OFF';
+      }
+    }
+
+    function setMapClickMode(mode) {
+      state.mapClickMode = mode;
+      if (mode === 'dest') {
+        els.mapModeDestBtn.className = 'px-2 py-1 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
+        els.mapModeMoveBtn.className = 'px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition';
+      } else {
+        els.mapModeMoveBtn.className = 'px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-extrabold transition';
+        els.mapModeDestBtn.className = 'px-2 py-1 rounded-lg text-slate-300 hover:text-white text-[10px] font-semibold transition';
+      }
+    }
+
+    // ==================== 3. 実GPS測位＆環境診断＆スマートフォールバック (index.html強化版) ====================
+    let geoWatchId = null;
+    let hasCenteredOnceOnGps = false;
+    let watchFallbackSwitched = false;
+
+    function updateGpsDiagnosticUI(title, advice, showNewtab = false) {
+      if (!els.gpsDiagnosticBox) return;
+      if (!title && !advice) {
+        els.gpsDiagnosticBox.classList.add('hidden');
+        return;
+      }
+      els.gpsDiagnosticBox.classList.remove('hidden');
+      els.gpsDiagSummary.textContent = title || '位置情報診断';
+      els.gpsDiagAdvice.textContent = advice || '';
+      if (showNewtab) {
+        els.drawerOpenNewtabBtn.classList.remove('hidden');
+      } else {
+        els.drawerOpenNewtabBtn.classList.add('hidden');
+      }
+    }
+
+    async function runGeolocationPreflight() {
+      const isSecure = Boolean(window.isSecureContext);
+      const hasGeolocation = Boolean('geolocation' in navigator);
+      let isIframe = false;
+      try {
+        isIframe = window.self !== window.top;
+      } catch (_) {
+        isIframe = true;
+      }
+
+      let policyBlocked = false;
+      try {
+        if (document.featurePolicy && typeof document.featurePolicy.allowsFeature === 'function') {
+          policyBlocked = !document.featurePolicy.allowsFeature('geolocation');
+        } else if (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === 'function') {
+          policyBlocked = !document.permissionsPolicy.allowsFeature('geolocation');
+        }
+      } catch (_) {}
+
+      let permissionState = 'unknown';
+      if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+        try {
+          const status = await navigator.permissions.query({ name: 'geolocation' });
+          permissionState = status.state;
+          status.onchange = () => {
+            state.envDiag.permissionState = status.state;
+            if (status.state === 'granted') {
+              updateGpsDiagnosticUI(null, null);
+              startGpsTracking(true);
+            } else if (status.state === 'denied') {
+              updateGpsDiagnosticUI(
+                '位置情報の許可がブロックされています',
+                'ブラウザのサイト設定（鍵/設定アイコン）や端末の位置情報サービスを「許可」にしてください。',
+                isIframe
+              );
+            }
+          };
+        } catch (_) {
+          permissionState = 'unsupported';
+        }
+      }
+
+      state.envDiag = {
+        ...state.envDiag,
+        isSecure,
+        hasGeolocation,
+        isIframe,
+        policyBlocked,
+        permissionState
+      };
+
+      if (!isSecure) {
+        updateGpsDiagnosticUI(
+          '非HTTPS環境のため位置情報が制限される場合があります',
+          'HTTPSまたはlocalhostで開いてください。取得できない場合は地図タップで現在地・目的地を指定できます。',
+          isIframe
+        );
+      } else if (policyBlocked) {
+        updateGpsDiagnosticUI(
+          'iframeのPermissions-Policyにより位置情報が制限されています',
+          '「新しいタブで開く」を押すか、地図タップで現在地・目的地を指定してください。',
+          true
+        );
+      } else if (permissionState === 'denied') {
+        updateGpsDiagnosticUI(
+          '位置情報のアクセスが拒否されています (PERMISSION_DENIED)',
+          'ブラウザのアドレスバー左側のアイコンから「位置情報」を許可し、「再取得」を押してください。',
+          isIframe
+        );
+      } else if (isIframe) {
+        updateGpsDiagnosticUI(
+          '埋め込みフレーム(iframe)内で実行中',
+          '位置情報プロンプトが出ない場合は「新しいタブで開く」をお試しください。',
+          true
+        );
+      }
+    }
+
+    function applyCurrentPosition(lat, lng, accuracy, speed, isRealGps, labelOverride = null, forceCenter = false, providerLabel = 'GPS') {
+      const prevWasNull = !state.currentPos;
+      state.currentPos = {
+        lat,
+        lng,
+        accuracy,
+        speed,
+        isRealGps,
+        providerLabel: providerLabel || (isRealGps ? 'GPS' : '手動/模擬')
+      };
+
+      if (isRealGps && typeof accuracy === 'number' && accuracy > 0 && accuracy <= 25) {
+        state.lastHighAccPos = { lat, lng, accuracy };
+      }
+
+      if (isRealGps) {
+        els.gpsDot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+        els.gpsStatusText.textContent = accuracy ? `${providerLabel} (±${Math.round(accuracy)}m)` : `${providerLabel}取得済`;
+        updateGpsDiagnosticUI(null, null);
+      } else {
+        els.gpsDot.className = 'w-2 h-2 rounded-full bg-sky-400 shrink-0';
+        els.gpsStatusText.textContent = labelOverride || '手動現在地';
+      }
+
+      updateOriginInputDisplay();
+
+      if ((!hasCenteredOnceOnGps && isRealGps) || forceCenter) {
+        hasCenteredOnceOnGps = true;
+        state.isMapFollowing = true;
+        updateFollowButtonUI();
+        if (isFallbackMap) {
+          fallbackCenter = { lat, lng };
+          renderFallbackSvgMap();
+        } else if (map) {
+          map.setView([lat, lng], 17, { animate: true });
+        }
+      }
+
+      onPositionUpdated();
+
+      // 初回GPS取得時に既に目的地が指定されていれば即ルート探索
+      if (prevWasNull && state.destPos && state.routeCoords.length === 0) {
+        fetchAndBuildRoute();
+      }
+    }
+
+    function handleGpsSuccess(pos, forceCenter = false, providerLabel = 'GPS') {
+      if (state.isSimWalking) return;
+      const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+
+      // 既知の高精度位置(25m以内)がある状態で低精度(>120m)のスパイクが来た場合はフィルタリング
+      if (!forceCenter && state.lastHighAccPos && typeof accuracy === 'number' && accuracy > 120) {
+        return;
+      }
+
+      if (!state.useDeviceSensor && typeof heading === 'number' && !isNaN(heading)) {
+        updateHeading(heading, false);
+      }
+
+      applyCurrentPosition(
+        latitude,
+        longitude,
+        typeof accuracy === 'number' && !isNaN(accuracy) ? accuracy : null,
+        typeof speed === 'number' && !isNaN(speed) ? speed : null,
+        true,
+        null,
+        forceCenter,
+        providerLabel
+      );
+    }
+
+    function handleGpsError(err, isWatch = false, allowNetworkFallback = false) {
+      const code = err && typeof err.code === 'number' ? err.code : 0;
+      state.envDiag.lastErrorCode = code;
+      state.envDiag.lastErrorMessage = (err && err.message) || '';
+
+      // 単発測位で高精度(GPS)がタイムアウト(3)または測位不可(2)の場合、標準ネットワーク測位へスマートリトライ
+      if (!isWatch && allowNetworkFallback && (code === 2 || code === 3)) {
+        els.gpsStatusText.textContent = '📡 標準測位へ切替中...';
+        navigator.geolocation.getCurrentPosition(
+          (fallbackPos) => {
+            handleGpsSuccess(fallbackPos, true, '標準測位');
+            showToast('高精度GPSが時間切れのため、標準ネットワーク測位で現在地を取得しました', 'info');
+          },
+          (fallbackErr) => {
+            finalizeGpsFailure(fallbackErr);
+          },
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 30000 }
+        );
+        return;
+      }
+
+      // 連続追跡中に高精度(GPS)が失敗した場合、一度だけ標準ネットワーク測位へ自動移行
+      if (isWatch && !watchFallbackSwitched && (code === 2 || code === 3)) {
+        watchFallbackSwitched = true;
+        if (geoWatchId !== null) {
+          try { navigator.geolocation.clearWatch(geoWatchId); } catch (_) {}
+          geoWatchId = null;
+        }
+        geoWatchId = navigator.geolocation.watchPosition(
+          (fallbackPos) => handleGpsSuccess(fallbackPos, false, '標準追跡'),
+          (fallbackErr) => finalizeGpsFailure(fallbackErr),
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 30000 }
+        );
+        showToast('GPS信号が弱いため、標準測位による連続追跡へ切り替えました', 'info');
+        return;
+      }
+
+      finalizeGpsFailure(err);
+    }
+
+    function finalizeGpsFailure(err) {
+      const code = err && typeof err.code === 'number' ? err.code : 0;
+      let summary = '位置情報を取得できませんでした';
+      let advice = '地図タップで現在地や目的地を指定できます。「GPS現在地」ボタンで再試行も可能です。';
+
+      if (code === 1) {
+        summary = '位置情報の利用が許可されていません (PERMISSION_DENIED)';
+        advice = 'ブラウザのサイト設定（鍵/設定マーク）または端末の設定から位置情報を「許可」にしてください。';
+      } else if (code === 2) {
+        summary = '現在地を特定できませんでした (POSITION_UNAVAILABLE)';
+        advice = '屋内や電波の弱い場所ではGPS/Wi-Fi測位が難しいことがあります。窓際へ移動するか地図タップで指定してください。';
+      } else if (code === 3) {
+        summary = '位置情報の取得がタイムアウトしました (TIMEOUT)';
+        advice = '測位に時間がかかっています。再試行するか、地図タップで現在地・目的地を指定してください。';
+      }
+
+      updateGpsDiagnosticUI(summary, advice, state.envDiag.isIframe);
+
+      if (!state.currentPos) {
+        els.gpsDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        els.gpsStatusText.textContent = code === 1 ? 'GPS許可待ち(地図タップ可)' : 'GPS未取得(地図タップ可)';
+        els.originDisplayInput.value = 'GPS未取得 — 地図タップまたは検索で指定';
+        showToast(`${summary}。地図タップでも指定できます`, 'warning');
+      } else {
+        showToast('最新のGPS更新に失敗しました。直前の位置情報を維持しています', 'warning');
+      }
+    }
+
+    function startGpsTracking(forceCenter = false) {
+      if (!('geolocation' in navigator)) {
+        finalizeGpsFailure({ code: 2, message: 'Geolocation unsupported' });
+        return;
+      }
+
+      watchFallbackSwitched = false;
+
+      if (!state.currentPos) {
+        els.gpsDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+        els.gpsStatusText.textContent = '📡 GPSで現在地を取得中...';
+      }
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => handleGpsSuccess(pos, forceCenter, 'GPS'),
+        (err) => handleGpsError(err, false, true),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+
+      if (geoWatchId !== null) {
+        try { navigator.geolocation.clearWatch(geoWatchId); } catch (_) {}
+        geoWatchId = null;
+      }
+
+      geoWatchId = navigator.geolocation.watchPosition(
+        (pos) => handleGpsSuccess(pos, false, 'GPS'),
+        (err) => handleGpsError(err, true, false),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
+      );
+    }
+
+    function updateOriginInputDisplay() {
+      if (!state.currentPos) {
+        els.originDisplayInput.value = '📡 GPSで現在地を取得中...';
+        return;
+      }
+      const { lat, lng, accuracy, speed, isRealGps, providerLabel } = state.currentPos;
+      const prefix = isRealGps ? `[${providerLabel || 'GPS'}] ` : '[指定] ';
+      els.originDisplayInput.value = `${prefix}${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+      const accText = typeof accuracy === 'number' ? `±${Math.round(accuracy)}m` : '--';
+      const spdText = typeof speed === 'number' ? `${(speed * 3.6).toFixed(1)} km/h` : '-- km/h';
+      if (els.gpsDetailStats) {
+        els.gpsDetailStats.innerHTML = `<span>精度: ${accText}</span><span>速度: ${spdText}</span>`;
+      }
+    }
+
+    // ==================== 4. コンパスセンサー＆方位制御 ====================
+    function updateHeading(deg, syncSlider = true) {
+      const normalized = ((deg % 360) + 360) % 360;
+      state.heading = normalized;
+      els.headingDisplay.textContent = `${Math.round(normalized)}°(${getCardinalDirection(normalized)})`;
+      if (syncSlider && els.compassSimSlider) {
+        els.compassSimSlider.value = Math.round(normalized);
+      }
+      updateUserMarkerOnMap();
+      updateArNavigationHud();
+    }
+
+    function handleDeviceOrientation(event) {
+      if (!state.useDeviceSensor) return;
+      let h = null;
+      if (typeof event.webkitCompassHeading === 'number' && !isNaN(event.webkitCompassHeading)) {
+        h = event.webkitCompassHeading;
+      } else if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
+        h = (360 - event.alpha) % 360;
+      }
+      if (h !== null) updateHeading(h, true);
+    }
+
+    async function requestCompassPermission() {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const res = await DeviceOrientationEvent.requestPermission();
+          if (res === 'granted') {
+            state.useDeviceSensor = true;
+            window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+            els.enableSensorBtn.textContent = 'センサーON';
+            els.enableSensorBtn.classList.add('text-emerald-300', 'border-emerald-500/60');
+            showToast('コンパスセンサーを有効化しました', 'success');
+          } else {
+            showToast('コンパス権限が許可されませんでした', 'warning');
+          }
+        } catch (_) {
+          showToast('コンパス権限の要求に失敗しました', 'error');
+        }
+      } else if ('ondeviceorientationabsolute' in window || 'ondeviceorientation' in window) {
+        state.useDeviceSensor = true;
+        window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        els.enableSensorBtn.textContent = 'センサーON';
+        els.enableSensorBtn.classList.add('text-emerald-300', 'border-emerald-500/60');
+        showToast('コンパスセンサーを有効化しました', 'success');
+      } else {
+        showToast('この端末では方位スライダーをご利用ください', 'info');
+      }
+    }
+
+    // ==================== 5. 目的地検索 (Nominatim API + 緯度経度直接入力フォールバック) ====================
+    async function searchDestinationByText(query) {
+      const trimmed = (query || '').trim();
+      if (!trimmed) return;
+
+      const coordMatch = trimmed.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if (coordMatch) {
+        const cLat = parseFloat(coordMatch[1]);
+        const cLng = parseFloat(coordMatch[2]);
+        if (Math.abs(cLat) <= 90 && Math.abs(cLng) <= 180) {
+          els.searchResultsList.classList.add('hidden');
+          els.controlDrawer.classList.add('hidden');
+          setDestination(cLat, cLng, `指定座標 (${cLat.toFixed(5)}, ${cLng.toFixed(5)})`);
+          return;
+        }
+      }
+
+      els.destSearchBtn.textContent = '検索中';
+      els.destSearchBtn.disabled = true;
+
+      try {
+        const base = state.currentPos || fallbackCenter;
+        const delta = 0.15;
+        const viewbox = `${(base.lng - delta).toFixed(4)},${(base.lat + delta).toFixed(4)},${(base.lng + delta).toFixed(4)},${(base.lat - delta).toFixed(4)}`;
+        const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(trimmed)}&limit=6&accept-language=ja&countrycodes=jp&viewbox=${viewbox}`;
+        const res = await fetch(url, { referrerPolicy: 'strict-origin-when-cross-origin' });
+        if (!res.ok) {
+          throw new Error(`Search HTTP ${res.status}`);
+        }
+        const data = await res.json();
+
+        els.searchResultsList.innerHTML = '';
+        if (!Array.isArray(data) || data.length === 0) {
+          els.searchResultsList.classList.add('hidden');
+          showToast('該当する目的地が見つかりませんでした。地図タップまたは「緯度,経度」入力でも指定できます', 'warning');
+          return;
+        }
+
+        data.forEach(item => {
+          const dLat = parseFloat(item.lat);
+          const dLng = parseFloat(item.lon);
+          const distMeters = calcDistance(base.lat, base.lng, dLat, dLng);
+          const shortTitle = item.display_name.split(',').slice(0, 3).join(' ');
+
+          const li = document.createElement('li');
+          li.className = 'p-2.5 hover:bg-slate-800 active:bg-slate-700 cursor-pointer transition text-xs flex items-center justify-between gap-2';
+          li.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-white truncate">${shortTitle}</div>
+              <div class="text-[10px] text-slate-400 truncate">${item.display_name}</div>
+            </div>
+            <span class="text-[10px] font-bold text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-full shrink-0">${formatDistance(distMeters)}</span>
+          `;
+          li.addEventListener('click', () => {
+            els.searchResultsList.classList.add('hidden');
+            els.controlDrawer.classList.add('hidden');
+            setDestination(dLat, dLng, shortTitle);
+          });
+          els.searchResultsList.appendChild(li);
+        });
+        els.searchResultsList.classList.remove('hidden');
+      } catch (_) {
+        showToast('検索サービスに接続できませんでした。地図タップまたは「緯度,経度」で指定してください', 'warning');
+      } finally {
+        els.destSearchBtn.textContent = '検索';
+        els.destSearchBtn.disabled = false;
+      }
+    }
+
+    // ==================== 6. 実道路ルート検索 (OSRM API + ~50m中間点フォールバック) ====================
+    async function setDestination(lat, lng, name = '目的地') {
+      stopSimWalking();
+      state.destPos = { lat, lng, name };
+      state.simRouteProgressIndex = 0;
+      updateDestMarkerOnMap();
+      refreshArOverlayVisibility();
+
+      if (!state.currentPos) {
+        showToast('GPS現在地を取得中です。取得完了後にルートを検索します', 'info');
+        startGpsTracking(false);
+        return;
+      }
+
+      showToast(`ルートを検索中: ${name}`, 'info');
+      await fetchAndBuildRoute();
+    }
+
+    async function fetchAndBuildRoute() {
+      if (!state.currentPos || !state.destPos) return;
+      const start = state.currentPos;
+      const end = state.destPos;
+      const profile = state.routeProfile === 'driving' ? 'driving' : 'foot';
+      const url = `https://router.project-osrm.org/route/v1/${profile}/${start.lng},${start.lat};${end.lng},${end.lat}?overview=full&geometries=geojson&steps=true`;
+
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5500);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('OSRM HTTP error');
+        const data = await res.json();
+
+        if (data.code === 'Ok' && data.routes && data.routes.length > 0) {
+          const r = data.routes[0];
+          state.routeCoords = r.geometry.coordinates.map(c => [c[1], c[0]]);
+          state.totalDistance = r.distance;
+          state.totalDuration = r.duration;
+
+          const steps = [];
+          if (r.legs && r.legs[0] && Array.isArray(r.legs[0].steps)) {
+            r.legs[0].steps.forEach(st => {
+              const loc = st.maneuver && st.maneuver.location;
+              if (loc) {
+                steps.push({
+                  lat: loc[1],
+                  lng: loc[0],
+                  type: st.maneuver.type || 'turn',
+                  modifier: st.maneuver.modifier || 'straight',
+                  instruction: formatOsrmStep(st)
+                });
+              }
+            });
+          }
+          state.routeSteps = steps.length > 0 ? steps : buildFallbackSteps(start, end);
+          state.nearestRouteIndex = 0;
+          state.currentStepIndex = 0;
+          state.simRouteProgressIndex = 0;
+          activateRouteNavigation();
+          showToast(`ルート確定 (${formatDistance(r.distance)})`, 'success');
+          return;
+        }
+        throw new Error('No OSRM route');
+      } catch (_) {
+        buildFallbackRoute(start, end);
+        activateRouteNavigation();
+        showToast('直線＋中間ウェイポイント経路を設定しました', 'info');
+      }
+    }
+
+    function formatOsrmStep(st) {
+      const mod = (st.maneuver && st.maneuver.modifier) || '';
+      const type = (st.maneuver && st.maneuver.type) || '';
+      const road = st.name ? `「${st.name}」へ` : '';
+      if (type === 'arrive') return '目的地周辺に到着します';
+      if (type === 'depart') return `${road}進みます`;
+      if (mod.includes('sharp left')) return `${road}鋭角に左折します`;
+      if (mod.includes('left')) return `${road}左折します`;
+      if (mod.includes('sharp right')) return `${road}鋭角に右折します`;
+      if (mod.includes('right')) return `${road}右折します`;
+      if (mod.includes('uturn')) return '反転します';
+      return `${road}直進します`;
+    }
+
+    function buildFallbackRoute(start, end) {
+      const dist = calcDistance(start.lat, start.lng, end.lat, end.lng);
+      const count = Math.max(2, Math.ceil(dist / 50));
+      const pts = [];
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        pts.push([start.lat + (end.lat - start.lat) * t, start.lng + (end.lng - start.lng) * t]);
+      }
+      state.routeCoords = pts;
+      state.totalDistance = dist;
+      state.totalDuration = dist / (state.routeProfile === 'driving' ? 8.3 : 1.3);
+      state.routeSteps = buildFallbackSteps(start, end);
+      state.nearestRouteIndex = 0;
+      state.currentStepIndex = 0;
+      state.simRouteProgressIndex = 0;
+    }
+
+    function buildFallbackSteps(start, end) {
+      return [
+        { lat: start.lat, lng: start.lng, type: 'depart', modifier: 'straight', instruction: `${state.destPos?.name || '目的地'}へ向かって進みます` },
+        { lat: end.lat, lng: end.lng, type: 'arrive', modifier: 'straight', instruction: `${state.destPos?.name || '目的地'}周辺に到着します` }
+      ];
+    }
+
+    function activateRouteNavigation() {
+      state.nearestRouteIndex = 0;
+      updateRoutePolylineOnMap();
+
+      if (!isFallbackMap && map && state.routeCoords.length > 1) {
+        map.fitBounds(L.latLngBounds(state.routeCoords), { padding: [40, 40], maxZoom: 17 });
+      } else if (isFallbackMap) {
+        renderFallbackSvgMap();
+      }
+
+      els.navInstructionCard.classList.remove('hidden');
+      els.simWalkBar.classList.remove('hidden');
+      refreshArOverlayVisibility();
+      onPositionUpdated();
+    }
+
+    function clearRoute() {
+      stopSimWalking();
+      state.destPos = null;
+      state.routeCoords = [];
+      state.routeSteps = [];
+      state.nearestRouteIndex = 0;
+      state.currentStepIndex = 0;
+      state.currentArTarget = null;
+
+      updateDestMarkerOnMap();
+      updateRoutePolylineOnMap();
+
+      els.navInstructionCard.classList.add('hidden');
+      els.simWalkBar.classList.add('hidden');
+      refreshArOverlayVisibility();
+      showToast('ルート案内をクリアしました', 'info');
+    }
+
+    // ==================== 7. ルート進行・逸脱リルート・AR矢印更新 ====================
+    function onPositionUpdated() {
+      updateUserMarkerOnMap();
+      if (!state.currentPos || !state.destPos || state.routeCoords.length === 0) return;
+
+      const cur = state.currentPos;
+      const distToDest = calcDistance(cur.lat, cur.lng, state.destPos.lat, state.destPos.lng);
+
+      if (distToDest <= 15) {
+        state.nearestRouteIndex = state.routeCoords.length - 1;
+        updateRoutePolylineOnMap();
+        els.arMainArrowSvg.classList.add('hidden');
+        els.arArrivedBadge.classList.remove('hidden');
+        els.arArrivedBadge.classList.add('flex');
+        els.arWaypointDist.textContent = '目的地に到着！';
+        els.arRelativeAngle.textContent = '';
+        els.arTargetBearingText.textContent = '到着完了';
+        els.nextStepDist.textContent = '0 m';
+        els.nextStepDirLabel.textContent = '到着';
+        els.nextStepText.textContent = `「${state.destPos.name}」の周辺に到着しました`;
+        els.totalRemainingDist.textContent = '0 m';
+        els.totalRemainingTime.textContent = '到着完了';
+        els.offscreenLeft.classList.add('hidden');
+        els.offscreenRight.classList.add('hidden');
+        if (state.isSimWalking) stopSimWalking();
+        showToast(`「${state.destPos.name}」に到着しました！`, 'success');
+        return;
+      }
+
+      els.arMainArrowSvg.classList.remove('hidden');
+      els.arArrivedBadge.classList.add('hidden');
+      els.arArrivedBadge.classList.remove('flex');
+
+      let minDist = Infinity;
+      let nearestIdx = 0;
+      for (let i = 0; i < state.routeCoords.length; i++) {
+        const d = calcDistance(cur.lat, cur.lng, state.routeCoords[i][0], state.routeCoords[i][1]);
+        if (d < minDist) {
+          minDist = d;
+          nearestIdx = i;
+        }
+      }
+      state.nearestRouteIndex = nearestIdx;
+      updateRoutePolylineOnMap();
+
+      if (minDist > 35 && !state.isRerouting && !state.isSimWalking) {
+        state.isRerouting = true;
+        showToast('ルートから外れたため再検索しています...', 'warning');
+        fetchAndBuildRoute().finally(() => {
+          state.isRerouting = false;
+        });
+        return;
+      }
+
+      if (state.routeSteps.length > 1) {
+        while (state.currentStepIndex < state.routeSteps.length - 1) {
+          const sp = state.routeSteps[state.currentStepIndex];
+          if (calcDistance(cur.lat, cur.lng, sp.lat, sp.lng) < 18) {
+            state.currentStepIndex++;
+          } else {
+            break;
+          }
+        }
+      }
+
+      const activeStep = state.routeSteps[Math.min(state.currentStepIndex + 1, state.routeSteps.length - 1)] || state.routeSteps[0];
+      const distNextTurn = activeStep ? calcDistance(cur.lat, cur.lng, activeStep.lat, activeStep.lng) : distToDest;
+
+      let remDist = calcDistance(cur.lat, cur.lng, state.routeCoords[nearestIdx][0], state.routeCoords[nearestIdx][1]);
+      for (let i = nearestIdx; i < state.routeCoords.length - 1; i++) {
+        remDist += calcDistance(state.routeCoords[i][0], state.routeCoords[i][1], state.routeCoords[i + 1][0], state.routeCoords[i + 1][1]);
+      }
+      const speedMps = state.routeProfile === 'driving' ? 8.3 : 1.3;
+      const etaMin = Math.max(1, Math.round((remDist / speedMps) / 60));
+
+      els.nextStepDist.textContent = formatDistance(distNextTurn);
+      els.nextStepText.textContent = activeStep ? activeStep.instruction : '目的地へ向かって進みます';
+      els.totalRemainingDist.textContent = formatDistance(remDist);
+      els.totalRemainingTime.textContent = `約 ${etaMin} 分`;
+      updateTurnBadge(activeStep ? activeStep.modifier : 'straight');
+
+      const lookAheadIdx = Math.min(nearestIdx + 2, state.routeCoords.length - 1);
+      const wp = state.routeCoords[lookAheadIdx];
+      state.currentArTarget = {
+        lat: wp[0],
+        lng: wp[1],
+        distToTarget: calcDistance(cur.lat, cur.lng, wp[0], wp[1])
+      };
+      updateArNavigationHud();
+    }
+
+    function updateTurnBadge(modifier) {
+      let label = '直進';
+      let rot = 0;
+      if (modifier.includes('left')) { label = '左折'; rot = -90; }
+      else if (modifier.includes('right')) { label = '右折'; rot = 90; }
+      else if (modifier.includes('uturn')) { label = 'Uターン'; rot = 180; }
+      els.nextStepDirLabel.textContent = label;
+      els.turnIconSvg.style.transform = `rotate(${rot}deg)`;
+    }
+
+    function updateArNavigationHud() {
+      if (!state.currentPos || !state.destPos || !state.currentArTarget) return;
+
+      const cur = state.currentPos;
+      const wp = state.currentArTarget;
+      const targetBearing = calcBearing(cur.lat, cur.lng, wp.lat, wp.lng);
+      const relAngle = normalizeAngleDiff(targetBearing - state.heading);
+      const rounded = Math.round(relAngle);
+
+      els.arWaypointDist.textContent = `次の誘導点まで ${formatDistance(wp.distToTarget)}`;
+      els.arTargetBearingText.textContent = `目標方位: ${Math.round(targetBearing)}° (${getCardinalDirection(targetBearing)})`;
+
+      if (Math.abs(rounded) <= 10) {
+        els.arRelativeAngle.textContent = `(正面 ${rounded}°)`;
+      } else if (rounded > 0) {
+        els.arRelativeAngle.textContent = `(右へ ${rounded}°)`;
+      } else {
+        els.arRelativeAngle.textContent = `(左へ ${Math.abs(rounded)}°)`;
+      }
+
+      state.targetArrowAngle = relAngle;
+
+      if (rounded < -45) {
+        els.offscreenLeft.classList.remove('hidden');
+        els.offscreenRight.classList.add('hidden');
+      } else if (rounded > 45) {
+        els.offscreenRight.classList.remove('hidden');
+        els.offscreenLeft.classList.add('hidden');
+      } else {
+        els.offscreenLeft.classList.add('hidden');
+        els.offscreenRight.classList.add('hidden');
+      }
+    }
+
+    // ==================== 8. 模擬歩行シミュレーション (明示的操作のみ) ====================
+    function toggleSimWalking() {
+      if (state.isSimWalking) stopSimWalking();
+      else startSimWalking();
+    }
+
+    function cycleSimSpeed() {
+      const speeds = [1, 3, 10];
+      const next = speeds[(speeds.indexOf(state.simSpeedMultiplier) + 1) % speeds.length];
+      state.simSpeedMultiplier = next;
+      els.simSpeedBtn.textContent = `${next}x`;
+      showToast(`模擬移動速度: ${next}x`, 'info');
+    }
+
+    function startSimWalking() {
+      if (!state.routeCoords || state.routeCoords.length < 2) {
+        showToast('先に目的地を設定してください', 'warning');
+        return;
+      }
+      state.isSimWalking = true;
+      state.isMapFollowing = true;
+      updateFollowButtonUI();
+      els.simWalkIcon.textContent = '⏸';
+      els.simWalkLabel.textContent = '停止';
+      els.toggleSimWalkBtn.classList.replace('bg-emerald-500', 'bg-amber-400');
+
+      state.simWalkTimer = setInterval(() => {
+        if (state.simRouteProgressIndex >= state.routeCoords.length - 1) {
+          const last = state.routeCoords[state.routeCoords.length - 1];
+          applyCurrentPosition(last[0], last[1], 5, null, false, '模擬移動(到着)', false, '模擬移動');
+          stopSimWalking();
+          return;
+        }
+        const currPt = state.routeCoords[state.simRouteProgressIndex];
+        const nextPt = state.routeCoords[state.simRouteProgressIndex + 1];
+        const segDist = calcDistance(currPt[0], currPt[1], nextPt[0], nextPt[1]);
+        const stepM = 4 * state.simSpeedMultiplier;
+
+        if (segDist <= stepM) {
+          state.simRouteProgressIndex++;
+          const pt = state.routeCoords[state.simRouteProgressIndex];
+          const brg = calcBearing(currPt[0], currPt[1], pt[0], pt[1]);
+          if (!state.useDeviceSensor) updateHeading(brg, true);
+          applyCurrentPosition(pt[0], pt[1], 5, stepM / 0.45, false, `模擬移動 (${state.simSpeedMultiplier}x)`, false, '模擬移動');
+        } else {
+          const ratio = stepM / segDist;
+          const nLat = currPt[0] + (nextPt[0] - currPt[0]) * ratio;
+          const nLng = currPt[1] + (nextPt[1] - currPt[1]) * ratio;
+          state.routeCoords[state.simRouteProgressIndex] = [nLat, nLng];
+          const brg = calcBearing(currPt[0], currPt[1], nextPt[0], nextPt[1]);
+          if (!state.useDeviceSensor) updateHeading(brg, true);
+          applyCurrentPosition(nLat, nLng, 5, stepM / 0.45, false, `模擬移動 (${state.simSpeedMultiplier}x)`, false, '模擬移動');
+        }
+      }, 450);
+    }
+
+    function stopSimWalking() {
+      state.isSimWalking = false;
+      if (state.simWalkTimer) {
+        clearInterval(state.simWalkTimer);
+        state.simWalkTimer = null;
+      }
+      els.simWalkIcon.textContent = '▶';
+      els.simWalkLabel.textContent = '模擬移動';
+      els.toggleSimWalkBtn.classList.replace('bg-amber-400', 'bg-emerald-500');
+    }
+
+    // ==================== 9. イベントバインド ====================
+    function bindEvents() {
+      // 地図 ON / OFF ワンタップ切替
+      els.toggleMapBtn.addEventListener('click', () => {
+        state.isMapVisible = !state.isMapVisible;
+        if (state.isMapVisible) {
+          els.mapSection.classList.remove('hidden');
+          els.cameraSection.classList.remove('h-full');
+          els.cameraSection.classList.add('h-[54dvh]');
+          els.mapToggleLabel.textContent = '地図: ON';
+          setTimeout(() => {
+            if (isFallbackMap) renderFallbackSvgMap();
+            else if (map) map.invalidateSize();
+          }, 320);
+        } else {
+          els.mapSection.classList.add('hidden');
+          els.cameraSection.classList.remove('h-[54dvh]');
+          els.cameraSection.classList.add('h-full');
+          els.mapToggleLabel.textContent = '地図: OFF';
+        }
+      });
+
+      // カメラ起動・再起動ボタン (ジェスチャー連動でモバイル自動再生制限に対応)
+      els.startCameraCtaBtn.addEventListener('click', () => startRealCamera(true));
+      els.promptOpenNewtabBtn.addEventListener('click', openCurrentPageInNewTab);
+      els.drawerOpenNewtabBtn.addEventListener('click', openCurrentPageInNewTab);
+      els.drawerRestartCameraBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.add('hidden');
+        startRealCamera(true);
+      });
+      els.drawerDemoBgBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.add('hidden');
+        toggleManualDemoBackground();
+      });
+
+      // 検索・設定ドロワー開閉
+      els.toggleDrawerBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.toggle('hidden');
+      });
+      els.openSearchCta.addEventListener('click', () => {
+        els.controlDrawer.classList.remove('hidden');
+        setTimeout(() => els.destSearchInput.focus(), 100);
+      });
+      els.closeDrawerBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.add('hidden');
+      });
+
+      // コンパススライダー & センサー連動
+      els.compassSimSlider.addEventListener('input', (e) => {
+        state.useDeviceSensor = false;
+        els.enableSensorBtn.textContent = 'センサー連動';
+        els.enableSensorBtn.classList.remove('text-emerald-300', 'border-emerald-500/60');
+        updateHeading(parseFloat(e.target.value), false);
+      });
+      els.enableSensorBtn.addEventListener('click', requestCompassPermission);
+
+      // GPS再同期 & 現在地へ戻る
+      const triggerGpsSync = () => {
+        stopSimWalking();
+        state.isMapFollowing = true;
+        updateFollowButtonUI();
+        startGpsTracking(true);
+        if (state.currentPos) {
+          if (isFallbackMap) {
+            fallbackCenter = { lat: state.currentPos.lat, lng: state.currentPos.lng };
+            renderFallbackSvgMap();
+          } else if (map) {
+            map.setView([state.currentPos.lat, state.currentPos.lng], 17, { animate: true });
+          }
+        }
+        showToast('GPS現在地を取得・同期しています...', 'info');
+      };
+      els.recenterGpsBtn.addEventListener('click', triggerGpsSync);
+      els.drawerRetryGpsBtn.addEventListener('click', triggerGpsSync);
+      els.headerGpsSyncBtn.addEventListener('click', triggerGpsSync);
+      els.mapSyncNowBtn.addEventListener('click', triggerGpsSync);
+
+      // 地図タイル手動切替 (地理院 / Esri / 内蔵マップ)
+      els.mapTileSwitchBtn.addEventListener('click', () => {
+        setMapTileSource(mapModeIndex + 1, false);
+      });
+
+      // 追従ロック切替
+      els.mapFollowBtn.addEventListener('click', () => {
+        state.isMapFollowing = !state.isMapFollowing;
+        updateFollowButtonUI();
+        if (state.isMapFollowing && state.currentPos) {
+          if (isFallbackMap) {
+            fallbackCenter = { lat: state.currentPos.lat, lng: state.currentPos.lng };
+            renderFallbackSvgMap();
+          } else if (map) {
+            map.setView([state.currentPos.lat, state.currentPos.lng], 17, { animate: true });
+          }
+        }
+      });
+
+      // 地図タップモード切替
+      els.mapModeDestBtn.addEventListener('click', () => setMapClickMode('dest'));
+      els.mapModeMoveBtn.addEventListener('click', () => setMapClickMode('move'));
+
+      // 目的地検索フォーム (Enterキー & 送信対応)
+      els.destSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        searchDestinationByText(els.destSearchInput.value);
+      });
+
+      // 移動手段 (foot / driving)
+      document.querySelectorAll('.travel-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-mode');
+          state.routeProfile = mode;
+          document.querySelectorAll('.travel-mode-btn').forEach(b => {
+            if (b.getAttribute('data-mode') === mode) {
+              b.className = 'travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition';
+            } else {
+              b.className = 'travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+            }
+          });
+          if (state.destPos && state.currentPos) {
+            fetchAndBuildRoute();
+          }
+        });
+      });
+
+      // 経路クリア
+      els.clearRouteBtn.addEventListener('click', () => {
+        els.controlDrawer.classList.add('hidden');
+        clearRoute();
+      });
+
+      // 模擬歩行シミュレーション
+      els.toggleSimWalkBtn.addEventListener('click', toggleSimWalking);
+      els.simSpeedBtn.addEventListener('click', cycleSimSpeed);
+
+      // 画面リサイズ対応
+      window.addEventListener('resize', () => {
+        if (state.isMapVisible) {
+          if (isFallbackMap) renderFallbackSvgMap();
+          else if (map) map.invalidateSize();
+        }
+      });
+    }
+
+    // ==================== 起動時サイレント自己検証 ====================
+    function runSilentSelfCheck() {
+      try {
+        const requiredIds = [
+          'cameraVideo', 'demo-camera-canvas', 'ar-3d-arrow-wrapper',
+          'nav-instruction-card', 'control-drawer', 'map',
+          'compass-sim-slider', 'enable-sensor-btn', 'gps-diagnostic-box'
+        ];
+        const missing = requiredIds.filter((id) => !document.getElementById(id));
+        if (missing.length > 0) {
+          console.warn('AR Nav self-check missing elements:', missing);
+        }
+        const fns = [
+          startRealCamera, acquireCameraStreamWithFallback, startGpsTracking,
+          runGeolocationPreflight, searchDestinationByText, fetchAndBuildRoute,
+          onPositionUpdated, updateArNavigationHud, toggleSimWalking
+        ];
+        if (fns.some((fn) => typeof fn !== 'function')) {
+          console.warn('AR Nav self-check missing core handlers');
+        }
+      } catch (_) {}
+    }
+
+    // ==================== アプリ起動エントリーポイント ====================
+    async function bootstrapApp() {
+      try { initMap(); } catch (e) { console.warn(e); }
+      try { bindEvents(); } catch (e) { console.warn(e); }
+      try { updateHeading(0, false); updateOriginInputDisplay(); refreshArOverlayVisibility(); } catch (e) {}
+      try { animationLoop(); } catch (e) { console.warn(e); }
+      try { await runGeolocationPreflight(); } catch (e) {}
+      try { await startRealCamera(false); } catch (e) {}
+      try { startGpsTracking(true); } catch (e) {}
+      try { runSilentSelfCheck(); } catch (e) {}
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootstrapApp);
+    } else {
+      bootstrapApp();
+    }
+  </script>
+</body>
+</html>
