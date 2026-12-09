@@ -392,11 +392,6 @@
      * ============================================================================
      * ARプラネタリウム - リアル星空カメラ (Single-File Application)
      * ============================================================================
-     * 1. 天文計算エンジン (ユリウス日、地方恒星時、赤道座標→地平座標変換、太陽・月・惑星位置)
-     * 2. 主要恒星カタログ (J2000赤経・赤緯・等級・スペクトル型・和名) + 背景微光星生成
-     * 3. 星座線・星座名データ (四季の主要18星座)
-     * 4. センサー連動 (DeviceOrientation) & マウス/タッチ操作 & ピンチズーム
-     * 5. 高精細Canvasレンダリング (天の川、星のハロー、大気散乱、地平線、HUD)
      */
 
     (function () {
@@ -411,6 +406,7 @@
         lon: 130.97765,
         locationName: '種子島宇宙センター',
         locationEnabled: false,
+        locationFetching: false,
 
         // 視線方向 (方位角 Azimuth: 0=北, 90=東, 180=南, 270=西 / 高度 Altitude: -90〜+90)
         azimuth: 180.0,
@@ -437,7 +433,7 @@
 
         // カメラ状態
         cameraActive: false,
-        skyOpacity: 1.0, // カメラOFF時は1.0, ON時は0.72程度
+        skyOpacity: 1.0,
 
         // 視野角 (FOV in degrees: 20°〜105°)
         fov: 65.0,
@@ -451,7 +447,7 @@
 
         // 時刻シミュレーション
         simTime: new Date(),
-        timeSpeed: 1, // 1 = リアルタイム, 0 = 停止, 600 = 10分/秒
+        timeSpeed: 1,
         lastFrameTime: performance.now(),
 
         // インタラクション状態
@@ -465,21 +461,18 @@
 
         // 選択中の天体
         selectedObject: null,
-        projectedObjects: [] // クリック判定用の画面座標キャッシュ
+        projectedObjects: []
       };
 
       // --------------------------------------------------------------------------
-      // 2. リアル恒星カタログ (ID, 日本語名, 英語名/バイエル符号, 赤経RA[時], 赤緯Dec[度], 等級, スペクトル, 距離/解説)
+      // 2. リアル恒星カタログ
       // --------------------------------------------------------------------------
       const BRIGHT_STARS = [
-        // おおいぬ座 (Canis Major)
         { id: 'sirius', name: 'シリウス', en: 'Sirius (α CMa)', ra: 6.7525, dec: -16.7161, mag: -1.46, spec: 'A1V', dist: '8.6光年', desc: '全天で最も明るい恒星。冬の大三角の一つ。' },
         { id: 'adhara', name: 'アダーラ', en: 'Adhara (ε CMa)', ra: 6.9771, dec: -28.9721, mag: 1.50, spec: 'B2II', dist: '430光年', desc: 'おおいぬ座の2等星。' },
         { id: 'wezen', name: 'ウェズン', en: 'Wezen (δ CMa)', ra: 7.1398, dec: -26.3932, mag: 1.83, spec: 'F8Ia', dist: '1,600光年', desc: '黄色超巨星。' },
         { id: 'mirzam', name: 'ミルザム', en: 'Mirzam (β CMa)', ra: 6.3783, dec: -17.9559, mag: 1.98, spec: 'B1II', dist: '500光年', desc: 'シリウスに先立って昇る星。' },
         { id: 'aludra', name: 'アルドラ', en: 'Aludra (η CMa)', ra: 7.4015, dec: -29.3031, mag: 2.45, spec: 'B5Ia', dist: '2,000光年', desc: 'おおいぬ座の尻尾の星。' },
-
-        // オリオン座 (Orion)
         { id: 'rigel', name: 'リゲル', en: 'Rigel (β Ori)', ra: 5.2423, dec: -8.2016, mag: 0.13, spec: 'B8Ia', dist: '860光年', desc: '青白く輝く超巨星。冬のダイヤモンドの一つ。' },
         { id: 'betelgeuse', name: 'ベテルギウス', en: 'Betelgeuse (α Ori)', ra: 5.9195, dec: 7.4071, mag: 0.42, spec: 'M1Ia', dist: '550光年', desc: '赤色超巨星。冬の大三角の一つ。' },
         { id: 'bellatrix', name: 'ベラトリクス', en: 'Bellatrix (γ Ori)', ra: 5.4188, dec: 6.3497, mag: 1.64, spec: 'B2III', dist: '250光年', desc: 'オリオンの左肩に輝く青白い星。' },
@@ -488,32 +481,22 @@
         { id: 'saiph', name: 'サイフ', en: 'Saiph (κ Ori)', ra: 5.7959, dec: -9.6696, mag: 2.09, spec: 'B0.5Ia', dist: '650光年', desc: 'オリオンの右足に位置する青白い巨星。' },
         { id: 'mintaka', name: 'ミンタカ', en: 'Mintaka (δ Ori)', ra: 5.5334, dec: -0.2991, mag: 2.23, spec: 'O9.5II', dist: '1,200光年', desc: '三つ星の西端。ほぼ天の赤道上に位置する。' },
         { id: 'meissa', name: 'メイサ', en: 'Meissa (λ Ori)', ra: 5.5856, dec: 9.9342, mag: 3.33, spec: 'O8III', dist: '1,100光年', desc: 'オリオンの頭部に位置する星。' },
-
-        // こいぬ座 (Canis Minor)
         { id: 'procyon', name: 'プロキオン', en: 'Procyon (α CMi)', ra: 7.6550, dec: 5.2250, mag: 0.34, spec: 'F5IV', dist: '11.5光年', desc: 'こいぬ座の1等星。冬の大三角を形成する。' },
         { id: 'gomeisa', name: 'ゴメイサ', en: 'Gomeisa (β CMi)', ra: 7.4525, dec: 8.2893, mag: 2.89, spec: 'B8Ve', dist: '162光年', desc: 'プロキオンの近くで輝く青白い星。' },
-
-        // おうし座 (Taurus)
         { id: 'aldebaran', name: 'アルデバラン', en: 'Aldebaran (α Tau)', ra: 4.5987, dec: 16.5093, mag: 0.86, spec: 'K5III', dist: '65光年', desc: 'オレンジ色に輝くおうし座の眼。' },
         { id: 'elnath', name: 'エルナト', en: 'Elnath (β Tau)', ra: 5.4382, dec: 28.6075, mag: 1.65, spec: 'B7III', dist: '134光年', desc: 'おうし座の北の角先にある星。' },
         { id: 'alcyone', name: 'アルキオネ (すばる)', en: 'Alcyone (η Tau)', ra: 3.7914, dec: 24.1051, mag: 2.87, spec: 'B7III', dist: '440光年', desc: 'プレアデス星団（すばる）で最も明るい星。' },
         { id: 'tianguan', name: '天関', en: 'Tianguan (ζ Tau)', ra: 5.6274, dec: 21.1425, mag: 3.00, spec: 'B4III', dist: '440光年', desc: 'おうし座の南の角先。近くにかに星雲がある。' },
         { id: 'hyadum1', name: 'ヒアドゥムI', en: 'Prima Hyadum (γ Tau)', ra: 4.3299, dec: 15.6276, mag: 3.65, spec: 'G8III', dist: '154光年', desc: 'ヒアデス星団のV字の頂点。' },
-
-        // ぎょしゃ座 (Auriga)
         { id: 'capella', name: 'カペラ', en: 'Capella (α Aur)', ra: 5.2782, dec: 45.9980, mag: 0.08, spec: 'G8III', dist: '43光年', desc: '黄金色に輝く1等星。冬のダイヤモンドの一つ。' },
         { id: 'menkalinan', name: 'メンカリナン', en: 'Menkalinan (β Aur)', ra: 5.9921, dec: 44.9474, mag: 1.90, spec: 'A2IV', dist: '81光年', desc: 'ぎょしゃ座の五角形を形作る2等星。' },
         { id: 'mahasim', name: 'マハシム', en: 'Mahasim (θ Aur)', ra: 5.9955, dec: 37.2126, mag: 2.62, spec: 'A0p', dist: '165光年', desc: 'ぎょしゃ座の五角形の一角。' },
         { id: 'hassaleh', name: 'ハッサレー', en: 'Hassaleh (ι Aur)', ra: 4.9499, dec: 33.1661, mag: 2.69, spec: 'K3II', dist: '490光年', desc: 'オレンジ色の明るい巨星。' },
-
-        // ふたご座 (Gemini)
         { id: 'pollux', name: 'ポルックス', en: 'Pollux (β Gem)', ra: 7.7553, dec: 28.0262, mag: 1.14, spec: 'K0III', dist: '34光年', desc: 'ふたご座の弟星。オレンジ色の1等星。' },
         { id: 'castor', name: 'カストル', en: 'Castor (α Gem)', ra: 7.5767, dec: 31.8883, mag: 1.58, spec: 'A1V', dist: '51光年', desc: 'ふたご座の兄星。6重連星として知られる。' },
         { id: 'alhena', name: 'アルヘナ', en: 'Alhena (γ Gem)', ra: 6.6285, dec: 16.3993, mag: 1.93, spec: 'A0IV', dist: '109光年', desc: 'ポルックスの足元に輝く白色星。' },
         { id: 'tejat', name: 'テジャト', en: 'Tejat (μ Gem)', ra: 6.3827, dec: 22.5136, mag: 2.88, spec: 'M3III', dist: '230光年', desc: 'カストルの足元にある赤色巨星。' },
         { id: 'mebsuta', name: 'メブスタ', en: 'Mebsuta (ε Gem)', ra: 6.7322, dec: 25.1311, mag: 2.98, spec: 'G8Ib', dist: '840光年', desc: 'ふたご座の胴体部分の星。' },
-
-        // おおぐま座 (Ursa Major - 北斗七星)
         { id: 'alioth', name: 'アリオト', en: 'Alioth (ε UMa)', ra: 12.9005, dec: 55.9598, mag: 1.77, spec: 'A1III', dist: '83光年', desc: '北斗七星の中で最も明るい星。' },
         { id: 'dubhe', name: 'ドゥーベ', en: 'Dubhe (α UMa)', ra: 11.0621, dec: 61.7510, mag: 1.79, spec: 'K0III', dist: '123光年', desc: '北極星を指し示す指極星の一つ。' },
         { id: 'alkaid', name: 'アルカイド', en: 'Alkaid (η UMa)', ra: 13.7923, dec: 49.3133, mag: 1.86, spec: 'B3V', dist: '104光年', desc: '北斗七星の柄の先端の星。' },
@@ -521,74 +504,52 @@
         { id: 'merak', name: 'メラク', en: 'Merak (β UMa)', ra: 11.0307, dec: 56.3824, mag: 2.37, spec: 'A1V', dist: '80光年', desc: 'ドゥーベと共に北極星を指す星。' },
         { id: 'phecda', name: 'フェクダ', en: 'Phecda (γ UMa)', ra: 11.8972, dec: 53.6948, mag: 2.44, spec: 'A0Ve', dist: '83光年', desc: '北斗七星の枡の底の星。' },
         { id: 'megrez', name: 'メグレズ', en: 'Megrez (δ UMa)', ra: 12.2570, dec: 57.0326, mag: 3.31, spec: 'A3V', dist: '81光年', desc: '北斗七星の枡と柄のつなぎ目の星。' },
-
-        // こぐま座 (Ursa Minor)
         { id: 'polaris', name: 'ポラリス (北極星)', en: 'Polaris (α UMi)', ra: 2.5303, dec: 89.2641, mag: 1.98, spec: 'F7Ib', dist: '433光年', desc: '天の北極に非常に近く、ほとんど動かない道しるべの星。' },
         { id: 'kochab', name: 'コカブ', en: 'Kochab (β UMi)', ra: 14.8451, dec: 74.1555, mag: 2.08, spec: 'K4III', dist: '131光年', desc: '紀元前1000年頃には北極星だった明るい星。' },
         { id: 'pherkad', name: 'フェルカド', en: 'Pherkad (γ UMi)', ra: 15.3455, dec: 71.8340, mag: 3.05, spec: 'A3II', dist: '480光年', desc: 'コカブと並ぶこぐま座の星。' },
-
-        // カシオペヤ座 (Cassiopeia)
         { id: 'schedar', name: 'シェダル', en: 'Schedar (α Cas)', ra: 0.6751, dec: 56.5373, mag: 2.23, spec: 'K0III', dist: '228光年', desc: 'カシオペヤ座のW字の右から2番目の星。' },
         { id: 'caph', name: 'カフ', en: 'Caph (β Cas)', ra: 0.1529, dec: 59.1498, mag: 2.27, spec: 'F2III', dist: '55光年', desc: 'W字の右端に位置する星。' },
         { id: 'gamma_cas', name: 'ツィー', en: 'Navi (γ Cas)', ra: 0.9451, dec: 60.7167, mag: 2.47, spec: 'B0.5IV', dist: '550光年', desc: 'W字の中央で輝く青白い変光星。' },
         { id: 'ruchbah', name: 'ルクバー', en: 'Ruchbah (δ Cas)', ra: 1.4303, dec: 60.2353, mag: 2.68, spec: 'A5V', dist: '99光年', desc: 'W字の左から2番目の星。' },
         { id: 'segin', name: 'セギン', en: 'Segin (ε Cas)', ra: 1.9066, dec: 63.6701, mag: 3.37, spec: 'B3III', dist: '440光年', desc: 'W字の左端の星。' },
-
-        // しし座 (Leo)
         { id: 'regulus', name: 'レグルス', en: 'Regulus (α Leo)', ra: 10.1395, dec: 11.9672, mag: 1.35, spec: 'B8IV', dist: '79光年', desc: 'しし座の心臓に位置する1等星。春の大三角の近く。' },
         { id: 'denebola', name: 'デネボラ', en: 'Denebola (β Leo)', ra: 11.8177, dec: 14.5721, mag: 2.14, spec: 'A3V', dist: '36光年', desc: 'ししの尾の星。春の大三角の一つ。' },
         { id: 'algieba', name: 'アルギエバ', en: 'Algieba (γ Leo)', ra: 10.3329, dec: 19.8415, mag: 2.08, spec: 'K1III', dist: '130光年', desc: '「ししの大鎌」を形作る美しい黄金色の二重星。' },
         { id: 'zosma', name: 'ゾスマ', en: 'Zosma (δ Leo)', ra: 11.2351, dec: 20.5237, mag: 2.56, spec: 'A4V', dist: '58光年', desc: 'ししの腰にあたる星。' },
         { id: 'rasalas', name: 'ラサラス', en: 'Rasalas (μ Leo)', ra: 9.8793, dec: 26.0070, mag: 3.88, spec: 'K2III', dist: '124光年', desc: 'ししの頭部の星。' },
         { id: 'adhafera', name: 'アダフェラ', en: 'Adhafera (ζ Leo)', ra: 10.2782, dec: 23.4173, mag: 3.44, spec: 'F0III', dist: '274光年', desc: 'ししの大鎌のカーブの星。' },
-
-        // おとめ座 (Virgo)
         { id: 'spica', name: 'スピカ', en: 'Spica (α Vir)', ra: 13.4199, dec: -11.1613, mag: 0.97, spec: 'B1III', dist: '250光年', desc: '真珠のように白く輝く1等星。春の大三角・春の大曲線。' },
         { id: 'vindemiatrix', name: 'ヴィンデミアトリクス', en: 'Vindemiatrix (ε Vir)', ra: 13.0363, dec: 10.9591, mag: 2.83, spec: 'G8III', dist: '110光年', desc: '「ぶどう摘みの女」を意味する星。' },
         { id: 'porrima', name: 'ポリマ', en: 'Porrima (γ Vir)', ra: 12.6943, dec: -1.4494, mag: 2.74, spec: 'F0V', dist: '38光年', desc: 'おとめ座の連星。' },
         { id: 'zaniah', name: 'ザニア', en: 'Zaniah (η Vir)', ra: 12.3318, dec: -0.6668, mag: 3.89, spec: 'A2IV', dist: '265光年', desc: 'おとめ座のY字の中心付近の星。' },
-
-        // うしかい座 (Bootes)
         { id: 'arcturus', name: 'アークトゥルス', en: 'Arcturus (α Boo)', ra: 14.2610, dec: 19.1824, mag: -0.05, spec: 'K1.5III', dist: '37光年', desc: '全天で3番目に明るい恒星。春の大三角の一つ。' },
         { id: 'izar', name: 'イザール', en: 'Izar (ε Boo)', ra: 14.7498, dec: 27.0742, mag: 2.37, spec: 'K0II', dist: '203光年', desc: '美しい色の対比を見せる二重星。' },
         { id: 'muphrid', name: 'ムフリッド', en: 'Muphrid (η Boo)', ra: 13.9114, dec: 18.3977, mag: 2.68, spec: 'G0IV', dist: '37光年', desc: 'アークトゥルスのすぐ隣に輝く星。' },
         { id: 'seginus', name: 'セギヌス', en: 'Seginus (γ Boo)', ra: 14.5346, dec: 38.3083, mag: 3.03, spec: 'A7III', dist: '85光年', desc: 'うしかい座の肩の星。' },
         { id: 'nekkar', name: 'ネカル', en: 'Nekkar (β Boo)', ra: 15.0323, dec: 40.3906, mag: 3.50, spec: 'G8III', dist: '225光年', desc: 'うしかい座の頭部の星。' },
-
-        // こと座 (Lyra)
         { id: 'vega', name: 'ベガ (織姫星)', en: 'Vega (α Lyr)', ra: 18.6156, dec: 38.7837, mag: 0.03, spec: 'A0V', dist: '25光年', desc: '七夕の織姫星。夏の大三角の頂点。' },
         { id: 'sheliak', name: 'シェリアク', en: 'Sheliak (β Lyr)', ra: 18.8347, dec: 33.3627, mag: 3.52, spec: 'B8II', dist: '960光年', desc: '食変光星として有名なこと座の星。' },
         { id: 'sulafat', name: 'スラファト', en: 'Sulafat (γ Lyr)', ra: 18.9824, dec: 32.6896, mag: 3.24, spec: 'B9III', dist: '620光年', desc: '近くにリング星雲(M57)がある。' },
-
-        // はくちょう座 (Cygnus)
         { id: 'deneb', name: 'デネブ', en: 'Deneb (α Cyg)', ra: 20.6905, dec: 45.2803, mag: 1.25, spec: 'A2Ia', dist: '2,600光年', desc: 'はくちょう座の尾。夏の大三角の一つ。' },
         { id: 'sadr', name: 'サドル', en: 'Sadr (γ Cyg)', ra: 20.3705, dec: 40.2567, mag: 2.20, spec: 'F8Ib', dist: '1,800光年', desc: '北十字の交差点に位置する超巨星。' },
         { id: 'gienah_cyg', name: 'ギェナー', en: 'Gienah (ε Cyg)', ra: 20.7702, dec: 33.9703, mag: 2.46, spec: 'K0III', dist: '73光年', desc: 'はくちょう座の右翼の星。' },
         { id: 'fawaris', name: 'ファワリス', en: 'Fawaris (δ Cyg)', ra: 19.7496, dec: 45.1308, mag: 2.87, spec: 'B9.5III', dist: '165光年', desc: 'はくちょう座の左翼の星。' },
         { id: 'albireo', name: 'アルビレオ', en: 'Albireo (β Cyg)', ra: 19.5120, dec: 27.9597, mag: 3.08, spec: 'K3II', dist: '430光年', desc: 'はくちょうのくちばし。金と青の美しい二重星。' },
-
-        // わし座 (Aquila)
         { id: 'altair', name: 'アルタイル (彦星)', en: 'Altair (α Aql)', ra: 19.8464, dec: 8.8683, mag: 0.77, spec: 'A7V', dist: '16.7光年', desc: '七夕の彦星。夏の大三角の一つ。' },
         { id: 'tarazed', name: 'タラゼド', en: 'Tarazed (γ Aql)', ra: 19.7710, dec: 10.6133, mag: 2.72, spec: 'K3II', dist: '395光年', desc: 'アルタイルのすぐ北側に並ぶオレンジ色の星。' },
         { id: 'alshain', name: 'アルシャイン', en: 'Alshain (β Aql)', ra: 19.9219, dec: 6.4068, mag: 3.71, spec: 'G8IV', dist: '45光年', desc: 'アルタイルの南側に並ぶ星。' },
         { id: 'okab', name: 'オカブ', en: 'Okab (ζ Aql)', ra: 19.0902, dec: 13.8635, mag: 2.99, spec: 'A0Vn', dist: '83光年', desc: 'わし座の翼の星。' },
-
-        // さそり座 (Scorpius)
         { id: 'antares', name: 'アンタレス', en: 'Antares (α Sco)', ra: 16.4901, dec: -26.4320, mag: 1.09, spec: 'M1.5Iab', dist: '550光年', desc: '「火星に対抗するもの」の名を持つ赤色超巨星。' },
         { id: 'shaula', name: 'シャウラ', en: 'Shaula (λ Sco)', ra: 17.5601, dec: -37.1038, mag: 1.63, spec: 'B2IV', dist: '570光年', desc: 'さそりの毒針の先端に輝く星。' },
         { id: 'sargas', name: 'サルガス', en: 'Sargas (θ Sco)', ra: 17.6220, dec: -42.9978, mag: 1.87, spec: 'F1II', dist: '300光年', desc: 'さそり座のS字カーブの南端付近の星。' },
         { id: 'dschubba', name: 'ジュバ', en: 'Dschubba (δ Sco)', ra: 16.0055, dec: -22.6217, mag: 2.32, spec: 'B0.3IV', dist: '490光年', desc: 'さそりの額にあたる星。' },
         { id: 'larawag', name: 'ララワグ', en: 'Larawag (ε Sco)', ra: 16.8362, dec: -34.2932, mag: 2.29, spec: 'K2III', dist: '64光年', desc: 'さそりの胴体から尾へ向かう星。' },
         { id: 'graffias', name: 'グラフィアス', en: 'Acrab (β Sco)', ra: 16.0906, dec: -19.8055, mag: 2.62, spec: 'B1V', dist: '400光年', desc: 'さそりの頭部の北側の星。' },
-
-        // いて座 (Sagittarius - 南斗六星)
         { id: 'kaus_australis', name: 'カウス・アウストラリス', en: 'Kaus Australis (ε Sgr)', ra: 18.4029, dec: -34.3846, mag: 1.85, spec: 'B9.5III', dist: '143光年', desc: 'いて座で最も明るい星。天の川中心方向にある。' },
         { id: 'nunki', name: 'ヌンキ', en: 'Nunki (σ Sgr)', ra: 18.9211, dec: -26.2967, mag: 2.02, spec: 'B2.5V', dist: '228光年', desc: '南斗六星を形作る明るい星。' },
         { id: 'ascella', name: 'アスケラ', en: 'Ascella (ζ Sgr)', ra: 19.0435, dec: -29.8801, mag: 2.59, spec: 'A2III', dist: '88光年', desc: 'ティーポット（南斗六星）の取っ手側の星。' },
         { id: 'kaus_media', name: 'カウス・メディア', en: 'Kaus Media (δ Sgr)', ra: 18.3499, dec: -29.8281, mag: 2.70, spec: 'K3III', dist: '350光年', desc: 'いて座の弓の中央の星。' },
         { id: 'kaus_borealis', name: 'カウス・ボレアリス', en: 'Kaus Borealis (λ Sgr)', ra: 18.4660, dec: -25.4217, mag: 2.81, spec: 'K1III', dist: '78光年', desc: 'ティーポットの蓋の頂点の星。' },
-
-        // ペガスス座・アンドロメダ座 (秋の四辺形)
         { id: 'markab', name: 'マルカブ', en: 'Markab (α Peg)', ra: 23.0793, dec: 15.2053, mag: 2.49, spec: 'B9III', dist: '133光年', desc: '秋の四辺形の南西の角の星。' },
         { id: 'scheat', name: 'シェアト', en: 'Scheat (β Peg)', ra: 23.0629, dec: 28.0828, mag: 2.42, spec: 'M2.5II', dist: '196光年', desc: '秋の四辺形の北西の角にある赤色巨星。' },
         { id: 'algenib', name: 'アルゲニブ', en: 'Algenib (γ Peg)', ra: 0.2206, dec: 15.1836, mag: 2.83, spec: 'B2IV', dist: '390光年', desc: '秋の四辺形の南東の角の星。' },
@@ -596,167 +557,49 @@
         { id: 'enif', name: 'エニフ', en: 'Enif (ε Peg)', ra: 21.7364, dec: 9.8750, mag: 2.39, spec: 'K2Ib', dist: '690光年', desc: 'ペガススの鼻先に位置するオレンジ色の超巨星。' },
         { id: 'mirach', name: 'ミラク', en: 'Mirach (β And)', ra: 1.1622, dec: 35.6206, mag: 2.05, spec: 'M0III', dist: '197光年', desc: 'アンドロメダ銀河(M31)を探す目印になる星。' },
         { id: 'almach', name: 'アルマク', en: 'Almach (γ And)', ra: 2.0650, dec: 42.3297, mag: 2.17, spec: 'K3II', dist: '350光年', desc: '金と青の美しい二重星として知られる。' },
-
-        // ペルセウス座 (Perseus)
         { id: 'mirfak', name: 'ミルファク', en: 'Mirfak (α Per)', ra: 3.4054, dec: 49.8612, mag: 1.80, spec: 'F5Ib', dist: '510光年', desc: 'ペルセウス座で最も明るい超巨星。' },
         { id: 'algol', name: 'アルゴル', en: 'Algol (β Per)', ra: 3.1361, dec: 40.9556, mag: 2.12, spec: 'B8V', dist: '90光年', desc: '約2.87日周期で明るさが変わる有名な食変光星。' },
-
-        // みなみのうお座・エリダヌス座 (秋の1等星)
         { id: 'fomalhaut', name: 'フォーマルハウト', en: 'Fomalhaut (α PsA)', ra: 22.9608, dec: -29.6222, mag: 1.16, spec: 'A3V', dist: '25光年', desc: '秋の夜空にぽつんと輝く「秋のひとつ星」。' },
         { id: 'achernar', name: 'アケルナル', en: 'Achernar (α Eri)', ra: 1.6286, dec: -57.2367, mag: 0.46, spec: 'B6Vep', dist: '139光年', desc: 'エリダヌス座の終点にある非常に扁平な1等星。' },
-
-        // みなみじゅうじ座・ケンタウルス座
         { id: 'acrux', name: 'アクルックス', en: 'Acrux (α Cru)', ra: 12.4433, dec: -63.0991, mag: 0.76, spec: 'B0.5IV', dist: '320光年', desc: '南十字星の最も明るい星。' },
         { id: 'mimosa', name: 'ミモザ', en: 'Mimosa (β Cru)', ra: 12.7953, dec: -59.6888, mag: 1.25, spec: 'B0.5III', dist: '280光年', desc: '南十字星の東側の星。' },
         { id: 'gacrux', name: 'ガクルックス', en: 'Gacrux (γ Cru)', ra: 12.5194, dec: -57.1132, mag: 1.63, spec: 'M3.5III', dist: '89光年', desc: '南十字星の北端の赤い巨星。' },
         { id: 'rigil_kent', name: 'リギル・ケンタウルス', en: 'Alpha Centauri', ra: 14.6601, dec: -60.8351, mag: -0.01, spec: 'G2V', dist: '4.37光年', desc: '太陽系に最も近い恒星系。' },
         { id: 'hadar', name: 'ハダル', en: 'Hadar (β Cen)', ra: 14.0637, dec: -60.3730, mag: 0.61, spec: 'B1III', dist: '390光年', desc: 'ケンタウルス座の青白い1等星。' },
-
-        // りゅうこつ座
         { id: 'canopus', name: 'カノープス', en: 'Canopus (α Car)', ra: 6.3992, dec: -52.6957, mag: -0.74, spec: 'A9II', dist: '310光年', desc: 'シリウスに次いで全天で2番目に明るい恒星。日本では南の低空に見える。' }
       ];
 
-      // ID検索用マップ
       const STAR_MAP = {};
       BRIGHT_STARS.forEach(s => { STAR_MAP[s.id] = s; });
 
       // --------------------------------------------------------------------------
-      // 3. 星座データ (日本語名, 英語名, 中心表示用星ID, 線分ペア配列)
+      // 3. 星座データ
       // --------------------------------------------------------------------------
       const CONSTELLATIONS = [
-        {
-          name: 'オリオン座', en: 'Orion', anchor: 'alnilam',
-          lines: [
-            ['betelgeuse', 'bellatrix'], ['betelgeuse', 'alnitak'], ['bellatrix', 'mintaka'],
-            ['mintaka', 'alnilam'], ['alnilam', 'alnitak'],
-            ['mintaka', 'rigel'], ['alnitak', 'saiph'], ['rigel', 'saiph'],
-            ['betelgeuse', 'meissa'], ['bellatrix', 'meissa']
-          ]
-        },
-        {
-          name: 'おおいぬ座', en: 'Canis Major', anchor: 'sirius',
-          lines: [
-            ['sirius', 'mirzam'], ['sirius', 'wezen'], ['wezen', 'adhara'], ['wezen', 'aludra']
-          ]
-        },
-        {
-          name: 'こいぬ座', en: 'Canis Minor', anchor: 'procyon',
-          lines: [['procyon', 'gomeisa']]
-        },
-        {
-          name: 'おうし座', en: 'Taurus', anchor: 'aldebaran',
-          lines: [
-            ['aldebaran', 'hyadum1'], ['hyadum1', 'elnath'], ['aldebaran', 'tianguan']
-          ]
-        },
-        {
-          name: 'ぎょしゃ座', en: 'Auriga', anchor: 'capella',
-          lines: [
-            ['capella', 'menkalinan'], ['menkalinan', 'mahasim'], ['mahasim', 'elnath'],
-            ['elnath', 'hassaleh'], ['hassaleh', 'capella']
-          ]
-        },
-        {
-          name: 'ふたご座', en: 'Gemini', anchor: 'pollux',
-          lines: [
-            ['castor', 'pollux'], ['castor', 'mebsuta'], ['mebsuta', 'tejat'],
-            ['pollux', 'alhena']
-          ]
-        },
-        {
-          name: 'おおぐま座 (北斗七星)', en: 'Ursa Major', anchor: 'alioth',
-          lines: [
-            ['dubhe', 'merak'], ['merak', 'phecda'], ['phecda', 'megrez'],
-            ['megrez', 'dubhe'], ['megrez', 'alioth'], ['alioth', 'mizar'], ['mizar', 'alkaid']
-          ]
-        },
-        {
-          name: 'こぐま座', en: 'Ursa Minor', anchor: 'polaris',
-          lines: [
-            ['polaris', 'kochab'], ['kochab', 'pherkad']
-          ]
-        },
-        {
-          name: 'カシオペヤ座', en: 'Cassiopeia', anchor: 'gamma_cas',
-          lines: [
-            ['caph', 'schedar'], ['schedar', 'gamma_cas'], ['gamma_cas', 'ruchbah'], ['ruchbah', 'segin']
-          ]
-        },
-        {
-          name: 'しし座', en: 'Leo', anchor: 'regulus',
-          lines: [
-            ['regulus', 'algieba'], ['algieba', 'adhafera'], ['adhafera', 'rasalas'],
-            ['algieba', 'zosma'], ['zosma', 'denebola'], ['denebola', 'regulus']
-          ]
-        },
-        {
-          name: 'おとめ座', en: 'Virgo', anchor: 'spica',
-          lines: [
-            ['spica', 'porrima'], ['porrima', 'zaniah'], ['porrima', 'vindemiatrix']
-          ]
-        },
-        {
-          name: 'うしかい座', en: 'Boötes', anchor: 'arcturus',
-          lines: [
-            ['arcturus', 'muphrid'], ['arcturus', 'izar'], ['izar', 'nekkar'],
-            ['nekkar', 'seginus'], ['seginus', 'arcturus']
-          ]
-        },
-        {
-          name: 'こと座', en: 'Lyra', anchor: 'vega',
-          lines: [
-            ['vega', 'sheliak'], ['sheliak', 'sulafat'], ['sulafat', 'vega']
-          ]
-        },
-        {
-          name: 'はくちょう座', en: 'Cygnus', anchor: 'sadr',
-          lines: [
-            ['deneb', 'sadr'], ['sadr', 'albireo'], ['fawaris', 'sadr'], ['sadr', 'gienah_cyg']
-          ]
-        },
-        {
-          name: 'わし座', en: 'Aquila', anchor: 'altair',
-          lines: [
-            ['tarazed', 'altair'], ['altair', 'alshain'], ['altair', 'okab']
-          ]
-        },
-        {
-          name: 'さそり座', en: 'Scorpius', anchor: 'antares',
-          lines: [
-            ['graffias', 'dschubba'], ['dschubba', 'antares'], ['antares', 'larawag'],
-            ['larawag', 'sargas'], ['sargas', 'shaula']
-          ]
-        },
-        {
-          name: 'いて座 (南斗六星)', en: 'Sagittarius', anchor: 'kaus_media',
-          lines: [
-            ['kaus_borealis', 'kaus_media'], ['kaus_media', 'kaus_australis'],
-            ['kaus_borealis', 'nunki'], ['nunki', 'ascella'], ['ascella', 'kaus_media']
-          ]
-        },
-        {
-          name: 'ペガスス座 (秋の四辺形)', en: 'Pegasus', anchor: 'markab',
-          lines: [
-            ['markab', 'scheat'], ['scheat', 'alpheratz'], ['alpheratz', 'algenib'],
-            ['algenib', 'markab'], ['markab', 'enif']
-          ]
-        },
-        {
-          name: 'アンドロメダ座', en: 'Andromeda', anchor: 'mirach',
-          lines: [
-            ['alpheratz', 'mirach'], ['mirach', 'almach']
-          ]
-        },
-        {
-          name: 'ペルセウス座', en: 'Perseus', anchor: 'mirfak',
-          lines: [
-            ['mirfak', 'algol']
-          ]
-        }
+        { name: 'オリオン座', en: 'Orion', anchor: 'alnilam', lines: [['betelgeuse', 'bellatrix'], ['betelgeuse', 'alnitak'], ['bellatrix', 'mintaka'], ['mintaka', 'alnilam'], ['alnilam', 'alnitak'], ['mintaka', 'rigel'], ['alnitak', 'saiph'], ['rigel', 'saiph'], ['betelgeuse', 'meissa'], ['bellatrix', 'meissa']] },
+        { name: 'おおいぬ座', en: 'Canis Major', anchor: 'sirius', lines: [['sirius', 'mirzam'], ['sirius', 'wezen'], ['wezen', 'adhara'], ['wezen', 'aludra']] },
+        { name: 'こいぬ座', en: 'Canis Minor', anchor: 'procyon', lines: [['procyon', 'gomeisa']] },
+        { name: 'おうし座', en: 'Taurus', anchor: 'aldebaran', lines: [['aldebaran', 'hyadum1'], ['hyadum1', 'elnath'], ['aldebaran', 'tianguan']] },
+        { name: 'ぎょしゃ座', en: 'Auriga', anchor: 'capella', lines: [['capella', 'menkalinan'], ['menkalinan', 'mahasim'], ['mahasim', 'elnath'], ['elnath', 'hassaleh'], ['hassaleh', 'capella']] },
+        { name: 'ふたご座', en: 'Gemini', anchor: 'pollux', lines: [['castor', 'pollux'], ['castor', 'mebsuta'], ['mebsuta', 'tejat'], ['pollux', 'alhena']] },
+        { name: 'おおぐま座 (北斗七星)', en: 'Ursa Major', anchor: 'alioth', lines: [['dubhe', 'merak'], ['merak', 'phecda'], ['phecda', 'megrez'], ['megrez', 'dubhe'], ['megrez', 'alioth'], ['alioth', 'mizar'], ['mizar', 'alkaid']] },
+        { name: 'こぐま座', en: 'Ursa Minor', anchor: 'polaris', lines: [['polaris', 'kochab'], ['kochab', 'pherkad']] },
+        { name: 'カシオペヤ座', en: 'Cassiopeia', anchor: 'gamma_cas', lines: [['caph', 'schedar'], ['schedar', 'gamma_cas'], ['gamma_cas', 'ruchbah'], ['ruchbah', 'segin']] },
+        { name: 'しし座', en: 'Leo', anchor: 'regulus', lines: [['regulus', 'algieba'], ['algieba', 'adhafera'], ['adhafera', 'rasalas'], ['algieba', 'zosma'], ['zosma', 'denebola'], ['denebola', 'regulus']] },
+        { name: 'おとめ座', en: 'Virgo', anchor: 'spica', lines: [['spica', 'porrima'], ['porrima', 'zaniah'], ['porrima', 'vindemiatrix']] },
+        { name: 'うしかい座', en: 'Boötes', anchor: 'arcturus', lines: [['arcturus', 'muphrid'], ['arcturus', 'izar'], ['izar', 'nekkar'], ['nekkar', 'seginus'], ['seginus', 'arcturus']] },
+        { name: 'こと座', en: 'Lyra', anchor: 'vega', lines: [['vega', 'sheliak'], ['sheliak', 'sulafat'], ['sulafat', 'vega']] },
+        { name: 'はくちょう座', en: 'Cygnus', anchor: 'sadr', lines: [['deneb', 'sadr'], ['sadr', 'albireo'], ['fawaris', 'sadr'], ['sadr', 'gienah_cyg']] },
+        { name: 'わし座', en: 'Aquila', anchor: 'altair', lines: [['tarazed', 'altair'], ['altair', 'alshain'], ['altair', 'okab']] },
+        { name: 'さそり座', en: 'Scorpius', anchor: 'antares', lines: [['graffias', 'dschubba'], ['dschubba', 'antares'], ['antares', 'larawag'], ['larawag', 'sargas'], ['sargas', 'shaula']] },
+        { name: 'いて座 (南斗六星)', en: 'Sagittarius', anchor: 'kaus_media', lines: [['kaus_borealis', 'kaus_media'], ['kaus_media', 'kaus_australis'], ['kaus_borealis', 'nunki'], ['nunki', 'ascella'], ['ascella', 'kaus_media']] },
+        { name: 'ペガスス座 (秋の四辺形)', en: 'Pegasus', anchor: 'markab', lines: [['markab', 'scheat'], ['scheat', 'alpheratz'], ['alpheratz', 'algenib'], ['algenib', 'markab'], ['markab', 'enif']] },
+        { name: 'アンドロメダ座', en: 'Andromeda', anchor: 'mirach', lines: [['alpheratz', 'mirach'], ['mirach', 'almach']] },
+        { name: 'ペルセウス座', en: 'Perseus', anchor: 'mirfak', lines: [['mirfak', 'algol']] }
       ];
 
       // --------------------------------------------------------------------------
-      // 4. 背景の微光星 (約1,200個) & 天の川帯のサンプル生成 (シード固定で再現性確保)
+      // 4. 背景の微光星 & 天の川帯のサンプル生成
       // --------------------------------------------------------------------------
       function createSeededRandom(seed) {
         let s = seed % 2147483647;
@@ -773,15 +616,13 @@
 
       for (let i = 0; i < 1100; i++) {
         const ra = rand() * 24.0;
-        // 球面一様分布のためのasin
         const dec = Math.asin(2 * rand() - 1) * (180 / Math.PI);
-        const mag = 3.2 + Math.pow(rand(), 0.7) * 3.3; // 3.2等〜6.5等（従来の表示分）
+        const mag = 3.2 + Math.pow(rand(), 0.7) * 3.3;
         const spec = SPECTRAL_TYPES[Math.floor(rand() * SPECTRAL_TYPES.length)];
         const twinklePhase = rand() * Math.PI * 2;
         BACKGROUND_STARS.push({ ra, dec, mag, spec, twinklePhase });
       }
 
-      // 6.5〜10.0等級の追加微光星（満天の星空表現用。初期設定6.5等級では非表示）
       const faintRand = createSeededRandom(20261120);
       const faintBands = [
         { count: 1800, minMag: 6.5, maxMag: 7.5 },
@@ -799,7 +640,6 @@
         }
       });
 
-      // 10等級より暗い鑑賞向けの追加微光星
       const viewingRand = createSeededRandom(20261203);
       for (let i = 0; i < 14000; i++) {
         const ra = viewingRand() * 24.0;
@@ -810,8 +650,6 @@
         BACKGROUND_STARS.push({ ra, dec, mag, spec, twinklePhase });
       }
 
-      // 天の川 (銀河赤道に沿った光の帯ポイント)
-      // 銀河北極: RA = 12h 51m (12.85h), Dec = +27.13°
       const MILKY_WAY_NODES = [];
       (function generateMilkyWay() {
         const ngpRa = 12.85 * 15 * Math.PI / 180;
@@ -819,20 +657,17 @@
         const mwStarRand = createSeededRandom(20261202);
         for (let l = 0; l < 360; l += 4) {
           const lRad = l * Math.PI / 180;
-          // 銀河緯度 b = 0° の赤道座標を計算
           const sinDec = Math.cos(ngpDec) * Math.sin(lRad);
           const dec = Math.asin(sinDec);
           const y = Math.cos(lRad);
           const x = -Math.sin(ngpDec) * Math.sin(lRad);
           let ra = ngpRa + Math.atan2(y, x);
           ra = ((ra * 180 / Math.PI) % 360 + 360) % 360 / 15.0;
-          // 銀河中心 (l ≈ 0° / 360°, いて座方向) ほど明るく太くする
           const distFromCenter = Math.min(l, 360 - l);
           const intensity = 0.35 + 0.65 * Math.exp(-(distFromCenter * distFromCenter) / (65 * 65));
           const decDeg = dec * 180 / Math.PI;
           MILKY_WAY_NODES.push({ ra, dec: decDeg, intensity });
 
-          // 天の川帯に沿って密集する微光星を生成 (7.0〜10.0等級)
           const mwStarsPerNode = Math.round(14 * intensity);
           for (let k = 0; k < mwStarsPerNode; k++) {
             const spreadRa = (ra + (mwStarRand() - 0.5) * 1.15 + 24) % 24;
@@ -842,7 +677,6 @@
             BACKGROUND_STARS.push({ ra: spreadRa, dec: spreadDec, mag, spec, twinklePhase: mwStarRand() * Math.PI * 2 });
           }
 
-          // 鑑賞モードでは銀河面に沿う星を増やし、天の川の密度を高める
           const viewingStarsPerNode = Math.round(220 * intensity);
           for (let k = 0; k < viewingStarsPerNode; k++) {
             const spreadRa = (ra + (mwStarRand() - 0.5) * 0.8 + 24) % 24;
@@ -912,23 +746,19 @@
       const DEG2RAD = Math.PI / 180;
       const RAD2DEG = 180 / Math.PI;
 
-      // Dateからユリウス日(JD)を算出
       function getJulianDate(date) {
         return date.getTime() / 86400000.0 + 2440587.5;
       }
 
-      // 地方恒星時 (LST in hours, 0〜24)
       function getLocalSiderealTime(date, lonDeg) {
         const jd = getJulianDate(date);
         const d = jd - 2451545.0;
-        // GMST in hours
         let gmst = 18.697374558 + 24.06570982441908 * d;
         gmst = ((gmst % 24) + 24) % 24;
         let lst = gmst + lonDeg / 15.0;
         return ((lst % 24) + 24) % 24;
       }
 
-      // 赤道座標 (RA[時], Dec[度]) → 地平座標 (Azimuth[度], Altitude[度])
       function raDecToAltAz(raHours, decDeg, lstHours, latDeg) {
         const haRad = ((lstHours - raHours) * 15.0) * DEG2RAD;
         const decRad = decDeg * DEG2RAD;
@@ -954,13 +784,11 @@
         };
       }
 
-      // 太陽・月・主要惑星の簡易天体暦 (近似赤経・赤緯の計算)
       function getSolarSystemBodies(date) {
         const jd = getJulianDate(date);
         const d = jd - 2451545.0;
         const bodies = [];
 
-        // --- 太陽 (Sun) ---
         const gSun = (357.529 + 0.98560028 * d) * DEG2RAD;
         const qSun = (280.459 + 0.98564736 * d) % 360;
         const LSun = (qSun + 1.915 * Math.sin(gSun) + 0.020 * Math.sin(2 * gSun)) * DEG2RAD;
@@ -974,7 +802,6 @@
           color: '#fde047', radiusScale: 1.8
         });
 
-        // --- 月 (Moon) ---
         const lMoon = (218.316 + 13.176396 * d) * DEG2RAD;
         const mMoon = (134.963 + 13.064993 * d) * DEG2RAD;
         const fMoon = (93.272 + 13.229350 * d) * DEG2RAD;
@@ -988,7 +815,6 @@
           Math.sin(latMoon) * Math.cos(eObl) + Math.cos(latMoon) * Math.sin(eObl) * Math.sin(lonMoon)
         ) * RAD2DEG;
 
-        // 月齢・輝面比計算
         const elongation = ((lonMoon - LSun) * RAD2DEG % 360 + 360) % 360;
         const moonPhase = (1 - Math.cos(elongation * DEG2RAD)) / 2;
         const moonAge = (elongation / 360) * 29.53;
@@ -999,7 +825,6 @@
           color: '#f8fafc', radiusScale: 1.6, phase: elongation
         });
 
-        // --- 惑星 (金星・火星・木星・土星) ケプラー軌道近似 ---
         const planetsData = [
           {
             id: 'venus', name: '金星 (宵の明星/明けの明星)', en: 'Venus', mag: -4.2, color: '#fef08a',
@@ -1023,7 +848,6 @@
           }
         ];
 
-        // 地球の日心座標
         const aE = 1.00000, eE = 0.01671, LE = (100.4664 + 0.98564736 * d) % 360, wE = 102.9373;
         const ME = ((LE - wE) % 360 + 360) % 360 * DEG2RAD;
         const EE = ME + eE * Math.sin(ME);
@@ -1051,12 +875,10 @@
           const yh = r * (Math.sin(oRad) * Math.cos(u) + Math.cos(oRad) * Math.sin(u) * Math.cos(iRad));
           const zh = r * (Math.sin(u) * Math.sin(iRad));
 
-          // 地心黄道座標
           const xg = xh - xE;
           const yg = yh - yE;
           const zg = zh;
 
-          // 地心赤道座標
           const xeq = xg;
           const yeq = yg * Math.cos(eObl) - zg * Math.sin(eObl);
           const zeq = yg * Math.sin(eObl) + zg * Math.cos(eObl);
@@ -1075,7 +897,6 @@
         return bodies;
       }
 
-      // スペクトル型から星のRGB色を取得
       function getStarColor(spec) {
         const type = (spec || 'A')[0].toUpperCase();
         switch (type) {
@@ -1090,7 +911,6 @@
         }
       }
 
-      // 方位角(度)を16方位の日本語文字列に変換
       function getCompassLabel(azDeg) {
         const dirs = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東',
                       '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
@@ -1099,7 +919,7 @@
       }
 
       // --------------------------------------------------------------------------
-      // 6. 3D球面投影 (Gnomonic / Stereographic Hybrid Projection)
+      // 6. 3D球面投影
       // --------------------------------------------------------------------------
       function projectAltAzToScreen(azDeg, altDeg, viewAzDeg, viewAltDeg, rollDeg, width, height, fovDeg) {
         const az = azDeg * DEG2RAD;
@@ -1108,38 +928,32 @@
         const vAlt = viewAltDeg * DEG2RAD;
         const roll = rollDeg * DEG2RAD;
 
-        // 天体の3D単位ベクトル (北=X, 東=Y, 天頂=Z)
         const cosAlt = Math.cos(alt);
         const sx = cosAlt * Math.cos(az);
         const sy = cosAlt * Math.sin(az);
         const sz = Math.sin(alt);
 
-        // カメラ視線方向ベクトル (Forward)
         const cosVAlt = Math.cos(vAlt);
         const fx = cosVAlt * Math.cos(vAz);
         const fy = cosVAlt * Math.sin(vAz);
         const fz = Math.sin(vAlt);
 
-        // カメラ右方向ベクトル (Right = WorldUp x Forward)
         let rx = -Math.sin(vAz);
         let ry = Math.cos(vAz);
         let rz = 0;
 
-        // カメラ上方向ベクトル (Up = Forward x Right)
         const ux = fy * rz - fz * ry;
         const uy = fz * rx - fx * rz;
         const uz = fx * ry - fy * rx;
 
-        // カメラ座標系への内積
-        const zCam = sx * fx + sy * fy + sz * fz; // 奥行き (前方 > 0)
+        const zCam = sx * fx + sy * fy + sz * fz;
         if (zCam <= 0.05) {
-          return null; // 背面カリング
+          return null;
         }
 
         let xCam = sx * rx + sy * ry + sz * rz;
         let yCam = sx * ux + sy * uy + sz * uz;
 
-        // 端末ロール角の適用
         if (Math.abs(roll) > 0.001) {
           const cosR = Math.cos(roll);
           const sinR = Math.sin(roll);
@@ -1149,7 +963,6 @@
           yCam = yr;
         }
 
-        // ステレオ投影に近い滑らかな広角パースペクティブ (歪みを抑える)
         const scaleDenom = (1 + zCam) * 0.5;
         const diag = Math.min(width, height);
         const focalLength = (diag * 0.5) / Math.tan((fovDeg * 0.5) * DEG2RAD);
@@ -1182,9 +995,8 @@
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
-      // トースト表示ヘルパー
       let toastTimer = null;
-      function showToast(msg, duration = 3000) {
+      function showToast(msg, duration = 3500) {
         const toastBox = document.getElementById('toast-box');
         toastBox.textContent = msg;
         toastBox.classList.remove('hidden');
@@ -1195,27 +1007,35 @@
       }
 
       // --------------------------------------------------------------------------
-      // 8. カメラ起動 & フォールバック処理
+      // 8. カメラ起動 & 2段階フォールバック処理 (camera-assist.html の実装移植)
       // --------------------------------------------------------------------------
       const btnCamera = document.getElementById('btn-camera');
       const btnCameraText = document.getElementById('btn-camera-text');
       const cameraOpacityWrap = document.getElementById('camera-opacity-wrap');
 
+      function stopCameraStream() {
+        if (videoEl.srcObject) {
+          videoEl.srcObject.getTracks().forEach(track => track.stop());
+          videoEl.srcObject = null;
+        }
+        videoEl.classList.remove('active');
+        state.cameraActive = false;
+        state.skyOpacity = 1.0;
+        btnCameraText.textContent = 'カメラ起動';
+        btnCamera.classList.remove('border-sky-400', 'bg-sky-500/25');
+        cameraOpacityWrap.classList.add('hidden');
+        cameraOpacityWrap.classList.remove('flex');
+      }
+
       async function toggleCamera() {
         if (state.cameraActive) {
-          // カメラ停止
-          if (videoEl.srcObject) {
-            videoEl.srcObject.getTracks().forEach(track => track.stop());
-            videoEl.srcObject = null;
-          }
-          videoEl.classList.remove('active');
-          state.cameraActive = false;
-          state.skyOpacity = 1.0;
-          btnCameraText.textContent = 'カメラ起動';
-          btnCamera.classList.remove('border-sky-400', 'bg-sky-500/25');
-          cameraOpacityWrap.classList.add('hidden');
-          cameraOpacityWrap.classList.remove('flex');
+          stopCameraStream();
           showToast('カメラをオフにしました (夜空モード)');
+          return;
+        }
+
+        if (!window.isSecureContext) {
+          showToast('HTTPSまたはlocalhost以外の環境ではカメラ機能は制限されます。', 4500);
           return;
         }
 
@@ -1224,17 +1044,41 @@
           return;
         }
 
+        btnCameraText.textContent = '起動中...';
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: { ideal: 'environment' },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
-            },
-            audio: false
-          });
+          let stream = null;
+          let usedFallback = false;
+
+          try {
+            // 第1段階: 背面カメラ・扱いやすい標準HD解像度で取得（高解像度指定による失敗を回避）
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: {
+                facingMode: { ideal: 'environment' },
+                width: { ideal: 1280 },
+                height: { ideal: 720 }
+              },
+              audio: false
+            });
+          } catch (firstErr) {
+            // 権限拒否(NotAllowedError)以外は制約なしの汎用ビデオ取得へ自動フォールバック
+            if (firstErr && (firstErr.name === 'NotAllowedError' || firstErr.name === 'PermissionDeniedError')) {
+              throw firstErr;
+            }
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: false
+            });
+            usedFallback = true;
+          }
+
           videoEl.srcObject = stream;
-          await videoEl.play();
+          // ブラウザの自動再生ポリシーで play() が拒否されてもストリーム破棄せず続行
+          try {
+            await videoEl.play();
+          } catch (playErr) {
+            console.warn('Video play warning:', playErr);
+          }
+
           videoEl.classList.add('active');
           state.cameraActive = true;
           state.skyOpacity = parseInt(document.getElementById('slider-sky-alpha').value, 10) / 100;
@@ -1242,10 +1086,24 @@
           btnCamera.classList.add('border-sky-400', 'bg-sky-500/25');
           cameraOpacityWrap.classList.remove('hidden');
           cameraOpacityWrap.classList.add('flex');
-          showToast('背面カメラを起動しました！空に端末を向けてみてください。');
+          showToast(
+            usedFallback
+              ? 'カメラを起動しました（標準モード）。空に端末を向けてみてください。'
+              : '背面カメラを起動しました！空に端末を向けてみてください。'
+          );
         } catch (err) {
           console.warn('Camera access failed:', err);
-          showToast('カメラを起動できませんでした（許可拒否またはPC環境）。夜空モードで動作します。', 4000);
+          stopCameraStream();
+          const errName = err && err.name ? err.name : '';
+          if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+            showToast('カメラの権限が拒否されています。ブラウザのサイト設定でカメラを「許可」にしてください。', 4500);
+          } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
+            showToast('使用可能なカメラが見つかりませんでした。夜空モードで動作します。', 4000);
+          } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
+            showToast('他のアプリがカメラを使用中のため起動できませんでした。', 4000);
+          } else {
+            showToast(`カメラを起動できませんでした (${errName || '不明なエラー'})。夜空モードで動作します。`, 4000);
+          }
         }
       }
       btnCamera.addEventListener('click', toggleCamera);
@@ -1256,7 +1114,6 @@
       const btnSensor = document.getElementById('btn-sensor');
       const btnSensorText = document.getElementById('btn-sensor-text');
 
-      // 角度差を -180〜180 度に正規化（北をまたぐ場合の補間用）
       function shortestAngleDiff(to, from) {
         return ((to - from + 540) % 360) - 180;
       }
@@ -1286,7 +1143,6 @@
         return 1 / (1 + tau / Math.max(0.001, dt));
       }
 
-      // 1-Euro Filter: 静止時は揺れを強く抑え、動かした時は追従性を上げる。
       function oneEuroFilter(value, key, now, isAngle = false) {
         let filter = state.sensorFilters[key];
         if (!filter) {
@@ -1310,8 +1166,6 @@
         return isAngle ? normalizeAngle(filter.value) : filter.value;
       }
 
-      // DeviceOrientation の Z-X'-Y'' 回転を行列化し、背面カメラ軸（画面の裏向き）を取得。
-      // 方位・高度だけでなく、画面のロールも求めるため、傾けた状態でも方向が崩れにくい。
       function getDeviceCameraPose(event) {
         const alpha = event.alpha;
         const beta = event.beta;
@@ -1326,7 +1180,6 @@
         const cB = Math.cos(b), sB = Math.sin(b);
         const cG = Math.cos(g), sG = Math.sin(g);
 
-        // W3C Device Orientation の Z-X'-Y'' 回転行列。
         const m11 = cA * cG - sA * sB * sG;
         const m12 = -cB * sA;
         const m13 = cG * sA * sB + cA * sG;
@@ -1337,17 +1190,13 @@
         const m32 = sB;
         const m33 = cB * cG;
 
-        // W3C の地球座標は X=東、Y=北、Z=天頂。
-        // 背面カメラ方向は端末ローカル -Z。
         let east = -m13;
         let north = -m23;
         let up = -m33;
 
-        // 画面の上方向ベクトル（端末ローカル +Y）と右方向（+X）。
         let upEast = m12, upNorth = m22, upUp = m32;
         let rightEast = m11, rightNorth = m21, rightUp = m31;
 
-        // iOS Safari の webkitCompassHeading は磁北基準の方位を優先し、姿勢行列全体を同じ角度だけ補正。
         if (typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading)) {
           const rawHeading = normalizeAngle(Math.atan2(east, north) / toRad);
           const yawCorrection = shortestAngleDiff(event.webkitCompassHeading, rawHeading) * toRad;
@@ -1368,13 +1217,11 @@
         let azimuth = normalizeAngle(Math.atan2(east, north) / toRad);
         const altitude = Math.atan2(up, horizontalLength) / toRad;
 
-        // 画面の縦向きが端末の自然向きから回転している場合を反映。
         const screenAngle = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * toRad;
         const screenUpNorth = upNorth * Math.cos(screenAngle) + rightNorth * Math.sin(screenAngle);
         const screenUpEast = upEast * Math.cos(screenAngle) + rightEast * Math.sin(screenAngle);
         const screenUpUp = upUp * Math.cos(screenAngle) + rightUp * Math.sin(screenAngle);
 
-        // アプリ内の座標は North/East/Up。カメラ視線の理想的な右・上と実端末の上方向からロールを算出。
         const azR = azimuth * toRad;
         const altR = altitude * toRad;
         const rightN = -Math.sin(azR), rightE = Math.cos(azR);
@@ -1390,7 +1237,6 @@
 
         if (isAbsolute) return { azimuth, altitude, roll, absolute: true };
 
-        // 絶対方位がない端末では、センサーON時の姿勢を基準に相対追従（真北との一致は保証されない）。
         if (!state.sensorRelativeBaseline) {
           state.sensorRelativeBaseline = {
             azimuth, altitude, roll,
@@ -1419,7 +1265,6 @@
         const pose = getDeviceCameraPose(event);
         if (!pose || !Number.isFinite(pose.azimuth) || !Number.isFinite(pose.altitude) || !Number.isFinite(pose.roll)) return;
 
-        // 3サンプルの中央値で単発ノイズを除去。長い履歴は使わず、動きへの遅れを小さく保つ。
         state.sensorHeadingSamples.push(pose.azimuth);
         state.sensorAltitudeSamples.push(pose.altitude);
         state.sensorRollSamples.push(pose.roll);
@@ -1438,7 +1283,6 @@
           state.targetAzimuth = state.azimuth = medianPose.azimuth;
           state.targetAltitude = state.altitude = medianPose.altitude;
           state.targetRoll = state.roll = medianPose.roll;
-          // 初期値をフィルターの内部状態にセットする。
           oneEuroFilter(medianPose.azimuth, 'azimuth', now, true);
           oneEuroFilter(medianPose.altitude, 'altitude', now, false);
           oneEuroFilter(medianPose.roll, 'roll', now, true);
@@ -1456,7 +1300,6 @@
           roll: oneEuroFilter(medianPose.roll, 'roll', now, true)
         };
 
-        // 極小差は反映しないが、比較対象は直近の採用値なので小さな移動は積み重なって追従する。
         if (Math.abs(shortestAngleDiff(filteredPose.azimuth, state.targetAzimuth)) >= state.sensorMicroDeadband) {
           state.targetAzimuth = filteredPose.azimuth;
         }
@@ -1478,7 +1321,6 @@
           return;
         }
 
-        // iOS 13+ センサー権限リクエスト
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
           try {
             const response = await DeviceOrientationEvent.requestPermission(true);
@@ -1506,7 +1348,6 @@
         state.sensorRollSamples = [];
         state.sensorFilters = {};
         state.sensorRelativeBaseline = null;
-        // 絶対方位イベントがある端末ではそちらを優先。イベントの二重購読はしない。
         state.sensorEventName = ('ondeviceorientationabsolute' in window)
           ? 'deviceorientationabsolute'
           : 'deviceorientation';
@@ -1517,7 +1358,6 @@
       }
       btnSensor.addEventListener('click', toggleSensor);
 
-      // センサー読み取り頻度（Hz）のスライダー設定
       const sensorRateSlider = document.getElementById('slider-sensor-rate');
       const sensorRateLabel = document.getElementById('label-sensor-rate');
       function updateSensorRate() {
@@ -1528,7 +1368,6 @@
       sensorRateSlider.addEventListener('input', updateSensorRate);
       updateSensorRate();
 
-      // 星の表示等級。値が大きいほど暗い星まで表示する。
       const magnitudeSlider = document.getElementById('slider-magnitude-limit');
       const magnitudeLabel = document.getElementById('label-magnitude-limit');
       function updateMagnitudeLimit() {
@@ -1559,7 +1398,6 @@
         updateZoomUI();
       }
 
-      // マウス操作
       canvas.addEventListener('mousedown', (e) => {
         state.isDragging = true;
         state.dragStartX = e.clientX;
@@ -1589,14 +1427,12 @@
         state.isDragging = false;
       });
 
-      // ホイールズーム (PC)
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
         const delta = e.deltaY > 0 ? 4 : -4;
         setFov(state.fov + delta);
       }, { passive: false });
 
-      // タッチ操作 (1本指パン & 2本指ピンチイン・ピンチアウト)
       let touchStartTime = 0;
       let touchStartPos = { x: 0, y: 0 };
 
@@ -1624,7 +1460,6 @@
           const dx = e.touches[0].clientX - state.dragStartX;
           const dy = e.touches[0].clientY - state.dragStartY;
           const sensitivity = state.fov / Math.min(canvasWidth, canvasHeight);
-          // センサー連動中でも一時的にオフセット感覚でパンできるようターゲットも更新
           if (state.sensorEnabled) {
             state.azimuthOffset = (state.azimuthOffset - dx * sensitivity * 0.25 + 360) % 360;
             document.getElementById('slider-offset').value = Math.round(state.azimuthOffset > 180 ? state.azimuthOffset - 360 : state.azimuthOffset);
@@ -1660,10 +1495,9 @@
         state.pinchStartDist = 0;
       });
 
-      // 天体タップ選択処理
       function handleCanvasTap(tapX, tapY) {
         let closest = null;
-        let minDist = 34; // タップ許容半径(px)
+        let minDist = 34;
 
         for (const item of state.projectedObjects) {
           const d = Math.hypot(item.x - tapX, item.y - tapY);
@@ -1697,7 +1531,7 @@
       });
 
       // --------------------------------------------------------------------------
-      // 11. UIコントロール・季節プリセット・日時イベント設定
+      // 11. UIコントロール・季節プリセット・日時イベント・位置情報 (index(1).html 移植)
       // --------------------------------------------------------------------------
       const drawer = document.getElementById('control-drawer');
       const drawerChevron = document.getElementById('drawer-chevron');
@@ -1707,7 +1541,6 @@
         drawerChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
       });
 
-      // 表示トグルボタンの共通バインド
       function bindToggleButton(btnId, stateKey, onAfterToggle) {
         const btn = document.getElementById(btnId);
         btn.addEventListener('click', () => {
@@ -1735,7 +1568,6 @@
       bindToggleButton('toggle-grid', 'showGrid');
       bindToggleButton('toggle-horizon', 'showHorizon');
 
-      // ボトムバーの「星座ガイド」クイック切替
       const quickConstBtn = document.getElementById('quick-constellation');
       quickConstBtn.addEventListener('click', () => {
         const nextVal = !(state.showLines && state.showLabels);
@@ -1753,14 +1585,12 @@
         showToast(nextVal ? '星座ガイド: ON' : '星座ガイド: OFF (純粋な星空表示)');
       });
 
-      // ズームスライダー & 拡大縮小ボタン
       document.getElementById('slider-fov').addEventListener('input', (e) => {
         setFov(parseFloat(e.target.value));
       });
       document.getElementById('btn-zoom-in').addEventListener('click', () => setFov(state.fov - 10));
       document.getElementById('btn-zoom-out').addEventListener('click', () => setFov(state.fov + 10));
 
-      // 方位キャリブレーションスライダー
       document.getElementById('slider-offset').addEventListener('input', (e) => {
         const val = parseFloat(e.target.value);
         const diff = val - state.azimuthOffset;
@@ -1772,14 +1602,12 @@
         }
       });
 
-      // カメラ時の星空濃度スライダー
       document.getElementById('slider-sky-alpha').addEventListener('input', (e) => {
         if (state.cameraActive) {
           state.skyOpacity = parseInt(e.target.value, 10) / 100;
         }
       });
 
-      // 日時入力フォーム同期
       const inputDatetime = document.getElementById('input-datetime');
       function formatDateTimeLocal(date) {
         const pad = n => String(n).padStart(2, '0');
@@ -1794,7 +1622,7 @@
       inputDatetime.addEventListener('change', (e) => {
         if (e.target.value) {
           state.simTime = new Date(e.target.value);
-          state.timeSpeed = 0; // 手動指定時は一旦停止して見やすくする
+          state.timeSpeed = 0;
           updateSpeedButtons(0);
         }
       });
@@ -1807,7 +1635,6 @@
         showToast('現在時刻に戻しました');
       });
 
-      // 季節プリセット (春夏秋冬 21:00の代表的な夜空へジャンプ＆南の空へ視線誘導)
       document.querySelectorAll('.season-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const season = btn.dataset.season;
@@ -1834,7 +1661,6 @@
         });
       });
 
-      // 時間速度ボタン
       function updateSpeedButtons(activeSpeed) {
         document.querySelectorAll('.speed-btn').forEach(b => {
           const s = parseInt(b.dataset.speed, 10);
@@ -1856,7 +1682,9 @@
         });
       });
 
-      // 位置情報ON/OFF（ONで現在地を取得、OFFで種子島の初期位置へ戻す）
+      // --------------------------------------------------------------------------
+      // 位置情報ON/OFF（index (1).html のスマートリトライ＆環境事前診断を移植）
+      // --------------------------------------------------------------------------
       const btnGps = document.getElementById('btn-gps');
       const btnGpsText = document.getElementById('btn-gps-text');
       const DEFAULT_LOCATION = { lat: 30.4006, lon: 130.97765, name: '種子島宇宙センター' };
@@ -1871,7 +1699,43 @@
         }
       }
 
-      btnGps.addEventListener('click', () => {
+      function applyGeoSuccess(pos, modeText) {
+        state.locationFetching = false;
+        state.lat = pos.coords.latitude;
+        state.lon = pos.coords.longitude;
+        state.locationName = '現在地';
+        const acc = pos.coords.accuracy != null ? ` ±${Math.round(pos.coords.accuracy)}m` : '';
+        document.getElementById('hud-location').textContent =
+          `現在地 (${state.lat.toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'}, ${state.lon.toFixed(1)}°${state.lon >= 0 ? 'E' : 'W'}${acc})`;
+        setLocationButton(true);
+        showToast(`現在地を取得しました（${modeText}）`);
+      }
+
+      function applyGeoError(err, contextInfo) {
+        state.locationFetching = false;
+        setLocationButton(false);
+        const code = err && typeof err.code === 'number' ? err.code : 0;
+
+        if (code === 1) {
+          if (contextInfo.policyBlocked) {
+            showToast('埋め込みフレーム(iframe)の制限により位置情報がブロックされています。', 5000);
+          } else if (contextInfo.isIframe) {
+            showToast('プレビュー枠(iframe)の制限で位置情報が拒否されました。ブラウザで直接開くと利用できます。', 5000);
+          } else {
+            showToast('位置情報がブロックされています。アドレスバー左のアイコン＞「権限」＞「位置情報」を許可してください。', 5000);
+          }
+        } else if (code === 2) {
+          showToast('現在地を特定できませんでした（測位不可）。Wi-FiをONにするか窓際でお試しください。', 4500);
+        } else if (code === 3) {
+          showToast('位置情報の取得がタイムアウトしました。電波状況を確認して再度お試しください。', 4500);
+        } else {
+          showToast(`位置情報を取得できませんでした (${err && err.message ? err.message : '不明なエラー'})`, 4500);
+        }
+      }
+
+      btnGps.addEventListener('click', async () => {
+        if (state.locationFetching) return;
+
         if (state.locationEnabled) {
           state.lat = DEFAULT_LOCATION.lat;
           state.lon = DEFAULT_LOCATION.lon;
@@ -1882,25 +1746,80 @@
           showToast('位置情報をOFFにし、種子島宇宙センターに戻しました');
           return;
         }
+
+        if (!window.isSecureContext) {
+          showToast('HTTPSまたはlocalhost以外の環境では位置情報を取得できません。', 4500);
+          return;
+        }
+
         if (!navigator.geolocation) {
           showToast('このブラウザは位置情報取得に対応していません。');
           return;
         }
-        showToast('現在地を取得中...');
+
+        // 環境・権限の事前チェック (index (1).html より移植)
+        let isIframe = false;
+        try {
+          isIframe = window.self !== window.top;
+        } catch (e) {
+          isIframe = true;
+        }
+
+        let policyBlocked = false;
+        if (document.featurePolicy && typeof document.featurePolicy.allowsFeature === 'function') {
+          policyBlocked = !document.featurePolicy.allowsFeature('geolocation');
+        } else if (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === 'function') {
+          policyBlocked = !document.permissionsPolicy.allowsFeature('geolocation');
+        }
+
+        if (policyBlocked) {
+          applyGeoError({ code: 1 }, { isIframe, policyBlocked: true });
+          return;
+        }
+
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          try {
+            const perm = await navigator.permissions.query({ name: 'geolocation' });
+            if (perm.state === 'denied') {
+              applyGeoError({ code: 1 }, { isIframe, policyBlocked: false });
+              return;
+            }
+          } catch (e) {
+            // Safari等で非対応の場合はそのまま取得へ進む
+          }
+        }
+
+        state.locationFetching = true;
+        btnGpsText.textContent = '測位中...';
+        showToast('現在地を取得中（高精度GPS）...');
+
+        // 第1段階: 高精度GPSで取得を試行
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            state.lat = pos.coords.latitude;
-            state.lon = pos.coords.longitude;
-            state.locationName = '現在地';
-            document.getElementById('hud-location').textContent =
-              `現在地 (${state.lat.toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'}, ${state.lon.toFixed(1)}°${state.lon >= 0 ? 'E' : 'W'})`;
-            setLocationButton(true);
-            showToast('現在地に合わせた星空に切り替えました');
+          (pos) => applyGeoSuccess(pos, '高精度GPS'),
+          (err) => {
+            // 権限拒否(code === 1)はリトライ不要のため即座に原因案内
+            if (err && err.code === 1) {
+              applyGeoError(err, { isIframe, policyBlocked: false });
+              return;
+            }
+
+            // 第2段階: タイムアウト(3)や測位不可(2)の場合、標準ネットワーク測位へ自動フォールバック
+            showToast('標準ネットワーク測位に自動切替して再取得中...');
+            navigator.geolocation.getCurrentPosition(
+              (fallbackPos) => applyGeoSuccess(fallbackPos, '標準測位・自動切替'),
+              (fallbackErr) => applyGeoError(fallbackErr, { isIframe, policyBlocked: false }),
+              {
+                enableHighAccuracy: false,
+                timeout: 15000,
+                maximumAge: 30000
+              }
+            );
           },
-          () => {
-            showToast('位置情報を取得できませんでした。許可設定をご確認ください。');
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+          }
         );
       });
 
@@ -1911,7 +1830,6 @@
         const dt = (now - state.lastFrameTime) / 1000.0;
         state.lastFrameTime = now;
 
-        // シミュレーション時刻を進める
         if (state.timeSpeed !== 0) {
           state.simTime = new Date(state.simTime.getTime() + dt * 1000 * state.timeSpeed);
           if (state.timeSpeed > 1) {
@@ -1919,7 +1837,6 @@
           }
         }
 
-        // 描画側は毎フレーム補間。センサーの更新間隔とは独立して自然に追従させる。
         if (state.sensorEnabled && state.hasSensorSample) {
           const smoothFactor = 1 - Math.exp(-Math.max(0, dt) / 0.10);
           const diffAz = shortestAngleDiff(state.targetAzimuth, state.azimuth);
@@ -1929,7 +1846,6 @@
           state.roll = normalizeAngle(state.roll + diffRoll * smoothFactor);
         }
 
-        // HUDテキスト更新
         document.getElementById('hud-direction').textContent =
           `${getCompassLabel(state.azimuth)} (${Math.round(state.azimuth)}°)`;
         document.getElementById('hud-altitude').textContent =
@@ -1937,11 +1853,9 @@
         document.getElementById('hud-fov').textContent = `視野 ${Math.round(state.fov)}°`;
         document.getElementById('hud-datetime').textContent = formatDisplayDateTime(state.simTime);
 
-        // キャンバスクリア & 背景グラデーション描画
         ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
         if (!state.cameraActive) {
-          // リアルな深い夜空のグラデーション (天頂は漆黒、地平線付近は淡い紺色の大気散乱)
           const horizonY = projectAltAzToScreen(state.azimuth, 0, state.azimuth, state.altitude, 0, canvasWidth, canvasHeight, state.fov);
           const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
           grad.addColorStop(0, '#01030a');
@@ -1959,7 +1873,6 @@
             ctx.fillRect(0, horizonY.y - 120, canvasWidth, 160);
           }
         } else {
-          // カメラ起動中は星空の視認性を高める半透明の暗幕を薄く重ねる
           ctx.fillStyle = `rgba(2, 6, 18, ${state.skyOpacity * 0.48})`;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         }
@@ -1967,7 +1880,6 @@
         const lst = getLocalSiderealTime(state.simTime, state.lon);
         const globalAlpha = state.skyOpacity;
 
-        // 1) 天の川 (Milky Way) レンダリング
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
         for (let i = 0; i < MILKY_WAY_NODES.length; i++) {
@@ -2007,12 +1919,10 @@
         }
         ctx.restore();
 
-        // 2) 方位・高度グリッド線 (Azimuth / Altitude Grid)
         if (state.showGrid) {
           drawCoordinateGrid(globalAlpha);
         }
 
-        // 3) 背景の微光星 (Magnitude 3.2 〜 12.5。設定した等級まで表示)
         const timeSec = now * 0.001;
         const fovScale = Math.pow(65 / state.fov, 0.25);
         for (let i = 0; i < BACKGROUND_STARS.length; i++) {
@@ -2045,7 +1955,6 @@
           }
         }
 
-        // 4) 主要恒星の座標投影キャッシュ
         const starScreenCache = {};
         state.projectedObjects = [];
 
@@ -2066,7 +1975,6 @@
           }
         });
 
-        // 5) 星座線 (Constellation Lines)
         if (state.showLines) {
           ctx.save();
           ctx.strokeStyle = `rgba(96, 165, 250, ${0.42 * globalAlpha})`;
@@ -2089,18 +1997,15 @@
           ctx.restore();
         }
 
-        // 6) 主要恒星の描画 (ハロー・星名ラベル)
         Object.values(starScreenCache).forEach(({ pt, alt, star, visible }, idx) => {
           if (!visible || !pt || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
 
           const col = getStarColor(star.spec);
           const twinkle = 0.9 + 0.1 * Math.sin(timeSec * 3.1 + idx * 1.7);
           const zoomBoost = Math.pow(65 / state.fov, 0.35);
-          // 等級に応じたサイズ計算
           const coreRadius = Math.max(1.5, (4.3 - star.mag) * 0.95) * zoomBoost;
           const haloRadius = coreRadius * (star.mag < 1.5 ? 5.2 : 3.2);
 
-          // ソフトな光輪 (Halo)
           const haloGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloRadius);
           haloGrad.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${0.85 * twinkle * globalAlpha})`);
           haloGrad.addColorStop(0.35, `rgba(${col.r}, ${col.g}, ${col.b}, ${0.28 * twinkle * globalAlpha})`);
@@ -2110,18 +2015,15 @@
           ctx.arc(pt.x, pt.y, haloRadius, 0, Math.PI * 2);
           ctx.fill();
 
-          // 星のコア
           ctx.fillStyle = `rgba(255, 255, 255, ${0.98 * globalAlpha})`;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, coreRadius * 0.65, 0, Math.PI * 2);
           ctx.fill();
 
-          // 選択リングハイライト
           if (state.selectedObject && state.selectedObject.id === star.id) {
             drawSelectionReticle(pt.x, pt.y, coreRadius + 10);
           }
 
-          // 星名ラベル (明るい星、またはズームイン時に表示)
           if (state.showLabels && (star.mag <= 2.1 || state.fov < 45)) {
             ctx.font = star.mag <= 1.2 ? '600 12px "Noto Sans JP", sans-serif' : '400 10.5px "Noto Sans JP", sans-serif';
             ctx.fillStyle = `rgba(226, 232, 240, ${0.88 * globalAlpha})`;
@@ -2129,7 +2031,6 @@
           }
         });
 
-        // 7) 太陽・月・惑星の描画
         const solarBodies = getSolarSystemBodies(state.simTime);
         solarBodies.forEach(body => {
           const { alt, az } = raDecToAltAz(body.ra, body.dec, lst, state.lat);
@@ -2146,7 +2047,6 @@
 
           const r = 6.5 * body.radiusScale * Math.pow(65 / state.fov, 0.3);
 
-          // 太陽・月・惑星のグロー
           const glow = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r * 3.5);
           glow.addColorStop(0, body.color);
           glow.addColorStop(0.3, body.id === 'sun' ? 'rgba(253, 224, 71, 0.5)' : 'rgba(255, 255, 255, 0.25)');
@@ -2156,13 +2056,11 @@
           ctx.arc(pt.x, pt.y, r * 3.5, 0, Math.PI * 2);
           ctx.fill();
 
-          // 本体描画
           ctx.fillStyle = body.color;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
           ctx.fill();
 
-          // 土星の環の表現
           if (body.id === 'saturn') {
             ctx.save();
             ctx.translate(pt.x, pt.y);
@@ -2186,7 +2084,6 @@
           }
         });
 
-        // 8) 星座名ラベル (Constellation Names)
         if (state.showLabels) {
           ctx.save();
           ctx.font = '600 13px "Noto Sans JP", sans-serif';
@@ -2203,7 +2100,6 @@
           ctx.restore();
         }
 
-        // 9) 地平線 (Horizon Line) & 方位マーカー (N / E / S / W)
         if (state.showHorizon) {
           drawHorizonAndCompass(globalAlpha);
         }
@@ -2211,7 +2107,6 @@
         requestAnimationFrame(render);
       }
 
-      // 選択ターゲットレティクル描画
       function drawSelectionReticle(x, y, radius) {
         ctx.save();
         ctx.strokeStyle = '#38bdf8';
@@ -2223,13 +2118,11 @@
         ctx.restore();
       }
 
-      // 方位・高度グリッド描画
       function drawCoordinateGrid(alpha) {
         ctx.save();
         ctx.strokeStyle = `rgba(148, 163, 184, ${0.14 * alpha})`;
         ctx.lineWidth = 1;
 
-        // 高度線 (Alt: 0°, 30°, 60°)
         [30, 60].forEach(alt => {
           ctx.beginPath();
           let started = false;
@@ -2249,7 +2142,6 @@
           ctx.stroke();
         });
 
-        // 方位線 (Az: 45°刻み)
         for (let az = 0; az < 360; az += 45) {
           ctx.beginPath();
           let started = false;
@@ -2271,10 +2163,8 @@
         ctx.restore();
       }
 
-      // 地平線と8方位マーカー描画
       function drawHorizonAndCompass(alpha) {
         ctx.save();
-        // 地平線ライン (Alt = 0°)
         ctx.strokeStyle = `rgba(52, 211, 153, ${0.48 * alpha})`;
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -2294,7 +2184,6 @@
         }
         ctx.stroke();
 
-        // 8方位ラベル
         const cardinals = [
           { az: 0, label: '北 (N)', main: true },
           { az: 45, label: '北東', main: false },
@@ -2315,7 +2204,6 @@
           ctx.fillStyle = c.az === 0 ? '#fb7185' : (c.main ? '#34d399' : 'rgba(148, 163, 184, 0.85)');
           ctx.fillText(c.label, pt.x, pt.y + 18);
 
-          // 目盛りティック
           ctx.beginPath();
           ctx.moveTo(pt.x, pt.y - 5);
           ctx.lineTo(pt.x, pt.y + 5);
@@ -2326,7 +2214,6 @@
         ctx.restore();
       }
 
-      // 初期起動
       updateZoomUI();
       requestAnimationFrame(render);
     })();
