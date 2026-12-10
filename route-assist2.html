@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>AR道筋ナビゲーション | リアルタイムGPS＆カメラAR案内 (Ver 2.4)</title>
+  <title>AR道筋ナビゲーション | リアルタイムGPS＆カメラAR案内 (Ver 2.5)</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -212,7 +212,7 @@
 
       <!-- ステータス＆ワンタップON/OFFバー (360px幅でも折り返し・収まりが良いコンパクト設計) -->
       <div class="flex flex-wrap items-center justify-between gap-1 pointer-events-auto">
-        <!-- 左グループ: 検索ボタン & 設定ボタン & 方位バッジ -->
+        <!-- 左グループ: 検索ボタン & 設定ボタン & ガイドボタン & 方位バッジ -->
         <div class="flex items-center gap-1 shrink-0">
           <button id="toggle-drawer-btn" type="button"
             class="glass-pill bg-sky-500/30 hover:bg-sky-500/45 border-sky-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-white flex items-center gap-1">
@@ -231,6 +231,12 @@
             <span>設定</span>
           </button>
 
+          <button id="toggle-guide-btn" type="button"
+            class="glass-pill bg-indigo-500/25 hover:bg-indigo-500/40 border-indigo-400/60 active:scale-95 transition px-2.5 py-1.5 rounded-full text-[11px] sm:text-xs font-extrabold text-indigo-200 flex items-center gap-1">
+            <span>📖</span>
+            <span>ガイド</span>
+          </button>
+
           <div class="glass-pill px-2 py-1.5 rounded-full flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-sky-300">
             <span>🧭</span>
             <span id="heading-display">0°(北)</span>
@@ -240,16 +246,16 @@
         <!-- 右グループ: カメラ ON/OFF, 位置情報 ON/OFF, 地図 ON/OFF -->
         <div class="flex items-center gap-1 flex-wrap justify-end">
           <button id="toggle-camera-btn" type="button" title="カメラのON・OFFを切り替え"
-            class="glass-pill bg-slate-800/80 hover:bg-slate-700/90 border-slate-600/70 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-slate-200 flex items-center gap-1">
+            class="glass-pill bg-slate-800/80 hover:bg-slate-700/90 border-slate-600/70 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-slate-300 flex items-center gap-1">
             <span>📷</span>
             <span id="camera-toggle-label">カメラ: OFF</span>
           </button>
 
           <button id="toggle-gps-btn" type="button" title="位置情報(GPS)のON・OFFを切り替え"
-            class="glass-pill bg-emerald-500/20 hover:bg-emerald-500/35 border-emerald-400/55 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-emerald-200 flex items-center gap-1">
-            <span id="gps-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
-            <span id="gps-toggle-label">位置情報: ON</span>
-            <span id="gps-acc-badge" class="text-[9px] sm:text-[10px] font-semibold text-slate-300">測位中</span>
+            class="glass-pill bg-slate-800/80 hover:bg-slate-700/90 border-slate-600/70 active:scale-95 transition px-2 sm:px-2.5 py-1.5 rounded-full text-[10px] sm:text-xs font-extrabold text-slate-300 flex items-center gap-1">
+            <span id="gps-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
+            <span id="gps-toggle-label">位置情報: OFF</span>
+            <span id="gps-acc-badge" class="text-[9px] sm:text-[10px] font-semibold text-slate-400">停止中</span>
           </button>
 
           <button id="toggle-map-btn" type="button" title="地図の表示・非表示を切り替え"
@@ -426,7 +432,7 @@
       <div class="mb-3">
         <label class="block text-[11px] font-bold text-slate-300 mb-1">1. 現在地（位置情報連動）</label>
         <div class="flex items-center gap-1.5">
-          <input id="origin-display-input" type="text" readonly value="📡 GPSで現在地を取得中..."
+          <input id="origin-display-input" type="text" readonly value="位置情報OFF — 上部「位置情報: ON」または地図タップで指定"
             class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none" />
           <button id="recenter-gps-btn" type="button" title="最新のGPS現在地を再取得（標準測位含む）"
             class="px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-xs font-extrabold text-sky-200 shrink-0">
@@ -434,7 +440,7 @@
           </button>
         </div>
         <div id="gps-detail-stats" class="text-[10px] text-slate-400 mt-1 flex items-center justify-between gap-2">
-          <span>精度: 計測中</span>
+          <span>精度: --</span>
           <span>速度: -- km/h</span>
         </div>
 
@@ -443,6 +449,10 @@
           <div id="gps-diag-summary" class="font-bold text-amber-200">位置情報ステータスを確認中</div>
           <p id="gps-diag-advice" class="text-slate-200 leading-relaxed"></p>
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+            <button id="drawer-permission-help-btn" type="button"
+              class="px-2.5 py-1 rounded-lg bg-amber-500/30 hover:bg-amber-500/45 border border-amber-400/60 text-amber-100 font-extrabold text-[10px] transition">
+              🔓 権限の許可手順を見る
+            </button>
             <button id="drawer-open-newtab-btn" type="button"
               class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-[10px] transition">
               新しいタブで開く
@@ -548,6 +558,144 @@
         </p>
       </div>
     </aside>
+
+    <!-- ==================== 3. 使い方ガイドモーダル (初回起動時自動表示 / ガイドボタン表示) ==================== -->
+    <div id="guide-modal"
+      class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto space-y-4 border-indigo-400/40 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧭</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-white">AR道筋ナビゲーション 使い方ガイド</h2>
+          </div>
+          <button id="close-guide-modal-btn" type="button" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-indigo-950/45 border border-indigo-400/35 text-xs text-indigo-100 leading-relaxed">
+          <span class="font-extrabold text-indigo-200">アプリの特徴：</span>
+          <span class="font-bold text-white">カメラ</span>と<span class="font-bold text-white">位置情報</span>をONにしてルートを検索すると、現在地の移動に追随しながら<span class="font-bold text-sky-300">カメラの撮影画像上に進行方向のルートを3D矢印でリアルタイム表示</span>します。
+        </div>
+
+        <ol class="space-y-2.5 text-xs text-slate-200">
+          <li class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <span class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <div>
+              <div class="font-extrabold text-white">カメラと位置情報をONにする</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">
+                起動直後はどちらもOFFです。画面上部の<span class="text-sky-300 font-bold">「📷 カメラ: OFF」</span>と<span class="text-emerald-300 font-bold">「📡 位置情報: OFF」</span>をタップしてONに切り替えてください（カメラOFFのまま空間グリッド背景で使うこともできます）。
+              </p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <span class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <div>
+              <div class="font-extrabold text-white">目的地を検索（または地図タップ）でルート作成</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">
+                左上の<span class="text-sky-300 font-bold">「検索」</span>から駅名・施設名を検索するか、下の<span class="text-sky-300 font-bold">地図をタップ</span>すると最短ルートが自動作成されます。
+              </p>
+            </div>
+          </li>
+          <li class="flex items-start gap-2.5 p-2.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+            <span class="w-5 h-5 rounded-full bg-sky-500 text-slate-950 font-extrabold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <div>
+              <div class="font-extrabold text-white">撮影画像上のAR矢印に沿って移動する</div>
+              <p class="text-[11px] text-slate-300 mt-0.5">
+                現在地を追随しながら撮影画像の上に3D矢印と3連シェブロンが表示され、曲がり角や距離を案内します。「センサー連動」を押すとスマホの向きにも自動追従します。
+              </p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+          <button id="guide-quick-enable-btn" type="button"
+            class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition text-center">
+            カメラ・位置情報をONにして始める
+          </button>
+          <button id="guide-confirm-btn" type="button"
+            class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition text-center">
+            閉じる
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 4. ブラウザ権限拒否時の解除ガイドモーダル (カメラ・位置情報共通) ==================== -->
+    <div id="permission-help-modal"
+      class="hidden fixed inset-0 z-[80] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div class="glass-panel rounded-3xl p-4 sm:p-6 max-w-md w-full max-h-[88dvh] overflow-y-auto space-y-3.5 border-amber-400/50 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-700/80 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🔓</span>
+            <h2 id="perm-help-title" class="text-sm sm:text-base font-extrabold text-amber-200">カメラ・位置情報の許可設定方法</h2>
+          </div>
+          <button id="close-perm-help-btn" type="button" class="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <p id="perm-help-lead" class="text-xs text-slate-200 leading-relaxed">
+          ブラウザの仕様上、一度「許可しない（ブロック）」を選択するとアプリ側から再度確認ダイアログを出せません。以下の手順でブラウザのサイト設定を「許可」に変更してください。
+        </p>
+
+        <!-- デバイス別切り替えタブ -->
+        <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700 text-[11px] font-bold">
+          <button type="button" data-perm-tab="ios" class="perm-tab-btn py-1.5 rounded-lg bg-sky-500 text-slate-950 font-extrabold transition">iPhone / iPad</button>
+          <button type="button" data-perm-tab="android" class="perm-tab-btn py-1.5 rounded-lg text-slate-300 hover:text-white transition">Android</button>
+          <button type="button" data-perm-tab="pc" class="perm-tab-btn py-1.5 rounded-lg text-slate-300 hover:text-white transition">PCブラウザ</button>
+        </div>
+
+        <!-- iPhone / iPad 手順 -->
+        <div id="perm-panel-ios" class="p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-200 space-y-2">
+          <div class="font-extrabold text-sky-300">📱 iPhone / iPad（Safari / Chrome）での解除手順</div>
+          <ol class="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed text-slate-200">
+            <li>画面上下のアドレスバー左端にある<span class="font-bold text-white">「ぁあ」</span>または<span class="font-bold text-white">設定アイコン（🔒 / 🎚️）</span>をタップします。</li>
+            <li><span class="font-bold text-white">「Webサイトの設定」</span>をタップします。</li>
+            <li><span class="font-bold text-amber-200">「カメラ」</span>および<span class="font-bold text-amber-200">「位置情報」</span>を「拒否」から<span class="font-bold text-emerald-300">「確認」または「許可」</span>に変更します。</li>
+            <li>変更後、下の<span class="font-bold text-sky-300">「再試行する」</span>ボタンを押すか、ページを再読み込みしてください。</li>
+          </ol>
+          <p class="text-[10px] text-slate-400">※ 端末本体の「設定」＞「プライバシーとセキュリティ」＞「位置情報サービス / カメラ」でブラウザ自体がOFFになっていないかもご確認ください。</p>
+        </div>
+
+        <!-- Android 手順 -->
+        <div id="perm-panel-android" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-200 space-y-2">
+          <div class="font-extrabold text-sky-300">🤖 Android（Chrome）での解除手順</div>
+          <ol class="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed text-slate-200">
+            <li>アドレスバー左端の<span class="font-bold text-white">設定アイコン（🎚️ または 🔒）</span>をタップします。</li>
+            <li><span class="font-bold text-white">「権限」</span>をタップします。</li>
+            <li><span class="font-bold text-amber-200">「カメラ」</span>および<span class="font-bold text-amber-200">「位置情報」</span>のスイッチを<span class="font-bold text-emerald-300">ON（許可）</span>に切り替えます。</li>
+            <li>下の<span class="font-bold text-sky-300">「再試行する」</span>ボタンをタップしてください。</li>
+          </ol>
+          <p class="text-[10px] text-slate-400">※ 解決しない場合は「権限をリセット」をタップしてから再試行してください。</p>
+        </div>
+
+        <!-- PC 手順 -->
+        <div id="perm-panel-pc" class="hidden p-3 rounded-2xl bg-slate-900/90 border border-slate-700/80 text-xs text-slate-200 space-y-2">
+          <div class="font-extrabold text-sky-300">💻 PC（Chrome / Edge / Safari）での解除手順</div>
+          <ol class="list-decimal list-inside space-y-1.5 text-[11px] leading-relaxed text-slate-200">
+            <li>ブラウザ上部のURLバー左端にある<span class="font-bold text-white">サイト情報アイコン（🎚️ または 🔒）</span>をクリックします。</li>
+            <li><span class="font-bold text-amber-200">「カメラ」</span>および<span class="font-bold text-amber-200">「位置情報」</span>の項目を<span class="font-bold text-emerald-300">「許可」</span>に変更します（見当たらない場合は「サイトの設定」から変更）。</li>
+            <li>下の<span class="font-bold text-sky-300">「再試行する」</span>ボタンをクリックしてください。</li>
+          </ol>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button id="perm-help-newtab-btn" type="button"
+            class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-200 font-bold text-xs transition">
+            ↗ 新しいタブで開く
+          </button>
+          <button id="perm-help-retry-btn" type="button"
+            class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition">
+            設定後に再試行する
+          </button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- ==================== 境界線ドラッグ＆ドロップ リサイザー ==================== -->
@@ -614,8 +762,9 @@
       renderedArrowAngle: 0,
       targetArrowAngle: 0,
       isRealCameraActive: false,
-      isGpsEnabled: true,
+      isGpsEnabled: false,
       cameraStream: null,
+      lastBlockedFeature: 'camera', // 'camera' | 'gps'
       isMapVisible: true,
       mobileCameraRatio: 0.54,
       desktopMapWidthPx: 420,
@@ -672,6 +821,18 @@
       toggleSettingsBtn: document.getElementById('toggle-settings-btn'),
       closeSettingsBtn: document.getElementById('close-settings-btn'),
       settingsDrawer: document.getElementById('settings-drawer'),
+      toggleGuideBtn: document.getElementById('toggle-guide-btn'),
+      guideModal: document.getElementById('guide-modal'),
+      closeGuideModalBtn: document.getElementById('close-guide-modal-btn'),
+      guideConfirmBtn: document.getElementById('guide-confirm-btn'),
+      guideQuickEnableBtn: document.getElementById('guide-quick-enable-btn'),
+      permissionHelpModal: document.getElementById('permission-help-modal'),
+      permHelpTitle: document.getElementById('perm-help-title'),
+      permHelpLead: document.getElementById('perm-help-lead'),
+      closePermHelpBtn: document.getElementById('close-perm-help-btn'),
+      permHelpNewtabBtn: document.getElementById('perm-help-newtab-btn'),
+      permHelpRetryBtn: document.getElementById('perm-help-retry-btn'),
+      drawerPermissionHelpBtn: document.getElementById('drawer-permission-help-btn'),
       openSearchCta: document.getElementById('open-search-cta'),
       clearRouteBtn: document.getElementById('clear-route-btn'),
       gpsDot: document.getElementById('gps-dot'),
@@ -796,6 +957,80 @@
         window.open(window.location.href, '_blank', 'noopener,noreferrer');
       } catch (_) {
         showToast('ブラウザの新しいタブからURLを開いてください', 'info');
+      }
+    }
+
+    const GUIDE_SEEN_STORAGE_KEY = 'ar_route_assist_guide_seen_v1';
+
+    function openGuideModal() {
+      if (!els.guideModal) return;
+      els.controlDrawer.classList.add('hidden');
+      els.settingsDrawer.classList.add('hidden');
+      els.guideModal.classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      if (!els.guideModal) return;
+      els.guideModal.classList.add('hidden');
+      try {
+        localStorage.setItem(GUIDE_SEEN_STORAGE_KEY, '1');
+      } catch (_) {}
+    }
+
+    function detectDevicePlatformTab() {
+      const ua = (navigator.userAgent || '').toLowerCase();
+      if (/iphone|ipad|ipod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+        return 'ios';
+      }
+      if (/android/.test(ua)) {
+        return 'android';
+      }
+      return 'pc';
+    }
+
+    function switchPermissionHelpTab(tabKey) {
+      const panels = {
+        ios: document.getElementById('perm-panel-ios'),
+        android: document.getElementById('perm-panel-android'),
+        pc: document.getElementById('perm-panel-pc')
+      };
+      Object.keys(panels).forEach((key) => {
+        if (panels[key]) {
+          if (key === tabKey) panels[key].classList.remove('hidden');
+          else panels[key].classList.add('hidden');
+        }
+      });
+      document.querySelectorAll('.perm-tab-btn').forEach((btn) => {
+        if (btn.getAttribute('data-perm-tab') === tabKey) {
+          btn.className = 'perm-tab-btn py-1.5 rounded-lg bg-sky-500 text-slate-950 font-extrabold transition';
+        } else {
+          btn.className = 'perm-tab-btn py-1.5 rounded-lg text-slate-300 hover:text-white transition';
+        }
+      });
+    }
+
+    function openPermissionHelpModal(featureType = 'camera') {
+      state.lastBlockedFeature = featureType === 'gps' ? 'gps' : 'camera';
+      const label = state.lastBlockedFeature === 'gps' ? '位置情報(GPS)' : 'カメラ';
+      if (els.permHelpTitle) {
+        els.permHelpTitle.textContent = `${label}の許可がブロックされています`;
+      }
+      if (els.permHelpLead) {
+        els.permHelpLead.textContent = `ブラウザで${label}へのアクセスが「許可しない（ブロック）」に設定されているため起動できません。以下の手順でブラウザのサイト設定を「許可」に変更してから「設定後に再試行する」を押してください。`;
+      }
+      if (els.permHelpNewtabBtn) {
+        if (state.envDiag.isIframe) els.permHelpNewtabBtn.classList.remove('hidden');
+        else els.permHelpNewtabBtn.classList.add('hidden');
+      }
+      switchPermissionHelpTab(detectDevicePlatformTab());
+      if (els.permissionHelpModal) {
+        els.permissionHelpModal.classList.remove('hidden');
+      }
+    }
+
+    function closePermissionHelpModal() {
+      if (els.permissionHelpModal) {
+        els.permissionHelpModal.classList.add('hidden');
       }
     }
 
@@ -1024,19 +1259,18 @@
         state.isRealCameraActive = false;
 
         const errName = (err && err.name) || '';
-        const isDenied = errName === 'NotAllowedError' || errName === 'PermissionDeniedError';
+        const isDenied = errName === 'NotAllowedError' || errName === 'PermissionDeniedError' || errName === 'SecurityError';
         if (isDenied && state.envDiag.isIframe) {
           els.promptOpenNewtabBtn.classList.remove('hidden');
         }
 
         refreshArOverlayVisibility();
         if (userInitiated) {
-          showToast(
-            isDenied
-              ? 'カメラの使用が許可されていません。ブラウザ権限をご確認いただくか「新しいタブで開く」をお試しください'
-              : 'カメラを起動できませんでした。カメラOFFのままAR矢印を利用できます',
-            'warning'
-          );
+          if (isDenied) {
+            openPermissionHelpModal('camera');
+          } else {
+            showToast('カメラを起動できませんでした。カメラOFFのままAR矢印を利用できます', 'warning');
+          }
         }
       }
     }
@@ -1734,6 +1968,9 @@
       if (code === 1) {
         summary = '位置情報の利用が許可されていません (PERMISSION_DENIED)';
         advice = 'ブラウザのサイト設定（鍵/設定マーク）または端末の設定から位置情報を「許可」にしてください。';
+        if (state.isGpsEnabled) {
+          openPermissionHelpModal('gps');
+        }
       } else if (code === 2) {
         summary = '現在地を特定できませんでした (POSITION_UNAVAILABLE)';
         advice = '屋内や電波の弱い場所ではGPS/Wi-Fi測位が難しいことがあります。窓際へ移動するか地図タップで指定してください。';
@@ -1748,8 +1985,10 @@
         els.gpsDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
         els.gpsAccBadge.textContent = code === 1 ? '要許可' : '未取得';
         els.originDisplayInput.value = 'GPS未取得 — 地図タップまたは検索で指定';
-        showToast(`${summary}。地図タップでも指定できます`, 'warning');
-      } else {
+        if (code !== 1) {
+          showToast(`${summary}。地図タップでも指定できます`, 'warning');
+        }
+      } else if (code !== 1) {
         showToast('最新のGPS更新に失敗しました。直前の位置情報を維持しています', 'warning');
       }
     }
@@ -2487,6 +2726,40 @@
         els.settingsDrawer.classList.add('hidden');
       });
 
+      // 使い方ガイドモーダル開閉
+      els.toggleGuideBtn.addEventListener('click', openGuideModal);
+      els.closeGuideModalBtn.addEventListener('click', closeGuideModal);
+      els.guideConfirmBtn.addEventListener('click', closeGuideModal);
+      els.guideModal.addEventListener('click', (e) => {
+        if (e.target === els.guideModal) closeGuideModal();
+      });
+      els.guideQuickEnableBtn.addEventListener('click', async () => {
+        closeGuideModal();
+        startGpsTracking(true);
+        await startRealCamera(true);
+      });
+
+      // ブラウザ権限解除ガイドモーダル操作
+      els.closePermHelpBtn.addEventListener('click', closePermissionHelpModal);
+      els.permissionHelpModal.addEventListener('click', (e) => {
+        if (e.target === els.permissionHelpModal) closePermissionHelpModal();
+      });
+      els.permHelpNewtabBtn.addEventListener('click', openCurrentPageInNewTab);
+      els.drawerPermissionHelpBtn.addEventListener('click', () => openPermissionHelpModal('gps'));
+      document.querySelectorAll('.perm-tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchPermissionHelpTab(btn.getAttribute('data-perm-tab'));
+        });
+      });
+      els.permHelpRetryBtn.addEventListener('click', async () => {
+        closePermissionHelpModal();
+        if (state.lastBlockedFeature === 'gps') {
+          startGpsTracking(true);
+        } else {
+          await startRealCamera(true);
+        }
+      });
+
       // リルート設定 (自動リルート / ルート固定 / 許容逸脱距離バー m単位)
       els.rerouteAutoBtn.addEventListener('click', () => {
         state.autoRerouteEnabled = true;
@@ -2617,7 +2890,8 @@
           'cameraVideo', 'ar-backdrop-canvas', 'ar-3d-arrow-wrapper',
           'nav-instruction-card', 'control-drawer', 'settings-drawer', 'map', 'split-resizer',
           'toggle-camera-btn', 'toggle-gps-btn', 'toggle-map-btn',
-          'toggle-drawer-btn', 'toggle-settings-btn',
+          'toggle-drawer-btn', 'toggle-settings-btn', 'toggle-guide-btn',
+          'guide-modal', 'permission-help-modal',
           'reroute-auto-btn', 'reroute-lock-btn', 'reroute-threshold-slider',
           'banner-alt-route-btn', 'drawer-alt-route-btn'
         ];
@@ -2627,9 +2901,11 @@
         console.assert(!document.getElementById('empty-enable-camera-btn'), 'Duplicate center camera button should be removed');
         console.assert(!document.getElementById('drawer-retry-gps-btn'), 'Duplicate GPS retry button should be removed');
         console.assert(els.toggleDrawerBtn.textContent.trim() === '検索', 'Drawer button should be labeled 検索');
+        console.assert(state.isRealCameraActive === false && state.isGpsEnabled === false, 'Camera and GPS should default to OFF');
 
         const fns = [
           startRealCamera, stopRealCamera, startGpsTracking, stopGpsTracking,
+          openGuideModal, closeGuideModal, openPermissionHelpModal,
           findAlternativeRoute, applySplitLayout, setupSplitResizer,
           searchDestinationByText, fetchAndBuildRoute, onPositionUpdated, updateArNavigationHud
         ];
@@ -2652,8 +2928,17 @@
       } catch (e) {}
       try { animationLoop(); } catch (e) { console.warn(e); }
       try { await runGeolocationPreflight(); } catch (e) {}
-      try { await startRealCamera(false); } catch (e) {}
-      try { startGpsTracking(true); } catch (e) {}
+
+      // 初回起動時のみ使い方ガイドモーダルを自動表示 (2回目以降は非表示、ガイドボタンでいつでも再表示可)
+      try {
+        const hasSeenGuide = localStorage.getItem(GUIDE_SEEN_STORAGE_KEY) === '1';
+        if (!hasSeenGuide) {
+          openGuideModal();
+        }
+      } catch (_) {
+        openGuideModal();
+      }
+
       try { runSilentSelfCheck(); } catch (e) {}
     }
 
