@@ -3,673 +3,905 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1220">
+<meta name="theme-color" content="#0b1120">
 <title>Motion Darts | センサー・ダーツ</title>
 <style>
   :root {
     color-scheme: dark;
-    --bg: #080d17;
-    --panel: #131c2e;
-    --panel-light: #1a263d;
-    --line: #283752;
-    --muted: #94a3b8;
+    --bg: #070b14;
+    --surface: #0f172a;
+    --surface-2: #1e293b;
+    --border: rgba(148, 163, 184, 0.22);
+    --border-strong: rgba(148, 163, 184, 0.42);
     --text: #f8fafc;
+    --muted: #94a3b8;
     --accent: #38bdf8;
-    --accent-glow: rgba(56, 189, 248, 0.25);
     --mint: #34d399;
     --gold: #fbbf24;
     --red: #f43f5e;
-    --orange: #fb923c;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0;
-    background: radial-gradient(circle at 50% -10%, #1e293b 0%, var(--bg) 65%);
+    background:
+      radial-gradient(circle at 50% 0%, #172554 0%, rgba(15, 23, 42, 0.9) 38%, var(--bg) 78%),
+      var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
   }
   .app {
-    width: min(1180px, 100%);
-    margin: auto;
-    padding: clamp(12px, 2.5vw, 24px);
-    padding-bottom: max(28px, env(safe-area-inset-bottom));
+    width: min(860px, 100%);
+    margin: 0 auto;
+    padding: clamp(10px, 2vw, 18px);
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    display: grid;
+    gap: 10px;
   }
 
-  /* Header */
-  header {
+  /* 1. スマートなコンパクトヘッダー（モバイルでも1行でスリムに収まる設計） */
+  .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-    flex-wrap: wrap;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 6px 10px;
   }
   .brand {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     font-weight: 900;
-    letter-spacing: .06em;
-    font-size: clamp(20px, 3vw, 26px);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .brand span { color: var(--mint); }
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .status {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--muted);
-    background: var(--panel);
-    border: 1px solid var(--line);
-    padding: 6px 12px;
-    border-radius: 99px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .status.connected { color: var(--mint); border-color: rgba(52, 211, 153, 0.4); }
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-
-  /* Layout */
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
-    gap: 18px;
-    align-items: start;
-    transition: all 0.25s ease;
-  }
-  .layout.focus-board {
-    grid-template-columns: 1fr;
-  }
-  .layout.focus-board .control-panel {
-    display: none;
-  }
-  .layout.focus-board .board-container {
-    width: min(100%, 540px);
-  }
-  .panel {
-    background: linear-gradient(160deg, rgba(26, 38, 61, 0.92), rgba(15, 23, 42, 0.96));
-    border: 1px solid var(--line);
-    border-radius: 22px;
-    padding: clamp(16px, 2.5vw, 24px);
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
-  }
-
-  /* Toggle & Focus Controls */
-  .icon-toggle-btn {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    color: #e2e8f0;
-    border-radius: 10px;
-    padding: 6px 11px;
-    font-size: 12px;
-    font-weight: 700;
-    min-height: 32px;
-    cursor: pointer;
-  }
-  .icon-toggle-btn.active {
-    background: rgba(56, 189, 248, 0.2);
-    border-color: var(--accent);
-    color: var(--accent);
-  }
-
-  /* Independent Primary Action Dock (Requirement 3) */
-  .primary-action-dock {
-    background: linear-gradient(145deg, #11192a, #0b111e);
-    border: 1px solid #334155;
-    border-radius: 18px;
-    padding: 12px;
-    margin-bottom: 14px;
-    display: grid;
-    gap: 10px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.35);
-  }
-  .dock-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-  }
-  @media (max-width: 480px) {
-    .dock-grid { grid-template-columns: 1fr; }
-  }
-
-  /* Scoreboard (Multi-player & Game Modes) */
-  .scoreboard {
-    background: #0b111e;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    padding: 12px;
-    margin-bottom: 14px;
-  }
-  .scoreboard.hide-scores .players-grid {
-    display: none;
-  }
-  .scoreboard.hide-details .sb-details-wrap {
-    display: none;
-  }
-  .scoreboard.hide-scores.hide-details .sb-body {
-    display: none;
-  }
-  .sb-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .sb-toggle-group {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .sb-body {
-    margin-top: 10px;
-    padding-top: 10px;
-    border-top: 1px solid var(--line);
-  }
-  /* Active Turn Banner (Always clear even in Board Focus Mode) */
-  .turn-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 14px;
-    border-radius: 14px;
-    margin-bottom: 12px;
-    background: linear-gradient(90deg, rgba(56, 189, 248, 0.18), rgba(15, 23, 42, 0.92));
-    border: 2px solid var(--turn-color, #38bdf8);
-    box-shadow: 0 0 20px rgba(0, 0, 0, 0.35);
-    transition: border-color 0.25s ease, background 0.25s ease;
-  }
-  .turn-banner-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .turn-avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    background: var(--turn-color, #38bdf8);
-    color: #080d17;
-    font-weight: 900;
-    font-size: 14px;
-    display: grid;
-    place-items: center;
-    flex-shrink: 0;
-    box-shadow: 0 0 12px var(--turn-color, #38bdf8);
-  }
-  .turn-title {
-    font-size: 15px;
-    font-weight: 900;
-    color: #fff;
-    line-height: 1.2;
-  }
-  .turn-sub {
-    font-size: 11px;
-    color: #cbd5e1;
-    margin-top: 2px;
-  }
-  .turn-next-btn {
-    background: rgba(30, 41, 59, 0.9);
-    border: 1px solid #475569;
-    color: #f8fafc;
-    padding: 6px 12px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 700;
-    min-height: 34px;
+    font-size: clamp(13px, 2.3vw, 17px);
+    letter-spacing: 0.03em;
     white-space: nowrap;
+    flex-shrink: 0;
   }
-  .sb-mode-badge {
-    background: rgba(56, 189, 248, 0.15);
-    color: var(--accent);
-    padding: 3px 10px;
-    border-radius: 99px;
-    font-weight: 700;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+  .brand-badge {
+    background: linear-gradient(135deg, #34d399, #059669);
+    color: #022c22;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 1px 5px;
+    border-radius: 5px;
   }
-  .p-name { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 5px; }
-  .p-color-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-  .p-score { font-size: 26px; font-weight: 900; color: #fff; line-height: 1.1; margin: 4px 0; }
-  .player-card.active .p-score { color: var(--gold); }
-  .p-throws { font-size: 11px; color: var(--muted); min-height: 15px; }
-
-  /* Cricket Territory Legend on Board */
-  .cricket-legend {
+  .nav-pills {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: center;
-    margin-top: 8px;
-    font-size: 11px;
-    color: var(--muted);
+    align-items: center;
+    gap: 4px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    justify-content: flex-end;
   }
-  .legend-item {
+  .nav-pills::-webkit-scrollbar { display: none; }
+  .pill-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 99px;
+    padding: 4px 8px;
+    font-size: 10.5px;
+    font-weight: 700;
+    min-height: 26px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    background: rgba(15, 23, 42, 0.8);
-    padding: 3px 8px;
-    border-radius: 99px;
-    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: 0.18s;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
-  .dart-pip {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--mint);
-    box-shadow: 0 0 8px var(--mint);
-    transition: 0.2s;
+  .pill-btn:hover { border-color: var(--accent); color: #fff; }
+  .pill-btn.sensor-on {
+    color: var(--mint);
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(16, 185, 129, 0.12);
   }
-  .dart-pip.used {
-    background: #334155;
-    box-shadow: none;
+  .pill-btn.warn-pill {
+    color: #fda4af;
+    border-color: rgba(244, 63, 94, 0.35);
+    background: rgba(244, 63, 94, 0.08);
   }
-  .players-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 8px;
+  .dot-live {
+    width: 6px; height: 6px; border-radius: 50%; background: currentColor;
   }
-  .player-card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px;
-    transition: 0.2s;
-    position: relative;
+  @media (max-width: 460px) {
+    .pill-label-hide-sm { display: none; }
+    .pill-btn { padding: 4px 7px; font-size: 11px; }
   }
-  .player-card.active {
-    border-color: var(--mint);
-    background: linear-gradient(145deg, rgba(52, 211, 153, 0.15), var(--panel));
-    box-shadow: 0 0 15px rgba(52, 211, 153, 0.15);
-  }
-  .player-card.active::before {
-    content: "THROWING";
-    position: absolute;
-    top: -8px;
-    right: 8px;
-    background: var(--mint);
-    color: #064e3b;
-    font-size: 9px;
-    font-weight: 900;
-    padding: 1px 6px;
-    border-radius: 4px;
-  }
-  .p-name { font-size: 12px; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .p-score { font-size: 26px; font-weight: 900; color: #fff; line-height: 1.1; margin: 4px 0; }
-  .player-card.active .p-score { color: var(--gold); }
-  .p-throws { font-size: 11px; color: var(--muted); min-height: 15px; }
 
-  /* Cricket Matrix */
-  .cricket-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 10px;
+  /* 折りたたみ式・安全注意＆免責事項ドロワー */
+  .disclaimer-drawer {
+    background: linear-gradient(135deg, rgba(136, 19, 55, 0.28), rgba(15, 23, 42, 0.95));
+    border: 1px solid rgba(244, 63, 94, 0.38);
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: #fecdd3;
+    display: none;
+  }
+  .disclaimer-drawer.open { display: block; animation: fadeSlide 0.2s ease; }
+  .disclaimer-drawer h4 {
+    margin: 0 0 4px;
     font-size: 12px;
-    text-align: center;
+    color: #fda4af;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
-  .cricket-table th, .cricket-table td {
-    padding: 5px 4px;
-    border-bottom: 1px solid rgba(40, 55, 82, 0.6);
-  }
-  .cricket-table th { color: var(--muted); font-weight: 700; }
-  .cricket-target { font-weight: 800; color: var(--gold); background: rgba(251, 191, 36, 0.08); border-radius: 4px; }
-  .cricket-mark { font-weight: 900; font-size: 14px; color: var(--mint); }
-  .cricket-mark.closed { color: var(--muted); opacity: 0.6; }
+  .disclaimer-drawer ul { margin: 0; padding-left: 16px; color: #e2e8f0; }
 
-  /* Rule Guide Box (Requirement 3) */
-  .rule-guide-box {
-    margin-top: 10px;
-    background: rgba(19, 28, 46, 0.85);
-    border: 1px solid rgba(56, 189, 248, 0.28);
-    border-radius: 12px;
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 2. 統合スコア＆ステータスカード（グループ別折りたたみ対応） */
+  .hud-card {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--turn-color, #38bdf8);
+    border-radius: 16px;
     padding: 10px 12px;
-    font-size: 12px;
-    line-height: 1.55;
-    color: #cbd5e1;
+    transition: border-color 0.25s ease;
   }
-  .rule-guide-title {
-    font-weight: 800;
-    color: var(--accent);
-    margin-bottom: 4px;
+  .hud-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  .rule-guide-tips {
-    margin: 6px 0 0;
-    padding-left: 16px;
+  .turn-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .turn-player {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .turn-indicator {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--turn-color, #38bdf8);
+    box-shadow: 0 0 10px var(--turn-color, #38bdf8);
+  }
+  .dart-pips {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #090e1a;
+    padding: 3px 8px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+  }
+  .pip {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 6px var(--mint);
+    transition: 0.2s;
+  }
+  .pip.used { background: #334155; box-shadow: none; }
+  .mode-chip {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 99px;
+    cursor: pointer;
+  }
+  .hud-toggles {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .chip-toggle {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 8px;
+    min-height: 24px;
+    cursor: pointer;
+  }
+  .chip-toggle.on {
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .hud-body {
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    gap: 8px;
+  }
+  .hud-card.all-collapsed .hud-body { display: none; }
+  .hud-card.hide-scores .players-row { display: none; }
+  .hud-card.hide-telemetry .telemetry-row { display: none; }
+  .hud-card.hide-guide .guide-row { display: none; }
+
+  .players-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 7px;
+  }
+  .p-card {
+    background: #0a101d;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 10px;
+    position: relative;
+    transition: 0.2s;
+  }
+  .p-card.active {
+    border-color: var(--p-color, var(--mint));
+    background: linear-gradient(145deg, rgba(56, 189, 248, 0.12), #0a101d);
+  }
+  .p-card-name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .p-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .p-card-score {
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.15;
+    margin: 2px 0;
+    color: #fff;
+  }
+  .p-card.active .p-card-score { color: var(--gold); }
+  .p-card-sub { font-size: 10.5px; color: var(--muted); min-height: 14px; }
+
+  .telemetry-row {
+    display: grid;
+    gap: 6px;
+  }
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  @media (max-width: 560px) {
+    .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  .tele-item {
+    background: #0a101d;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 5px 8px;
+  }
+  .tele-item span { font-size: 10px; color: var(--muted); display: block; }
+  .tele-item strong { font-size: 11.5px; color: #f1f5f9; }
+  .tele-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
     font-size: 11px;
   }
-  .rule-guide-tips li { margin-bottom: 2px; }
+  .hist-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .hist-chip {
+    background: #0a101d;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+    color: #cbd5e1;
+  }
 
-  /* Board & Movie Stage (Requirement 2) */
-  .board-stage {
-    position: relative;
-    display: grid;
-    place-items: center;
-    background: radial-gradient(circle at 50% 50%, #162238 0%, #090e1a 80%);
-    border-radius: 20px;
-    padding: 14px;
-    border: 1px solid var(--line);
+  /* クリケット表＆ルール解説 */
+  .cricket-matrix {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    text-align: center;
+    background: #0a101d;
+    border-radius: 10px;
     overflow: hidden;
-    perspective: 900px;
   }
-  .board-container {
+  .cricket-matrix th, .cricket-matrix td {
+    padding: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cricket-matrix th { color: var(--muted); font-size: 10.5px; }
+  .c-num { font-weight: 900; color: var(--gold); background: rgba(251, 191, 36, 0.08); }
+  .c-mark { font-weight: 900; color: var(--mint); }
+  .c-mark.closed { color: #475569; }
+  .guide-panel {
+    background: #0a101d;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 11.5px;
+    line-height: 1.55;
+    color: #cbd5e1;
+  }
+  /* 3. 本物感あふれるリッチ・ダーツボード＆立体3D飛行ステージ */
+  .stage-card {
+    background: radial-gradient(circle at 50% 35%, #16233b 0%, #090e1a 78%);
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    padding: clamp(10px, 2vw, 18px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     position: relative;
-    width: min(100%, 440px);
+    overflow: hidden;
+    perspective: 950px;
+  }
+  /* スポットライト演出 */
+  .stage-card::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    background: radial-gradient(circle at 50% 38%, rgba(255, 248, 220, 0.09) 0%, transparent 55%);
+    pointer-events: none;
+  }
+  .board-viewport {
+    position: relative;
+    width: min(100%, 490px);
     aspect-ratio: 1 / 1;
+    margin: 0 auto;
     display: grid;
     place-items: center;
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
     transform-style: preserve-3d;
+    transition: width 0.3s ease, transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  /* Movie Camera Zoom & Tilt effect during throw */
-  .board-stage.movie-zoom .board-container {
-    transform: scale(1.22) translate(var(--cam-x, 0px), var(--cam-y, 0px));
+  .board-zoom-controls {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 35;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 5px;
+    border: 1px solid rgba(148, 163, 184, 0.32);
+    border-radius: 12px;
+    background: rgba(7, 12, 22, 0.82);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    backdrop-filter: blur(8px);
   }
-  .board-stage.impact-shake {
-    animation: boardShake 0.32s cubic-bezier(.36,.07,.19,.97) both;
+  .stage-card.ready-stance .board-zoom-controls {
+    display: flex;
   }
-  @keyframes boardShake {
+  .board-zoom-controls button {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 8px;
+    background: #111b2c;
+    color: #e2e8f0;
+    font: inherit;
+    font-size: 19px;
+    font-weight: 800;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .board-zoom-controls button:active {
+    background: #1e293b;
+    transform: scale(0.96);
+  }
+  .board-zoom-value {
+    min-width: 42px;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .app.board-focus .board-viewport {
+    width: min(100%, 620px);
+  }
+  /* スローイング前＆スロー中はボードを奥の壁に遠く配置し、手元の矢と完全に分離する */
+  .stage-card.ready-stance .board-viewport,
+  .stage-card.throwing-phase .board-viewport {
+    transform: translate3d(0, -44px, -230px) rotateX(10deg) scale(var(--board-zoom-scale, 0.72));
+  }
+  /* 着弾時はボードを正面アップにして刺さった3D矢を際立たせる */
+  .stage-card.movie-zoom .board-viewport {
+    transform: translate3d(var(--cam-x, 0px), var(--cam-y, 0px), 48px) rotateX(0deg) scale(1.25);
+  }
+  .stage-card.impact-shake {
+    animation: realBoardImpact 0.34s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes realBoardImpact {
     10%, 90% { transform: translate3d(-2px, 1px, 0); }
     20%, 80% { transform: translate3d(3px, -2px, 0); }
     30%, 50%, 70% { transform: translate3d(-4px, 2px, 0); }
     40%, 60% { transform: translate3d(4px, -1px, 0); }
   }
 
-  .board {
+  .board-svg {
     width: 100%;
     height: 100%;
-    filter: drop-shadow(0 16px 28px rgba(0,0,0,0.75));
+    filter: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.85));
   }
-  .board text {
-    font-size: 14px;
-    font-weight: 800;
+  .board-svg text.wire-num {
+    font-size: 16px;
+    font-weight: 900;
     fill: #f8fafc;
+    stroke: #090d16;
+    stroke-width: 0.6px;
     text-anchor: middle;
     dominant-baseline: middle;
     pointer-events: none;
+    font-family: "Georgia", "Times New Roman", serif;
   }
 
-  /* Trajectory Canvas & Stuck Darts Layer */
-  .fx-layer {
+  /* 軌道＆刺さった矢のレイヤー */
+  .fx-overlay {
     position: absolute;
     inset: 0;
     pointer-events: none;
     overflow: visible;
   }
-  .stuck-dart {
+  .stuck-dart-pin {
     position: absolute;
-    width: 54px;
-    height: 54px;
-    transform: translate(-50%, -50%);
+    width: 126px;
+    height: 126px;
+    transform: translate(-18px, -18px);
     pointer-events: none;
-    z-index: 15;
-    animation: dartStickPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 16;
+    animation: pinImpact 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  @keyframes dartStickPop {
-    0% { transform: translate(-50%, -50%) scale(1.6); opacity: 0.4; }
-    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  @keyframes pinImpact {
+    0% { transform: translate(-18px, -18px) scale(1.75) rotate(-8deg); opacity: 0.35; }
+    65% { transform: translate(-18px, -18px) scale(0.95) rotate(2deg); opacity: 1; }
+    100% { transform: translate(-18px, -18px) scale(1) rotate(0deg); opacity: 1; }
   }
-  .stuck-dart-num {
+  .pin-badge {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-135%, -135%);
-    background: #0f172a;
+    left: 2px;
+    top: 2px;
+    background: #090d16;
     color: #fff;
     border: 1.5px solid var(--dart-color, #38bdf8);
     font-size: 10px;
     font-weight: 900;
-    width: 17px;
-    height: 17px;
+    width: 19px;
+    height: 19px;
     border-radius: 50%;
     display: grid;
     place-items: center;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.8);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
   }
 
-  /* Flying 3D-like Dart Animation (Far-to-Near Perspective Flight) */
-  .flying-dart {
+  /* 手元構え中の矢（ボードが遠くにある間、手前のスローラインで立体的に構える） */
+  .flying-dart-3d {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 44px;
-    height: 165px;
-    transform-origin: 50% 6%; /* Tip is at top (6%) */
+    width: 68px;
+    height: 235px;
+    transform-origin: 50% 4%;
     opacity: 0;
     pointer-events: none;
-    z-index: 25;
-    filter: drop-shadow(0 22px 16px rgba(0,0,0,0.75));
+    z-index: 28;
+    filter: drop-shadow(0 26px 20px rgba(0, 0, 0, 0.85));
   }
-  .flying-dart.animate-throw {
-    animation: dartFlightMovie 1.35s cubic-bezier(0.18, 0.72, 0.25, 1) forwards;
+  .stage-card.ready-stance .flying-dart-3d {
+    opacity: 1;
+    filter: drop-shadow(0 38px 26px rgba(0, 0, 0, 0.88));
+    transform: translate(-50%, -4%) translate3d(0px, 165px, 210px) scale(1.85) rotateX(-26deg) rotateZ(-6deg);
+    animation: readyBreath 2.2s ease-in-out infinite;
   }
-  @keyframes dartFlightMovie {
+  .stage-card.ready-stance.armed-stance .flying-dart-3d {
+    animation: readyAimPulse 0.85s ease-in-out infinite;
+  }
+  @keyframes readyBreath {
+    0%, 100% { transform: translate(-50%, -4%) translate3d(0px, 165px, 210px) scale(1.85) rotateX(-26deg) rotateZ(-6deg); }
+    50% { transform: translate(-50%, -4%) translate3d(0px, 159px, 215px) scale(1.88) rotateX(-24deg) rotateZ(-4deg); }
+  }
+  @keyframes readyAimPulse {
+    0%, 100% { transform: translate(-50%, -4%) translate3d(0px, 156px, 220px) scale(1.92) rotateX(-23deg) rotateZ(-3deg); }
+    50% { transform: translate(-50%, -4%) translate3d(0px, 150px, 226px) scale(1.96) rotateX(-21deg) rotateZ(-1deg); }
+  }
+  .flying-dart-3d.fly {
+    animation: realDartTrajectory 1.42s cubic-bezier(0.18, 0.78, 0.25, 1) forwards !important;
+  }
+  @keyframes pinImpact {
+    0% { transform: translate(-22px, -22px) scale(1.75) rotate(-8deg); opacity: 0.35; }
+    65% { transform: translate(-22px, -22px) scale(0.95) rotate(2deg); opacity: 1; }
+    100% { transform: translate(-22px, -22px) scale(1) rotate(0deg); opacity: 1; }
+  }
+  .pin-badge {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    background: #090d16;
+    color: #fff;
+    border: 1.5px solid var(--dart-color, #38bdf8);
+    font-size: 10px;
+    font-weight: 900;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
+  }
+
+  /* リアルな3D遠近飛行アニメーション（画面手前下部のスローゾーンから奥のボードへ突き刺さる） */
+  .flying-dart-3d {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 62px;
+    height: 220px;
+    transform-origin: 50% 4%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 28;
+    filter: drop-shadow(0 26px 20px rgba(0, 0, 0, 0.85));
+  }
+  .flying-dart-3d.fly {
+    animation: realDartTrajectory 1.42s cubic-bezier(0.18, 0.78, 0.25, 1) forwards;
+  }
+  @keyframes realDartTrajectory {
     0% {
       opacity: 0;
-      filter: blur(2px) drop-shadow(0 38px 24px rgba(0,0,0,0.85));
-      transform: translate(-50%, -6%) translate(var(--sx), var(--sy)) scale(4.2) rotate(var(--s-rot));
+      filter: blur(2.5px) drop-shadow(0 55px 32px rgba(0, 0, 0, 0.92));
+      transform: translate(-50%, -4%) translate3d(var(--sx), var(--sy), 260px) scale(3.6) rotateX(-38deg) rotateZ(var(--s-rot));
     }
     12% {
       opacity: 1;
-      filter: blur(1px) drop-shadow(0 32px 20px rgba(0,0,0,0.8));
+      filter: blur(1px) drop-shadow(0 42px 24px rgba(0, 0, 0, 0.85));
     }
-    45% {
+    52% {
       opacity: 1;
-      filter: blur(0px) drop-shadow(0 20px 14px rgba(0,0,0,0.7));
-      transform: translate(-50%, -6%) translate(var(--mx), var(--my)) scale(2.1) rotate(var(--m-rot));
+      filter: blur(0px) drop-shadow(0 24px 16px rgba(0, 0, 0, 0.76));
+      transform: translate(-50%, -4%) translate3d(var(--mx), var(--my), 90px) scale(1.65) rotateX(-16deg) rotateZ(var(--m-rot));
     }
-    80% {
+    84% {
       opacity: 1;
-      transform: translate(-50%, -6%) translate(var(--qx), var(--qy)) scale(0.95) rotate(var(--q-rot));
+      transform: translate(-50%, -4%) translate3d(var(--qx), var(--qy), -80px) scale(0.84) rotateX(8deg) rotateZ(var(--q-rot));
     }
     100% {
-      opacity: 1;
-      filter: blur(0px) drop-shadow(0 6px 6px rgba(0,0,0,0.65));
-      transform: translate(-50%, -6%) translate(var(--tx), var(--ty)) scale(0.48) rotate(var(--t-rot));
+      opacity: 0;
+      filter: blur(0px) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.75));
+      transform: translate(-50%, -4%) translate3d(var(--tx), var(--ty), -210px) scale(0.46) rotateX(18deg) rotateZ(var(--t-rot));
     }
   }
-  .dart-ground-shadow {
+  .dart-shadow-3d {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 26px;
-    height: 10px;
+    width: 34px;
+    height: 12px;
     border-radius: 50%;
-    background: rgba(0, 0, 0, 0.65);
+    background: rgba(0, 0, 0, 0.75);
+    filter: blur(3.5px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 19;
+  }
+  .dart-shadow-3d.fly {
+    animation: realShadowTrajectory 1.42s cubic-bezier(0.18, 0.78, 0.25, 1) forwards;
+  }
+  @keyframes realShadowTrajectory {
+    0% { opacity: 0.14; transform: translate(-50%, -50%) translate(var(--sx), calc(var(--sy) + 125px)) scale(3.2); }
+    50% { opacity: 0.36; transform: translate(-50%, -50%) translate(var(--mx), calc(var(--my) + 68px)) scale(1.6); }
+    92% { opacity: 0.78; transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 8px)) scale(0.45); }
+    100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 6px)) scale(0.4); }
+  }
+  @keyframes pinImpact {
+    0% { transform: translate(-50%, -50%) scale(1.9); opacity: 0.35; }
+    100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+  .pin-badge {
+    position: absolute;
+    left: 10px;
+    top: 6px;
+    background: #090d16;
+    color: #fff;
+    border: 1.5px solid var(--dart-color, #38bdf8);
+    font-size: 10.5px;
+    font-weight: 900;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.9);
+  }
+
+  /* リアルな3D遠近飛行アニメーション（手元ゾーンからボードへ飛翔） */
+  .flying-dart-3d {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 56px;
+    height: 205px;
+    transform-origin: 50% 5%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 26;
+    filter: drop-shadow(0 26px 20px rgba(0, 0, 0, 0.85));
+  }
+  .flying-dart-3d.fly {
+    animation: realDartTrajectory 1.35s cubic-bezier(0.16, 0.74, 0.24, 1) forwards;
+  }
+  @keyframes realDartTrajectory {
+    0% {
+      opacity: 0;
+      filter: blur(2px) drop-shadow(0 50px 30px rgba(0, 0, 0, 0.9));
+      transform: translate(-50%, -5%) translate(var(--sx), var(--sy)) scale(3.4) rotate(var(--s-rot));
+    }
+    12% {
+      opacity: 1;
+      filter: blur(0.8px) drop-shadow(0 40px 24px rgba(0, 0, 0, 0.82));
+    }
+    50% {
+      opacity: 1;
+      filter: blur(0px) drop-shadow(0 24px 16px rgba(0, 0, 0, 0.74));
+      transform: translate(-50%, -5%) translate(var(--mx), var(--my)) scale(1.75) rotate(var(--m-rot));
+    }
+    82% {
+      opacity: 1;
+      transform: translate(-50%, -5%) translate(var(--qx), var(--qy)) scale(0.92) rotate(var(--q-rot));
+    }
+    100% {
+      opacity: 1;
+      filter: blur(0px) drop-shadow(0 6px 6px rgba(0, 0, 0, 0.75));
+      transform: translate(-50%, -5%) translate(var(--tx), var(--ty)) scale(0.54) rotate(var(--t-rot));
+    }
+  }
+  .dart-shadow-3d {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 30px;
+    height: 11px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.7);
     filter: blur(3px);
     opacity: 0;
     pointer-events: none;
-    z-index: 18;
+    z-index: 19;
   }
-  .dart-ground-shadow.animate-shadow {
-    animation: shadowFlightMovie 1.35s cubic-bezier(0.18, 0.72, 0.25, 1) forwards;
+  .dart-shadow-3d.fly {
+    animation: realShadowTrajectory 1.3s cubic-bezier(0.16, 0.74, 0.24, 1) forwards;
   }
-  @keyframes shadowFlightMovie {
-    0% {
-      opacity: 0.15;
-      transform: translate(-50%, -50%) translate(var(--sx), calc(var(--sy) + 95px)) scale(2.8);
-    }
-    45% {
-      opacity: 0.35;
-      transform: translate(-50%, -50%) translate(var(--mx), calc(var(--my) + 60px)) scale(1.6);
-    }
-    100% {
-      opacity: 0.65;
-      transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 8px)) scale(0.5);
-    }
+  @keyframes realShadowTrajectory {
+    0% { opacity: 0.15; transform: translate(-50%, -50%) translate(var(--sx), calc(var(--sy) + 100px)) scale(3.0); }
+    48% { opacity: 0.38; transform: translate(-50%, -50%) translate(var(--mx), calc(var(--my) + 62px)) scale(1.65); }
+    100% { opacity: 0.72; transform: translate(-50%, -50%) translate(var(--tx), calc(var(--ty) + 8px)) scale(0.45); }
   }
 
-  /* Cinematic Score Cut-in Overlay (Requirement 3) */
-  .movie-cutin {
+  /* 着弾カットイン */
+  .cutin-layer {
     position: absolute;
     inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle, rgba(8,13,23,0.55) 0%, rgba(8,13,23,0.15) 100%);
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle, rgba(7, 11, 20, 0.5) 0%, transparent 75%);
     opacity: 0;
     pointer-events: none;
-    z-index: 30;
-    transition: opacity 0.25s ease;
+    z-index: 32;
+    transition: opacity 0.22s ease;
   }
-  .movie-cutin.show {
-    opacity: 1;
-  }
-  .cutin-badge {
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.94));
+  .cutin-layer.show { opacity: 1; }
+  .cutin-box {
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.96));
     border: 2px solid var(--gold);
-    border-radius: 20px;
-    padding: 14px 28px;
+    border-radius: 18px;
+    padding: 12px 26px;
     text-align: center;
-    box-shadow: 0 15px 40px rgba(0,0,0,0.8), 0 0 25px rgba(251, 191, 36, 0.35);
-    transform: scale(0.7);
-    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85), 0 0 30px rgba(251, 191, 36, 0.35);
+    transform: scale(0.75);
+    transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .movie-cutin.show .cutin-badge {
-    transform: scale(1);
-  }
-  .cutin-sub {
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--mint);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  .cutin-main {
-    font-size: clamp(28px, 6vw, 42px);
-    font-weight: 900;
-    color: #fff;
-    line-height: 1.1;
-    margin: 4px 0;
-    text-shadow: 0 2px 10px rgba(0,0,0,0.5);
-  }
-  .cutin-pts {
-    font-size: 18px;
-    font-weight: 800;
-    color: var(--gold);
-  }
+  .cutin-layer.show .cutin-box { transform: scale(1); }
+  .cutin-kicker { font-size: 11px; font-weight: 800; color: var(--mint); letter-spacing: 0.12em; }
+  .cutin-title { font-size: clamp(26px, 5.5vw, 38px); font-weight: 900; color: #fff; margin: 2px 0; }
+  .cutin-score { font-size: 16px; font-weight: 800; color: var(--gold); }
 
-  /* Result Bar */
-  .result-line {
+  .cricket-legend {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-top: 12px;
-    padding: 12px 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background: #0b111e;
-  }
-  .score-big { font-size: 28px; font-weight: 900; color: var(--gold); }
-  .small { font-size: 12px; color: var(--muted); }
-
-  /* Tabs inside Control Panel */
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    flex-wrap: wrap;
     gap: 6px;
-    background: #0b111e;
-    padding: 5px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    margin-bottom: 16px;
-  }
-  .tab-btn {
-    background: transparent;
+    justify-content: center;
+    margin-top: 8px;
+    font-size: 10.5px;
     color: var(--muted);
-    border: none;
-    border-radius: 10px;
-    padding: 9px 6px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    min-height: auto;
-    transition: 0.2s;
   }
-  .tab-btn.active {
-    background: var(--panel-light);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  .legend-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 99px;
   }
-  .tab-content { display: none; }
-  .tab-content.active { display: grid; gap: 12px; }
 
-  /* Buttons & Controls */
-  button {
+  /* 4. アクションドック＆結果バー */
+  .action-dock {
+    margin-top: 12px;
+    display: grid;
+    gap: 8px;
+  }
+  .action-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  @media (max-width: 480px) {
+    .action-buttons { grid-template-columns: 1fr; }
+  }
+  button.main-btn {
     border: 0;
     border-radius: 14px;
-    padding: 14px 16px;
-    font: 700 15px inherit;
+    padding: 13px 16px;
+    font: 800 14.5px inherit;
     cursor: pointer;
-    transition: 0.15s;
-    min-height: 50px;
+    min-height: 48px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 7px;
+    transition: 0.15s;
   }
-  button:active:not(:disabled) { transform: scale(0.98); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .primary { background: linear-gradient(135deg, #34d399, #10b981); color: #042f2e; box-shadow: 0 6px 20px rgba(16, 185, 129, 0.25); }
-  .arm-btn { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #082f49; font-size: 16px; box-shadow: 0 6px 20px rgba(2, 132, 199, 0.3); }
-  .arm-btn.armed { background: linear-gradient(135deg, #f43f5e, #e11d48); color: #fff; animation: pulseArmed 1.4s infinite; }
-  @keyframes pulseArmed {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.5); }
-    50% { box-shadow: 0 0 0 10px rgba(244, 63, 94, 0); }
+  button.main-btn:active:not(:disabled) { transform: scale(0.98); }
+  button.main-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+  .btn-arm {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #042f49;
+    box-shadow: 0 8px 22px rgba(2, 132, 199, 0.32);
   }
-  .reveal { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #271502; font-size: 16px; box-shadow: 0 6px 20px rgba(245, 158, 11, 0.3); }
-  .secondary { background: #1e293b; color: #f1f5f9; border: 1px solid #334155; }
-  .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .full { width: 100%; }
+  .btn-arm.armed {
+    background: linear-gradient(135deg, #f43f5e, #e11d48);
+    color: #fff;
+    animation: pulseRing 1.4s infinite;
+  }
+  @keyframes pulseRing {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+    50% { box-shadow: 0 0 0 9px rgba(244, 63, 94, 0); }
+  }
+  .btn-throw {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #271502;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.3);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #34d399, #10b981);
+    color: #022c22;
+  }
+  .btn-secondary {
+    background: var(--surface-2);
+    color: #e2e8f0;
+    border: 1px solid var(--border-strong);
+  }
 
-  /* Countdown Progress Bar (Requirement 2) */
-  .countdown-wrap {
-    background: #0b111e;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 12px;
+  .timer-box {
+    background: #0a101d;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 7px 11px;
     display: none;
   }
-  .countdown-wrap.visible { display: block; }
-  .countdown-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--accent); font-weight: 700; }
-  .progress-track { width: 100%; height: 8px; background: #1e293b; border-radius: 99px; overflow: hidden; }
-  .progress-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--mint), var(--accent)); transition: width 0.1s linear; }
-
-  /* Steps & Readout */
-  .step { display: flex; gap: 10px; align-items: flex-start; }
-  .step b {
-    display: grid; place-items: center; flex: 0 0 26px; height: 26px;
-    border-radius: 50%; background: rgba(56, 189, 248, 0.18); color: var(--accent); font-size: 13px;
+  .timer-box.show { display: block; }
+  .timer-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
   }
-  .step p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #cbd5e1; }
-  .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .metric { background: #0b111e; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-  .metric label { font-size: 11px; color: var(--muted); display: block; }
-  .metric strong { font-size: 16px; margin-top: 2px; display: block; }
+  .timer-track { width: 100%; height: 6px; background: #1e293b; border-radius: 99px; overflow: hidden; }
+  .timer-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--mint), var(--accent)); transition: width 0.1s linear; }
 
-  /* Settings Cards (Grip Styles & Distance - Requirements 4 & 5) */
-  .setting-group {
-    background: #0b111e;
-    border: 1px solid var(--line);
+  .status-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #0a101d;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 13px;
+  }
+  .strip-msg { font-size: 12px; color: #cbd5e1; line-height: 1.45; }
+  .strip-score { font-size: 24px; font-weight: 900; color: var(--gold); white-space: nowrap; }
+
+  /* 5. スマート設定モーダル（タブで全機能を美しく整理） */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 7, 15, 0.8);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; animation: fadeSlide 0.18s ease; }
+  .modal-window {
+    background: linear-gradient(165deg, #162033, #0b1120);
+    border: 1px solid var(--border-strong);
+    border-radius: 22px;
+    width: min(580px, 100%);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.85);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-head h2 { margin: 0; font-size: 16px; font-weight: 900; }
+  .modal-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 8px 14px;
+    background: #080d18;
+    border-bottom: 1px solid var(--border);
+  }
+  .m-tab {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    padding: 8px 4px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .m-tab.active {
+    background: var(--surface-2);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+  .modal-body {
+    padding: 14px 18px;
+    overflow-y: auto;
+    display: grid;
+    gap: 12px;
+  }
+  .m-pane { display: none; gap: 12px; }
+  .m-pane.active { display: grid; }
+
+  .box-group {
+    background: #0a101d;
+    border: 1px solid var(--border);
     border-radius: 14px;
     padding: 12px;
   }
-  .setting-title {
-    font-size: 13px;
+  .box-title {
+    font-size: 12.5px;
     font-weight: 800;
     color: #fff;
     margin-bottom: 8px;
@@ -682,482 +914,458 @@
     grid-template-columns: 1fr 1fr;
     gap: 8px;
   }
-  .grip-card {
-    background: var(--panel);
-    border: 2px solid var(--line);
+  @media (max-width: 420px) {
+    .grip-grid { grid-template-columns: 1fr; }
+  }
+  .grip-opt {
+    background: var(--surface-2);
+    border: 2px solid var(--border);
     border-radius: 12px;
-    padding: 10px;
+    padding: 9px;
     cursor: pointer;
     text-align: center;
-    transition: 0.2s;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
+    transition: 0.18s;
   }
-  .grip-card.selected {
+  .grip-opt.selected {
     border-color: var(--mint);
     background: rgba(52, 211, 153, 0.1);
   }
-  .grip-card svg {
-    width: 72px;
-    height: 72px;
-  }
-  .grip-name {
-    font-size: 12px;
-    font-weight: 800;
-    color: #fff;
-    line-height: 1.3;
-  }
-  .grip-desc {
-    font-size: 10px;
-    color: var(--muted);
-    line-height: 1.35;
-  }
+  .grip-opt svg { width: 66px; height: 66px; }
+  .grip-opt-name { font-size: 11.5px; font-weight: 800; color: #fff; margin-top: 4px; }
+  .grip-opt-desc { font-size: 10px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
 
-  .dist-options {
+  .dist-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 6px;
-    margin-bottom: 10px;
   }
-  .dist-btn {
-    background: var(--panel);
-    border: 1px solid var(--line);
+  .dist-opt {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
     color: #cbd5e1;
-    padding: 8px 4px;
     border-radius: 10px;
-    font-size: 12px;
-    min-height: 42px;
-    flex-direction: column;
-    gap: 2px;
+    padding: 8px 4px;
+    font-size: 11.5px;
+    cursor: pointer;
+    text-align: center;
   }
-  .dist-btn.selected {
+  .dist-opt.selected {
     border-color: var(--accent);
     background: rgba(56, 189, 248, 0.15);
     color: #fff;
   }
-  .slider-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-top: 6px;
-  }
-  input[type="range"] {
-    flex: 1;
-    accent-color: var(--accent);
-    height: 6px;
-    background: #1e293b;
-    border-radius: 99px;
-  }
   select, input[type="text"] {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    color: #fff;
-    padding: 10px 12px;
-    border-radius: 10px;
-    font-size: 13px;
     width: 100%;
+    background: var(--surface-2);
+    border: 1px solid var(--border-strong);
+    color: #fff;
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 13px;
   }
-
-  /* Notice & History */
-  .notice {
-    padding: 11px 13px;
-    background: rgba(56, 189, 248, 0.1);
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    border-radius: 12px;
-    color: #bae6fd;
-    font-size: 12px;
-    line-height: 1.55;
-  }
-  .history { display: flex; gap: 6px; flex-wrap: wrap; }
-  .chip { background: #0b111e; border: 1px solid var(--line); padding: 5px 10px; border-radius: 99px; font-size: 12px; color: #e2e8f0; }
-
-  /* Disclaimer Box & Modal (Requirement 7) */
-  .disclaimer-box {
-    margin-top: 20px;
-    background: #0b111e;
-    border: 1px solid #334155;
-    border-radius: 16px;
-    padding: 16px;
-    font-size: 12px;
-    line-height: 1.65;
-    color: var(--muted);
-  }
-  .disclaimer-box h3 {
-    margin: 0 0 8px;
-    font-size: 14px;
-    color: #fca5a5;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .disclaimer-box ul {
-    margin: 6px 0 0;
-    padding-left: 18px;
-  }
-  .disclaimer-box li { margin-bottom: 4px; }
-
-  footer { text-align: center; color: #64748b; font-size: 11px; margin-top: 18px; }
-
-  @media (max-width: 820px) {
-    .layout { grid-template-columns: 1fr; }
-    .board-container { width: min(100%, 380px); }
-  }
-  @media (max-width: 400px) {
-    .grip-grid { grid-template-columns: 1fr; }
-    .button-row { grid-template-columns: 1fr; }
-  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  footer { text-align: center; color: #64748b; font-size: 11px; }
 </style>
 </head>
 <body>
 
-<div class="app">
-  <header>
-    <div class="brand">🎯 MOTION <span>DARTS</span></div>
-    <div class="header-actions">
-      <button class="icon-toggle-btn" id="focusBoardBtn" title="設定パネルを隠してボードを拡大">🔍 ボード拡大表示</button>
-      <div class="status" id="sensorStatus"><span class="status-dot"></span><span>センサー未接続</span></div>
+<div class="app" id="appRoot">
+  <!-- 1. スマートヘッダー（モバイルでも1行でスリムに収まるコンパクト設計） -->
+  <header class="topbar">
+    <div class="brand">🎯 MOTION DARTS <span class="brand-badge">PRO</span></div>
+    <div class="nav-pills">
+      <button class="pill-btn" id="sensorToggleBtn" title="モーションセンサーのON/OFF"><span class="dot-live"></span><span id="sensorLabel">センサー</span></button>
+      <button class="pill-btn" id="soundToggleBtn" title="効果音のON/OFF">🔊<span class="pill-label-hide-sm"> 音ON</span></button>
+      <button class="pill-btn" id="openGameModalBtn">🏆<span class="pill-label-hide-sm"> ルール</span></button>
+      <button class="pill-btn" id="openConfigModalBtn">⚙️<span class="pill-label-hide-sm"> 設定</span></button>
+      <button class="pill-btn warn-pill" id="disclaimerBtn">⚠️<span class="pill-label-hide-sm"> 免責</span></button>
     </div>
   </header>
 
-  <div class="layout" id="mainLayout">
-    <!-- 左パネル：スコアボード＆ダーツボード演出 -->
-    <section class="panel board-panel">
-      <!-- 常に現在どちらのターンか一目でわかる専用バナー (要件1) -->
-      <div class="turn-banner" id="turnBanner">
-        <div class="turn-banner-left">
-          <div class="turn-avatar" id="turnAvatar">P1</div>
-          <div>
-            <div class="turn-title" id="turnBannerTitle">Player 1 のターン</div>
-            <div class="turn-sub" id="turnBannerSub">残り 3 投 ・ 501 (ゼロワン)</div>
-          </div>
-        </div>
-        <button class="turn-next-btn" id="bannerNextTurnBtn" title="次のプレイヤーへ交代">交代 ▶</button>
-      </div>
-
-      <!-- マルチプレイ＆ゲームモード対応スコアボード（点数と解説を個別に開閉可能・要件2） -->
-      <div class="scoreboard" id="scoreboardBox">
-        <div class="sb-header">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="sb-mode-badge" id="currentModeBadge">501 (ゼロワン)</span>
-            <span id="roundInfo">ROUND 1</span>
-          </div>
-          <div class="sb-toggle-group">
-            <div class="dart-indicators" title="残りスロー数" style="margin-right:4px;">
-              <span class="small" style="margin-right:2px">DART:</span>
-              <span class="dart-pip" id="pip0"></span>
-              <span class="dart-pip" id="pip1"></span>
-              <span class="dart-pip" id="pip2"></span>
-            </div>
-            <button class="icon-toggle-btn active" id="toggleScoresBtn" style="padding:3px 8px;min-height:26px;font-size:11px;">点数: 表示</button>
-            <button class="icon-toggle-btn active" id="toggleDetailsBtn" style="padding:3px 8px;min-height:26px;font-size:11px;">解説・表: 表示</button>
-          </div>
-        </div>
-        <div class="sb-body" id="scoreboardBody">
-          <div class="players-grid" id="playersGrid"></div>
-          <div class="sb-details-wrap" id="sbDetailsWrap">
-            <div id="cricketBoardWrap" style="display:none"></div>
-            <div class="rule-guide-box" id="liveRuleGuide"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- ムービー演出対応ダーツボードステージ -->
-      <div class="board-stage" id="boardStage">
-        <div class="board-container" id="boardContainer">
-          <svg class="board" id="board" viewBox="0 0 500 500" role="img" aria-label="ダーツボード">
-            <defs>
-              <clipPath id="clip"><circle cx="250" cy="250" r="218"/></clipPath>
-              <radialGradient id="boardShadow" cx="50%" cy="50%" r="50%">
-                <stop offset="85%" stop-color="#000" stop-opacity="0"/>
-                <stop offset="100%" stop-color="#000" stop-opacity="0.45"/>
-              </radialGradient>
-            </defs>
-            <!-- 外周フレーム -->
-            <circle cx="250" cy="250" r="246" fill="#0f172a" stroke="#334155" stroke-width="4"/>
-            <circle cx="250" cy="250" r="222" fill="#e2e8f0" stroke="#090d16" stroke-width="6"/>
-            <g id="sectors" clip-path="url(#clip)"></g>
-            <!-- クリケット陣地色分けオーバーレイ -->
-            <g id="cricketOverlay" clip-path="url(#clip)" pointer-events="none"></g>
-            <!-- ワイヤー表現 -->
-            <circle cx="250" cy="250" r="218" fill="none" stroke="#cbd5e1" stroke-width="2"/>
-            <circle cx="250" cy="250" r="205" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-            <circle cx="250" cy="250" r="135" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-            <circle cx="250" cy="250" r="125" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
-            <!-- ブル -->
-            <circle id="outerBullCircle" cx="250" cy="250" r="18" fill="#10b981" stroke="#f8fafc" stroke-width="1.8"/>
-            <circle id="innerBullCircle" cx="250" cy="250" r="8" fill="#ef4444" stroke="#f8fafc" stroke-width="1.5"/>
-            <circle cx="250" cy="250" r="218" fill="url(#boardShadow)" pointer-events="none"/>
-            <g id="numbers"></g>
-          </svg>
-
-          <!-- 軌跡描画SVG＆刺さった矢のレイヤー -->
-          <svg class="fx-layer" id="trajectorySvg" viewBox="0 0 500 500" style="z-index:18;"></svg>
-          <div class="fx-layer" id="stuckDartsLayer" style="z-index:16;"></div>
-          <div class="fx-layer" id="flightTrailLayer" style="z-index:19;"></div>
-          <div class="dart-ground-shadow" id="dartGroundShadow"></div>
-
-          <!-- 飛んでいく矢のムービー用SVG -->
-          <svg class="flying-dart" id="flyingDart" viewBox="0 0 40 150">
-            <!-- チップ（先端） -->
-            <path d="M20 0 L17 24 L23 24 Z" fill="#cbd5e1"/>
-            <!-- バレル -->
-            <rect x="16" y="24" width="8" height="46" rx="3" fill="#94a3b8" stroke="#475569" stroke-width="1"/>
-            <line x1="16" y1="34" x2="24" y2="34" stroke="#334155" stroke-width="2"/>
-            <line x1="16" y1="42" x2="24" y2="42" stroke="#334155" stroke-width="2"/>
-            <line x1="16" y1="50" x2="24" y2="50" stroke="#334155" stroke-width="2"/>
-            <!-- シャフト -->
-            <rect x="18" y="70" width="4" height="38" fill="#38bdf8"/>
-            <!-- フライト（羽） -->
-            <path d="M20 96 L4 114 L6 146 L20 136 L34 146 L36 114 Z" fill="#f43f5e" stroke="#ffe4e6" stroke-width="1.2"/>
-            <path d="M20 96 L20 136" stroke="#881337" stroke-width="2"/>
-          </svg>
-        </div>
-
-        <!-- ムービー着弾カットイン表示 (要件3) -->
-        <div class="movie-cutin" id="movieCutin">
-          <div class="cutin-badge">
-            <div class="cutin-sub" id="cutinSub">NICE THROW!</div>
-            <div class="cutin-main" id="cutinMain">TRIPLE 20</div>
-            <div class="cutin-pts" id="cutinPts">+60 PTS</div>
-          </div>
-        </div>
-        <!-- クリケット陣地凡例 -->
-        <div class="cricket-legend" id="cricketBoardLegend" style="display:none"></div>
-      </div>
-
-      <!-- 独立配置されたメイン操作ボタン（常にアクセス可能・要件3） -->
-      <div class="primary-action-dock" style="margin-top:12px;margin-bottom:0;">
-        <div class="dock-grid">
-          <button class="arm-btn full" id="armBtn" disabled>🎯 スローイングを待ち受ける</button>
-          <button class="reveal full" id="revealBtn" disabled>🏹 矢を投げて結果を見る</button>
-        </div>
-        <!-- 自動スローカウントダウン表示 -->
-        <div class="countdown-wrap" id="countdownWrap">
-          <div class="countdown-header">
-            <span id="countdownLabel">スローイング待機中（自動スローまで）</span>
-            <span id="countdownSec">5.0秒</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" id="countdownBar"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="result-line">
-        <div>
-          <div class="small" id="resultLabel">今回のスロー結果</div>
-          <div id="resultText" style="font-weight:700;font-size:15px">まだスローしていません</div>
-        </div>
-        <div class="score-big" id="score">—</div>
-      </div>
-    </section>
-
-    <!-- 右パネル：プレイ操作・持ち方/距離設定・対戦設定（折りたたみ可能） -->
-    <section class="panel control-panel" id="controlPanel">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span style="font-size:13px;font-weight:800;color:var(--muted);">コントロール＆設定</span>
-        <button class="icon-toggle-btn" id="collapsePanelBtn" style="padding:3px 9px;min-height:26px;font-size:11px;">パネルを閉じる ✕</button>
-      </div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="playTab">🎯 プレイ状況</button>
-        <button class="tab-btn" data-tab="gripTab">📱 持ち方・距離</button>
-        <button class="tab-btn" data-tab="gameTab">👥 対戦・ルール</button>
-      </div>
-
-      <!-- TAB 1: プレイ状況・センサー有効化 -->
-      <div class="tab-content active" id="playTab">
-        <div class="step">
-          <b>1</b>
-          <p><strong>センサーを有効化</strong><br>スマホで振る場合は最初にセンサーを許可してください（PC等はそのまま待受可能）。</p>
-        </div>
-        <button class="primary full" id="enableBtn">センサーを有効にする</button>
-
-        <div class="step">
-          <b>2</b>
-          <p><strong>スローイング＆結果確認</strong><br>ボード下の<strong>「スローイングを待ち受ける」</strong>を押して振り、振り終わったら<strong>「矢を投げて結果を見る」</strong>を押します（5秒放置で自動スロー）。</p>
-        </div>
-
-        <div class="button-row">
-          <button class="secondary" id="nextTurnBtn">次のプレイヤーへ</button>
-          <button class="secondary" id="resetGameBtn">ゲームリセット</button>
-        </div>
-
-        <div class="readout">
-          <div class="metric"><label>スイング強度</label><strong id="power">—</strong></div>
-          <div class="metric"><label>現在の持ち方 / 距離</label><strong id="currentConfigReadout" style="font-size:13px">縦(画面前) / 244cm</strong></div>
-          <div class="metric"><label>センサー状態</label><strong id="motion">待機中</strong></div>
-          <div class="metric"><label>検知フォーム</label><strong id="form">—</strong></div>
-        </div>
-
-        <div class="notice" id="message">まずは「センサーを有効にする」を押してください。PC等でセンサーが無い場合も「スローイングを待ち受ける」を押すと自動スローで遊べます。</div>
-
-        <div>
-          <div class="small" style="margin-bottom:6px">直近のスロー履歴</div>
-          <div class="history" id="history"><span class="small">まだ記録がありません</span></div>
-        </div>
-      </div>
-
-      <!-- TAB 2: 持ち方・投擲距離設定 (要件4, 5) -->
-      <div class="tab-content" id="gripTab">
-        <!-- 投擲距離設定 (要件4) -->
-        <div class="setting-group">
-          <div class="setting-title">
-            <span>📏 ボードまでの投擲距離</span>
-            <span style="color:var(--accent)" id="distDisplay">244 cm (ソフト公式)</span>
-          </div>
-          <div class="dist-options">
-            <button class="dist-btn selected" data-dist="244" data-dist-name="ソフト公式">
-              <strong>ソフト公式</strong>
-              <span>244 cm</span>
-            </button>
-            <button class="dist-btn" data-dist="237" data-dist-name="ハード公式">
-              <strong>ハード公式</strong>
-              <span>237 cm</span>
-            </button>
-            <button class="dist-btn" data-dist="custom" data-dist-name="カスタム">
-              <strong>カスタム</strong>
-              <span>自由設定</span>
-            </button>
-          </div>
-          <div id="customDistWrap" style="display:none; margin-top:8px;">
-            <div class="small">距離を調整 (100cm 〜 400cm)：距離が長いほど重力で矢が下に落ちやすくなります</div>
-            <div class="slider-row">
-              <input type="range" id="distSlider" min="100" max="400" step="1" value="244">
-              <span style="font-weight:800;min-width:52px;text-align:right" id="sliderVal">244cm</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- 携帯の持ち方設定＋図解 (要件5) -->
-        <div class="setting-group">
-          <div class="setting-title">
-            <span>📱 スマホの持ち方（センサー軸設定）</span>
-          </div>
-          <p class="small" style="margin:0 0 10px">実際の持ち方に合わせることで、上下・左右の狙いが正確に反映されます。</p>
-          <div class="grip-grid" id="gripGrid">
-            <!-- パターン1: 縦持ち・画面/裏面が前 -->
-            <div class="grip-card selected" data-grip="portrait-face">
-              <svg viewBox="0 0 100 100">
-                <!-- ボード方向矢印 -->
-                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
-                <text x="50" y="7" font-size="7" fill="#38bdf8" text-anchor="middle">ボード方向</text>
-                <!-- スマホ縦・正面 -->
-                <rect x="34" y="32" width="32" height="56" rx="5" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
-                <rect x="38" y="38" width="24" height="42" rx="2" fill="#0f172a"/>
-                <circle cx="50" cy="84" r="2" fill="#64748b"/>
-                <!-- 手のグリップ -->
-                <path d="M28 55 Q34 55 34 62 L34 75 Q28 75 28 65 Z" fill="#fbbf24" opacity="0.8"/>
-                <path d="M72 52 Q66 52 66 58 L66 78 Q72 78 72 65 Z" fill="#fbbf24" opacity="0.8"/>
-              </svg>
-              <div class="grip-name">縦持ち（画面/裏面が前）</div>
-              <div class="grip-desc">画面または背面をボードに向けて縦に持ち、手首を返して振る持ち方</div>
-            </div>
-
-            <!-- パターン2: 縦持ち・細い側面(左右)が前 -->
-            <div class="grip-card" data-grip="portrait-edge">
-              <svg viewBox="0 0 100 100">
-                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
-                <!-- スマホ縦・側面が前（薄く見せる） -->
-                <rect x="44" y="32" width="12" height="56" rx="3" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
-                <line x1="50" y1="36" x2="50" y2="84" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-                <!-- 指のつまみ -->
-                <ellipse cx="40" cy="60" rx="5" ry="9" fill="#fbbf24" opacity="0.85"/>
-                <ellipse cx="60" cy="60" rx="5" ry="9" fill="#fbbf24" opacity="0.85"/>
-              </svg>
-              <div class="grip-name">縦持ち（細い側面が前）</div>
-              <div class="grip-desc">スマホを縦にしたまま、左右の細い側面をボードに向けてチョップのように振る</div>
-            </div>
-
-            <!-- パターン3: 横持ち・細い側面(上下)が前（一番ダーツに近い） -->
-            <div class="grip-card" data-grip="landscape-edge">
-              <svg viewBox="0 0 100 100">
-                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
-                <!-- スマホ横向き・前後方向に長い（パース表現） -->
-                <polygon points="43,32 57,32 63,86 37,86" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
-                <line x1="50" y1="32" x2="50" y2="86" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
-                <!-- ダーツ持ちの指 -->
-                <circle cx="36" cy="58" r="5" fill="#fbbf24" opacity="0.85"/>
-                <circle cx="64" cy="58" r="5" fill="#fbbf24" opacity="0.85"/>
-                <circle cx="63" cy="70" r="4.5" fill="#fbbf24" opacity="0.85"/>
-              </svg>
-              <div class="grip-name">横持ち（上下の側面が前）★推奨</div>
-              <div class="grip-desc">充電口や上端をボードに向け、ダーツの矢のように前後に長く持つスタイル</div>
-            </div>
-
-            <!-- パターン4: 横持ち・画面/裏面が前 -->
-            <div class="grip-card" data-grip="landscape-face">
-              <svg viewBox="0 0 100 100">
-                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
-                <!-- スマホ横・正面 -->
-                <rect x="20" y="42" width="60" height="34" rx="5" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
-                <rect x="26" y="46" width="46" height="26" rx="2" fill="#0f172a"/>
-                <circle cx="76" cy="59" r="2" fill="#64748b"/>
-                <!-- 手 -->
-                <path d="M40 76 L60 76 L60 84 L40 84 Z" fill="#fbbf24" opacity="0.8"/>
-              </svg>
-              <div class="grip-name">横持ち（画面/裏面が前）</div>
-              <div class="grip-desc">スマホを横向きにして、画面または裏面をボードに向けて振る持ち方</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- センサー感度設定 -->
-        <div class="setting-group">
-          <div class="setting-title">
-            <span>🎛️ スイング検知感度</span>
-            <span id="sensitivityLabel" style="color:var(--mint)">標準 (1.0x)</span>
-          </div>
-          <div class="button-row">
-            <button class="secondary" id="sensitivityDown" style="min-height:40px;padding:8px">感度を下げる</button>
-            <button class="secondary" id="sensitivityUp" style="min-height:40px;padding:8px">感度を上げる</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: マルチプレイ・ルール設定 (要件3) -->
-      <div class="tab-content" id="gameTab">
-        <div class="setting-group">
-          <div class="setting-title"><span>🏆 ゲームモード選択</span></div>
-          <select id="gameModeSelect">
-            <option value="301">301 (ゼロワン・301点から0へ)</option>
-            <option value="501" selected>501 (ゼロワン・501点から0へ)</option>
-            <option value="701">701 (ゼロワン・701点から0へ)</option>
-            <option value="cricket">STANDARD CRICKET (クリケット・陣取り)</option>
-            <option value="countup">COUNT-UP (カウントアップ・合計点)</option>
-            <option value="around_the_clock">AROUND THE CLOCK (1→20順番当て)</option>
-            <option value="high_score">HIGH SCORE (3投合計の高得点勝負)</option>
-          </select>
-          <div class="rule-guide-box" id="settingRuleGuide" style="margin-top:10px;"></div>
-        </div>
-
-        <div class="setting-group">
-          <div class="setting-title"><span>👥 プレイヤー人数・名前（交代制）</span></div>
-          <select id="playerCountSelect" style="margin-bottom:10px">
-            <option value="1" selected>1人プレイ（ソロ練習）</option>
-            <option value="2">2人対戦（交代スロー）</option>
-            <option value="3">3人対戦（交代スロー）</option>
-            <option value="4">4人対戦（交代スロー）</option>
-          </select>
-          <div id="playerNamesInputs" style="display:grid;gap:6px"></div>
-        </div>
-
-        <button class="primary full" id="applyGameSettingsBtn">このルールで新規ゲーム開始</button>
-      </div>
-    </section>
-  </div>
-
-  <!-- 免責事項は1箇所（フッター直前）に集約 (要件1) -->
-  <section class="disclaimer-box">
-    <h3>⚠️ 安全上の注意および免責事項</h3>
+  <!-- 安全上の注意・開発者免責事項（ワンタップ開閉） -->
+  <section class="disclaimer-drawer" id="disclaimerDrawer">
+    <h4>
+      <span>⚠️ 安全上のご注意および免責事項</span>
+      <button class="chip-toggle" id="closeDisclaimerBtn">閉じる ✕</button>
+    </h4>
     <ul>
-      <li><strong>端末の投げ出し禁止：</strong>スマホをダーツのように振る際は必ずしっかり握り（ストラップ推奨）、<strong>絶対に手から離して投げないでください。</strong>周囲の安全もご確認ください。</li>
-      <li><strong>免責事項：</strong>本ゲームの利用に起因して発生したスマートフォンの落下・破損・故障、器物損壊、および利用者・第三者の怪我等のいかなる損害についても、<strong>開発者は一切の責任を負いません。</strong></li>
+      <li><strong>端末の投げ出し厳禁：</strong>スロー動作時はスマートフォンをしっかり握り（ストラップ装着を強く推奨）、<strong>絶対に手から離して投げないでください。</strong>周囲に人や壊れやすい物がないか確認してからプレイしてください。</li>
+      <li><strong>開発者の免責：</strong>本アプリの利用に起因して発生した端末の落下・破損、周囲の器物損壊、本人または第三者の怪我など、<strong>いかなる損害についても開発者は一切の責任を負いません。</strong>すべて自己責任にてお楽しみください。</li>
     </ul>
   </section>
 
-  <footer>Motion Darts · センサー対応ブラウザ向け · すべてのセンサー処理は端末内のみで完結します</footer>
+  <!-- 2. 統合HUD（現在のターン・スコア・プレイ状況・ルール解説をグループ別折りたたみ） -->
+  <section class="hud-card" id="hudCard">
+    <div class="hud-top">
+      <div class="turn-info">
+        <span class="turn-player">
+          <span class="turn-indicator"></span>
+          <span id="turnName">Player 1 の番</span>
+        </span>
+        <span class="dart-pips" title="残り矢数">
+          <span class="pip" id="pip0"></span>
+          <span class="pip" id="pip1"></span>
+          <span class="pip" id="pip2"></span>
+        </span>
+        <span class="mode-chip" id="hudModeChip" title="クリックでルール変更">501</span>
+        <span style="font-size:11px;color:var(--muted)" id="hudRound">R1</span>
+      </div>
+      <div class="hud-toggles">
+        <button class="chip-toggle on" id="togScores">点数</button>
+        <button class="chip-toggle on" id="togTele">状況</button>
+        <button class="chip-toggle on" id="togGuide">解説</button>
+        <button class="chip-toggle" id="togBoardFocus">🔍 ボード集中</button>
+      </div>
+    </div>
+
+    <div class="hud-body" id="hudBody">
+      <!-- グループA：プレイヤー点数＆クリケット陣地表 -->
+      <div class="players-row" id="playersRow"></div>
+      <div id="cricketTableWrap" style="display:none"></div>
+
+      <!-- グループB：センサー・スイング状況＆履歴 -->
+      <div class="telemetry-row">
+        <div class="telemetry-grid">
+          <div class="tele-item"><span>スイング強度</span><strong id="telePower">—</strong></div>
+          <div class="tele-item"><span>検知フォーム</span><strong id="teleForm">—</strong></div>
+          <div class="tele-item"><span>持ち方 / 距離</span><strong id="teleConfig">縦(画面前) / 244cm</strong></div>
+          <div class="tele-item"><span>センサー状態</span><strong id="teleMotion">待機中</strong></div>
+        </div>
+        <div class="tele-footer">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span style="color:var(--muted)">直近スロー:</span>
+            <div class="hist-chips" id="historyRow"><span style="color:var(--muted)">なし</span></div>
+          </div>
+          <button class="chip-toggle" id="quickResetBtn">🔄 ゲームリセット</button>
+        </div>
+      </div>
+
+      <!-- グループC：現在のルールのわかりやすい解説 -->
+      <div class="guide-row">
+        <div class="guide-panel" id="liveGuideBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 本物感あふれるリッチ・ダーツボード＆立体飛行ステージ -->
+  <section class="stage-card ready-stance" id="stageCard">
+    <div class="board-viewport" id="boardViewport">
+      <svg class="board-svg" id="boardSvg" viewBox="0 0 500 500" role="img" aria-label="ダーツボード">
+        <defs>
+          <clipPath id="boardClip"><circle cx="250" cy="250" r="218"/></clipPath>
+          <!-- サイザル麻の自然な陰影＆スポットライト光沢 -->
+          <radialGradient id="sisalLight" cx="42%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
+            <stop offset="55%" stop-color="#000000" stop-opacity="0.04"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0.48"/>
+          </radialGradient>
+          <!-- 外周キャビネットリングの立体グラデーション -->
+          <linearGradient id="rimMetal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="50%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <!-- 金属スパイダーワイヤーの光沢 -->
+          <linearGradient id="spiderWire" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc"/>
+            <stop offset="50%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#e2e8f0"/>
+          </linearGradient>
+        </defs>
+
+        <!-- 外周サラウンド＆ナンバーリング土台 -->
+        <circle cx="250" cy="250" r="247" fill="url(#rimMetal)" stroke="#475569" stroke-width="2.5"/>
+        <circle cx="250" cy="250" r="222" fill="#090d16" stroke="#1e293b" stroke-width="4"/>
+
+        <!-- 20セグメント描画領域 -->
+        <g id="boardSectors" clip-path="url(#boardClip)"></g>
+
+        <!-- クリケット陣地色分けハイライト -->
+        <g id="cricketBoardHighlight" clip-path="url(#boardClip)" pointer-events="none"></g>
+
+        <!-- スパイダーワイヤー（金属リング＆放射ワイヤー） -->
+        <g id="spiderWires" pointer-events="none"></g>
+        <circle cx="250" cy="250" r="218" fill="none" stroke="url(#spiderWire)" stroke-width="2.2"/>
+        <circle cx="250" cy="250" r="204" fill="none" stroke="url(#spiderWire)" stroke-width="1.6"/>
+        <circle cx="250" cy="250" r="136" fill="none" stroke="url(#spiderWire)" stroke-width="1.6"/>
+        <circle cx="250" cy="250" r="124" fill="none" stroke="url(#spiderWire)" stroke-width="1.6"/>
+
+        <!-- アウターブル＆インナーブル -->
+        <circle cx="250" cy="250" r="19" fill="#059669" stroke="url(#spiderWire)" stroke-width="2"/>
+        <circle cx="250" cy="250" r="8.5" fill="#dc2626" stroke="url(#spiderWire)" stroke-width="1.8"/>
+
+        <!-- 質感オーバーレイ -->
+        <circle cx="250" cy="250" r="218" fill="url(#sisalLight)" pointer-events="none"/>
+
+        <!-- ワイヤーナンバー -->
+        <g id="boardNumbers"></g>
+      </svg>
+      <!-- 軌道ライン描画 -->
+      <svg class="fx-overlay" id="trajSvg" viewBox="0 0 500 500" style="z-index:15;"></svg>
+      <!-- 刺さった矢ピン群 -->
+      <div class="fx-overlay" id="stuckPinsLayer" style="z-index:17;"></div>
+      <!-- 飛行中の影 -->
+      <div class="dart-shadow-3d" id="dartShadow3d"></div>
+
+      <!-- 金属バレル＆4枚羽フライトのリアル3D矢 -->
+      <svg class="flying-dart-3d" id="flyingDart3d" viewBox="0 0 48 180">
+        <defs>
+          <linearGradient id="steelTip" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#94a3b8"/>
+            <stop offset="45%" stop-color="#f8fafc"/>
+            <stop offset="100%" stop-color="#475569"/>
+          </linearGradient>
+          <linearGradient id="tungstenBarrel" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="35%" stop-color="#e2e8f0"/>
+            <stop offset="70%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#334155"/>
+          </linearGradient>
+          <linearGradient id="flightWingL" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#0369a1"/>
+          </linearGradient>
+          <linearGradient id="flightWingR" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#7dd3fc"/>
+            <stop offset="100%" stop-color="#0284c7"/>
+          </linearGradient>
+        </defs>
+        <!-- スティールチップ -->
+        <path d="M24 0 L21.2 28 L26.8 28 Z" fill="url(#steelTip)"/>
+        <!-- タングステンバレル（ローレット刻み付き） -->
+        <rect x="19" y="28" width="10" height="54" rx="4" fill="url(#tungstenBarrel)"/>
+        <g stroke="#1e293b" stroke-width="1.6">
+          <line x1="19.5" y1="37" x2="28.5" y2="37"/>
+          <line x1="19.5" y1="43" x2="28.5" y2="43"/>
+          <line x1="19.5" y1="49" x2="28.5" y2="49"/>
+          <line x1="19.5" y1="59" x2="28.5" y2="59"/>
+          <line x1="19.5" y1="65" x2="28.5" y2="65"/>
+        </g>
+        <!-- ゴールドリング -->
+        <rect x="19" y="53" width="10" height="3" fill="#fbbf24"/>
+        <!-- シャフト -->
+        <rect x="21.5" y="82" width="5" height="44" fill="#1e293b"/>
+        <rect x="22.5" y="82" width="1.8" height="44" fill="#64748b"/>
+        <!-- 立体フライト（左右羽＋中央リブ） -->
+        <path d="M24 112 L5 132 L7 172 L24 160 Z" fill="url(#flightWingL)" stroke="#bae6fd" stroke-width="1"/>
+        <path d="M24 112 L43 132 L41 172 L24 160 Z" fill="url(#flightWingR)" stroke="#e0f2fe" stroke-width="1"/>
+        <line x1="24" y1="112" x2="24" y2="164" stroke="#0c4a6e" stroke-width="2.2"/>
+      </svg>
+    </div>
+    <div class="board-zoom-controls" aria-label="スロー前のボードズーム">
+      <button type="button" id="boardZoomOut" aria-label="ボードを縮小">−</button>
+      <span class="board-zoom-value" id="boardZoomValue">1.0×</span>
+      <button type="button" id="boardZoomIn" aria-label="ボードを拡大">＋</button>
+      <button type="button" id="boardZoomReset" aria-label="ズームをリセット">↺</button>
+    </div>
+
+    <!-- 着弾カットイン -->
+    <div class="cutin-layer" id="cutinLayer">
+      <div class="cutin-box">
+        <div class="cutin-kicker" id="cutinKicker">PLAYER 1 · THROW 1</div>
+        <div class="cutin-title" id="cutinTitle">TRIPLE 20</div>
+        <div class="cutin-score" id="cutinScore">+60 PTS</div>
+      </div>
+    </div>
+
+    <!-- クリケット陣地凡例 -->
+    <div class="cricket-legend" id="cricketLegend" style="display:none"></div>
+
+    <!-- 4. 操作ドック（独立常設ボタン＋カウントダウン＋結果バー） -->
+    <div class="action-dock">
+      <div class="action-buttons">
+        <button class="main-btn btn-arm" id="armBtn">🎯 スローイングを待ち受ける</button>
+        <button class="main-btn btn-throw" id="revealBtn" disabled>🏹 矢を投げて結果を見る</button>
+      </div>
+
+      <div class="timer-box" id="timerBox">
+        <div class="timer-labels">
+          <span>スローイング待機中（5秒間動きがないと自動スロー）</span>
+          <span id="timerSec">5.0秒</span>
+        </div>
+        <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      </div>
+
+      <div class="status-strip">
+        <div class="strip-msg" id="statusMsg">「スローイングを待ち受ける」を押してスマホをダーツのように振ってください。</div>
+        <div class="strip-score" id="lastScoreBig">—</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Motion Darts Pro · センサー・Web Audio対応 · すべてのデータはこの端末内のみで処理されます</footer>
+</div>
+
+<!-- 5. スマート統合設定モーダル（ルール・人数 / 持ち方・距離 / センサー・音） -->
+<div class="modal-backdrop" id="settingsModal">
+  <div class="modal-window">
+    <div class="modal-head">
+      <h2 id="modalTitle">⚙️ ゲーム・センサー設定</h2>
+      <button class="chip-toggle" id="closeModalBtn" style="padding:5px 11px;font-size:12px;">✕ 閉じる</button>
+    </div>
+    <div class="modal-tabs">
+      <button class="m-tab active" data-pane="paneGame">🏆 ルール・人数</button>
+      <button class="m-tab" data-pane="paneGrip">📱 持ち方・距離</button>
+      <button class="m-tab" data-pane="paneDevice">🎛️ 感度・サウンド</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- PANE 1: 全ゲームルール＆マルチプレイ設定 -->
+      <div class="m-pane active" id="paneGame">
+        <div class="box-group">
+          <div class="box-title"><span>🎯 ゲームモード選択</span></div>
+          <select id="modeSelect">
+            <optgroup label="01 GAMES（ゼロワン）">
+              <option value="301">301（ショート・ゼロワン）</option>
+              <option value="501" selected>501（公式スタンダード・ゼロワン）</option>
+              <option value="701">701（ミドル・ゼロワン）</option>
+              <option value="901">901（ロング・ゼロワン）</option>
+              <option value="1101">1101（チーム戦向け・ゼロワン）</option>
+              <option value="1501">1501（マラソン・ゼロワン）</option>
+            </optgroup>
+            <optgroup label="CRICKET（クリケット）">
+              <option value="cricket">STANDARD CRICKET（陣取り加点）</option>
+              <option value="cutthroat">CUT-THROAT CRICKET（相手に加点する逆転ルール）</option>
+            </optgroup>
+            <optgroup label="PRACTICE & PARTY（練習・パーティ）">
+              <option value="countup">COUNT-UP（8ラウンド合計点）</option>
+              <option value="around_the_clock">AROUND THE CLOCK（1→20→BULL順）</option>
+              <option value="half_it">HALF-IT（指定ターゲット外すと得点半減）</option>
+              <option value="high_score">HIGH SCORE（5ラウンド高得点勝負）</option>
+              <option value="shoot_out">SHOOT OUT（一度当てた数字は得点アップ）</option>
+            </optgroup>
+          </select>
+
+          <!-- ゼロワン専用：フィニッシュ条件オプション -->
+          <div id="zeroOneOptions" style="margin-top:8px;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">ゼロワン・フィニッシュ条件（上がり方）</div>
+            <select id="outOptionSelect">
+              <option value="open" selected>オープンアウト（どのエリアで0点にしてもOK・初心者向け）</option>
+              <option value="double">ダブルアウト（最後はDOUBLEかINNER BULLで0点にする公式ルール）</option>
+              <option value="master">マスターアウト（最後はDOUBLE・TRIPLE・BULLのいずれかで0点）</option>
+            </select>
+          </div>
+
+          <div class="guide-panel" id="modalGuideBox" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="box-group">
+          <div class="box-title"><span>👥 プレイ人数・プレイヤー名（交代制）</span></div>
+          <select id="playerCountSel" style="margin-bottom:8px;">
+            <option value="1" selected>1人プレイ</option>
+            <option value="2">2人対戦</option>
+            <option value="3">3人対戦</option>
+            <option value="4">4人対戦</option>
+          </select>
+          <div id="playerInputsWrap" style="display:grid;gap:6px;"></div>
+        </div>
+
+        <button class="main-btn btn-primary" id="startNewGameBtn" style="width:100%;">✅ このルール・メンバーでゲーム開始</button>
+      </div>
+
+      <!-- PANE 2: 持ち方4種図解＆投擲距離設定 -->
+      <div class="m-pane" id="paneGrip">
+        <div class="box-group">
+          <div class="box-title">
+            <span>📏 ボードまでの投擲距離</span>
+            <span style="color:var(--accent)" id="modalDistLabel">244 cm (ソフト公式)</span>
+          </div>
+          <div class="dist-grid">
+            <button class="dist-opt selected" data-dist="244" data-name="ソフト公式"><strong>ソフト公式</strong><br>244 cm</button>
+            <button class="dist-opt" data-dist="237" data-name="ハード公式"><strong>ハード公式</strong><br>237 cm</button>
+            <button class="dist-opt" data-dist="custom" data-name="カスタム"><strong>カスタム</strong><br>100〜400cm</button>
+          </div>
+          <div id="customSliderWrap" style="display:none;margin-top:8px;">
+            <div style="font-size:11px;color:var(--muted);margin-bottom:4px;">距離が遠いほど重力による矢の落下量とブレが大きくなります</div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <input type="range" id="distRange" min="100" max="400" value="244" style="flex:1;accent-color:var(--accent);">
+              <strong id="distRangeVal" style="min-width:52px;text-align:right;">244cm</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="box-group">
+          <div class="box-title"><span>📱 スマホの持ち方（全4パターン図解）</span></div>
+          <div class="grip-grid" id="gripOptionsGrid">
+            <div class="grip-opt selected" data-grip="portrait-face">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
+                <rect x="34" y="32" width="32" height="56" rx="5" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
+                <rect x="38" y="38" width="24" height="42" rx="2" fill="#0f172a"/>
+                <path d="M28 55 Q34 55 34 62 L34 75 Q28 75 28 65 Z" fill="#fbbf24" opacity="0.85"/>
+                <path d="M72 52 Q66 52 66 58 L66 78 Q72 78 72 65 Z" fill="#fbbf24" opacity="0.85"/>
+              </svg>
+              <div class="grip-opt-name">縦持ち（画面/裏面が前）</div>
+              <div class="grip-opt-desc">画面または背面をボードに向けて縦に握る持ち方</div>
+            </div>
+
+            <div class="grip-opt" data-grip="portrait-edge">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
+                <rect x="44" y="32" width="12" height="56" rx="3" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
+                <line x1="50" y1="36" x2="50" y2="84" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <ellipse cx="40" cy="60" rx="5" ry="9" fill="#fbbf24" opacity="0.85"/>
+                <ellipse cx="60" cy="60" rx="5" ry="9" fill="#fbbf24" opacity="0.85"/>
+              </svg>
+              <div class="grip-opt-name">縦持ち（左右の細い側面が前）</div>
+              <div class="grip-opt-desc">縦持ちのまま左右の細い側面をボードに向けて振る持ち方</div>
+            </div>
+
+            <div class="grip-opt" data-grip="landscape-edge">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
+                <polygon points="43,32 57,32 63,86 37,86" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
+                <line x1="50" y1="32" x2="50" y2="86" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3 2"/>
+                <circle cx="36" cy="58" r="5" fill="#fbbf24" opacity="0.85"/>
+                <circle cx="64" cy="58" r="5" fill="#fbbf24" opacity="0.85"/>
+              </svg>
+              <div class="grip-opt-name">横持ち（上下の細い側面が前）★推奨</div>
+              <div class="grip-opt-desc">上端や充電口をボードに向け、ダーツの矢のように前後に長く持つ</div>
+            </div>
+
+            <div class="grip-opt" data-grip="landscape-face">
+              <svg viewBox="0 0 100 100">
+                <path d="M50 8 L42 18 L47 18 L47 28 L53 28 L53 18 L58 18 Z" fill="#38bdf8"/>
+                <rect x="20" y="42" width="60" height="34" rx="5" fill="#1e293b" stroke="#34d399" stroke-width="2.5"/>
+                <rect x="26" y="46" width="46" height="26" rx="2" fill="#0f172a"/>
+                <path d="M40 76 L60 76 L60 84 L40 84 Z" fill="#fbbf24" opacity="0.85"/>
+              </svg>
+              <div class="grip-opt-name">横持ち（画面/裏面が前）</div>
+              <div class="grip-opt-desc">横向きで画面または背面をボードに向けて振る持ち方</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANE 3: センサー感度・サウンド・免責再確認 -->
+      <div class="m-pane" id="paneDevice">
+        <div class="box-group">
+          <div class="box-title">
+            <span>🎛️ スイング検知感度</span>
+            <span style="color:var(--mint)" id="sensValLabel">標準 (1.0x)</span>
+          </div>
+          <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px;">軽い振りで反応させたい場合は感度を上げ、誤反応が多い場合は下げてください。</p>
+          <div class="row-2">
+            <button class="main-btn btn-secondary" id="sensDownBtn" style="min-height:42px;">－ 感度を下げる</button>
+            <button class="main-btn btn-secondary" id="sensUpBtn" style="min-height:42px;">＋ 感度を上げる</button>
+          </div>
+        </div>
+
+        <div class="box-group">
+          <div class="box-title"><span>🔊 リアル効果音（Web Audio 合成）</span></div>
+          <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px;">矢が風を切る音、サイザル麻ボードに刺さる重厚な音、BULL/TRIPLE時の効果音を再生します。</p>
+          <button class="main-btn btn-secondary" id="modalSoundBtn" style="width:100%;min-height:42px;">🔊 サウンド：現在 ON</button>
+        </div>
+
+        <div class="box-group" style="border-color:rgba(244,63,94,0.35);">
+          <div class="box-title"><span style="color:#fda4af;">⚠️ 安全上の注意・免責事項</span></div>
+          <p style="font-size:11px;color:#cbd5e1;margin:0;line-height:1.6;">
+            スマホは絶対に手から離して投げないでください。本ゲームの利用による端末破損・器物損壊・怪我等のいかなる損害についても、開発者は一切の責任を負いません。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -1165,1073 +1373,1023 @@
   const $ = id => document.getElementById(id);
 
   // ==========================================
-  // 1. ダーツボード描画
+  // 0. ボード描画＆ゲーム初期設定・定数
   // ==========================================
-  const sectors = $('sectors'), nums = $('numbers');
   const order = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-  function polar(r, a) { return [250 + Math.sin(a) * r, 250 - Math.cos(a) * r]; }
-  function wedge(r1, r2, a1, a2) {
-    const p1 = polar(r1, a1), p2 = polar(r2, a1), p3 = polar(r2, a2), p4 = polar(r1, a2);
-    return `M${p1} L${p2} A${r2} ${r2} 0 0 1 ${p3} L${p4} A${r1} ${r1} 0 0 0 ${p1}Z`;
-  }
-  order.forEach((n, i) => {
-    const a = i * Math.PI / 10 - Math.PI / 20;
-    const b = a + Math.PI / 10;
-    const baseColor = i % 2 ? '#f1f5f9' : '#1e293b';
-    const ringColor = i % 2 ? '#ef4444' : '#10b981';
-    sectors.insertAdjacentHTML('beforeend', `
-      <path d="${wedge(18, 125, a, b)}" fill="${baseColor}" stroke="#0f172a" stroke-width="0.8"/>
-      <path d="${wedge(125, 135, a, b)}" fill="${ringColor}" stroke="#0f172a" stroke-width="0.8"/>
-      <path d="${wedge(135, 205, a, b)}" fill="${baseColor}" stroke="#0f172a" stroke-width="0.8"/>
-      <path d="${wedge(205, 218, a, b)}" fill="${ringColor}" stroke="#0f172a" stroke-width="0.8"/>
-    `);
-    const p = polar(233, (a + b) / 2);
-    nums.insertAdjacentHTML('beforeend', `<text x="${p[0]}" y="${p[1]}">${n}</text>`);
-  });
+  const PLAYER_COLORS = ['#38bdf8', '#fbbf24', '#34d399', '#f472b6'];
+  const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25];
+  const HALF_IT_TARGETS = [
+    { label: '15', check: h => h.sector === 15 },
+    { label: '16', check: h => h.sector === 16 },
+    { label: 'DOUBLE (どこでも)', check: h => h.mult === 2 },
+    { label: '17', check: h => h.sector === 17 },
+    { label: '18', check: h => h.sector === 18 },
+    { label: 'TRIPLE (どこでも)', check: h => h.mult === 3 },
+    { label: '19', check: h => h.sector === 19 },
+    { label: '20', check: h => h.sector === 20 },
+    { label: 'BULL', check: h => h.sector === 25 }
+  ];
 
-  // ==========================================
-  // 2. アプリ状態管理
-  // ==========================================
-  const PLAYER_COLORS = ['#38bdf8', '#f43f5e', '#fbbf24', '#a855f7'];
-  let enabled = false;
-  let armed = false;
-  let events = [];
-  let lastEvent = 0;
-  let sensitivity = 1.0;
-  let latestThrowData = null;
-  let history = [];
-  let autoThrowTimer = null;
-  let autoThrowStartTime = 0;
-  const AUTO_THROW_TIMEOUT_MS = 5000; // 5秒間動作がなければ自動スロー
-
-  // 持ち方・距離設定
-  let config = {
-    grip: 'portrait-face', // 'portrait-face' | 'portrait-edge' | 'landscape-edge' | 'landscape-face'
-    distanceCm: 244,       // 初期値はソフトダーツ公式 (244cm)
+  const config = {
+    grip: 'portrait-face',
+    distanceCm: 244,
     distanceLabel: 'ソフト公式'
   };
+  let boardZoom = 1;
 
-  // ゲーム状態 (要件3)
-  const CRICKET_TARGETS = [20, 19, 18, 17, 16, 15, 25];
-  const RULE_DETAILS = {
-    '301': {
-      title: '301（ゼロワン）とは？',
-      summary: '持ち点<strong>301点</strong>から、当てた点数を引き算して<strong>ちょうど「0点」</strong>を目指す定番の対戦ルールです。',
-      tips: [
-        '0点を超えてマイナスになると<strong>「BUST（バースト）」</strong>となり、そのラウンドの点数は無効（投げる前の点数に戻り交代）になります。',
-        '最初は301点からスタートするので、短時間で白熱したフィニッシュ勝負が楽しめます。'
-      ]
-    },
-    '501': {
-      title: '501（ゼロワン）とは？',
-      summary: '大会やお店でも定番の<strong>501点</strong>から減点し、<strong>ちょうど「0点」</strong>にするルールです。',
-      tips: [
-        '20のトリプル（60点）やBULL（50点）を狙って効率よく削り、最後は残り点数ぴったりを狙います。',
-        '0点を突き抜けると<strong>BUST</strong>になるため、終盤は力加減とコントロールが重要になります。'
-      ]
-    },
-    '701': {
-      title: '701（ゼロワン）とは？',
-      summary: '持ち点<strong>701点</strong>から減点して<strong>ちょうど「0点」</strong>を目指すロングゲームです。',
-      tips: [
-        '501よりも長く楽しめるため、複数人でのじっくり対戦や逆転劇を狙いたいときに最適です。',
-        '途中で0点未満になるとそのターンは<strong>BUST</strong>扱いになります。'
-      ]
-    },
-    'cricket': {
-      title: 'STANDARD CRICKET（クリケット）とは？',
-      summary: '<strong>15〜20とBULL</strong>の7つのエリアを「陣地」として奪い合う、戦略性の高い陣取りルールです。',
-      tips: [
-        '各ナンバーに<strong>3回</strong>当てると自分の陣地（OPEN／マーク3つ）になります。シングル＝1回、DOUBLE＝2回、TRIPLE＝3回と数えます。',
-        '自分が3回当てたあと、相手がまだ3回当てていないエリアに当てると<strong>「ナンバー分の点数」が加算</strong>されます。全員が3回当てるとそのエリアはCLOSE（加点終了）です。'
-      ]
-    },
-    'countup': {
-      title: 'COUNT-UP（カウントアップ）とは？',
-      summary: '<strong>8ラウンド（1人最大24投）</strong>で獲得した合計得点を競う、初心者にもわかりやすいルールです。',
-      tips: [
-        'BUSTなどの難しい減点ルールがないため、まずはボードのどこに当てると何点になるか慣れるのにぴったりです。',
-        '高得点の20番周辺やBULLを狙ってハイスコアを目指しましょう。'
-      ]
-    },
-    'around_the_clock': {
-      title: 'AROUND THE CLOCK（アラウンド・ザ・クロック）とは？',
-      summary: 'ボードの数字を<strong>1 → 2 → 3 … → 20 → BULL</strong>の順番通りに当てていく、狙い撃ち練習＆対戦ルールです。',
-      tips: [
-        '現在のターゲット数字（最初は「1」）に当たると次の数字へ進みます。関係ない数字に当たってもミスにはなりません。',
-        '20をクリアした後にBULL（25または50）に当てるとゴール（勝利）です！'
-      ]
-    },
-    'high_score': {
-      title: 'HIGH SCORE（ハイスコア）とは？',
-      summary: '<strong>5ラウンド（各3投・計15投）</strong>の中で、1ラウンドまたは合計の爆発力を競うシンプル対戦です。',
-      tips: [
-        '難しいルールを気にせず、毎投「一番高い点数」を狙って豪快にスイングする爽快感重視のモードです。',
-        '複数人で遊ぶときは、ラウンドごとの盛り上がりや最終合計点に注目しましょう。'
-      ]
-    }
-  };
-
-  let gameState = {
-    mode: '501', // '301', '501', '701', 'cricket', 'countup', 'around_the_clock', 'high_score'
+  let game = {
+    mode: '501',
+    outOption: 'open',
     round: 1,
     maxRounds: 20,
-    currentPlayerIdx: 0,
-    dartsThrownInTurn: 0, // 0, 1, 2
+    currentIdx: 0,
+    dartsInTurn: 0,
     turnStartScore: 501,
-    players: [
-      { name: 'Player 1', score: 501, throws: [], marks: { 20:0, 19:0, 18:0, 17:0, 16:0, 15:0, 25:0 }, clockTarget: 1 }
-    ],
+    turnHitTarget: false,
+    players: [],
     gameOver: false
   };
 
-  // ==========================================
-  // 3. タブ切り替え & ルール解説更新
-  // ==========================================
-  function renderRuleGuide(mode) {
-    const info = RULE_DETAILS[mode] || RULE_DETAILS['501'];
-    const tipsHtml = info.tips.map(t => `<li>${t}</li>`).join('');
-    return `
-      <div class="rule-guide-title">
-        <span>📖 ルール解説：${info.title}</span>
-      </div>
-      <div>${info.summary}</div>
-      <ul class="rule-guide-tips">${tipsHtml}</ul>
-    `;
+  function polar(r, a) {
+    return [250 + Math.sin(a) * r, 250 - Math.cos(a) * r];
+  }
+  function wedge(r1, r2, a1, a2) {
+    const p1 = polar(r1, a1), p2 = polar(r2, a1), p3 = polar(r2, a2), p4 = polar(r1, a2);
+    return `M${p1[0].toFixed(2)},${p1[1].toFixed(2)} L${p2[0].toFixed(2)},${p2[1].toFixed(2)} A${r2} ${r2} 0 0 1 ${p3[0].toFixed(2)},${p3[1].toFixed(2)} L${p4[0].toFixed(2)},${p4[1].toFixed(2)} A${r1} ${r1} 0 0 0 ${p1[0].toFixed(2)},${p1[1].toFixed(2)}Z`;
   }
 
-  function syncRuleGuides() {
-    const liveEl = $('liveRuleGuide');
-    const settingEl = $('settingRuleGuide');
-    const selectEl = $('gameModeSelect');
-    if (liveEl) liveEl.innerHTML = renderRuleGuide(gameState.mode);
-    if (settingEl && selectEl) settingEl.innerHTML = renderRuleGuide(selectEl.value);
-  }
-
-  // スコアボードの「点数」と「それ以外（クリケット表・ルール解説）」を個別に開閉 (要件2)
-  $('toggleScoresBtn').addEventListener('click', () => {
-    const sb = $('scoreboardBox');
-    const hidden = sb.classList.toggle('hide-scores');
-    $('toggleScoresBtn').classList.toggle('active', !hidden);
-    $('toggleScoresBtn').textContent = hidden ? '点数: 非表示' : '点数: 表示';
-  });
-
-  $('toggleDetailsBtn').addEventListener('click', () => {
-    const sb = $('scoreboardBox');
-    const hidden = sb.classList.toggle('hide-details');
-    $('toggleDetailsBtn').classList.toggle('active', !hidden);
-    $('toggleDetailsBtn').textContent = hidden ? '解説・表: 非表示' : '解説・表: 表示';
-  });
-
-  function toggleBoardFocus(forceState) {
-    const layout = $('mainLayout');
-    const isFocused = typeof forceState === 'boolean'
-      ? forceState
-      : !layout.classList.contains('focus-board');
-    layout.classList.toggle('focus-board', isFocused);
-    const btn = $('focusBoardBtn');
-    btn.classList.toggle('active', isFocused);
-    btn.textContent = isFocused ? '⚙️ 設定パネルを表示' : '🔍 ボード拡大表示';
-  }
-
-  $('focusBoardBtn').addEventListener('click', () => toggleBoardFocus());
-  $('collapsePanelBtn').addEventListener('click', () => toggleBoardFocus(true));
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      $(btn.dataset.tab).classList.add('active');
+  // ダーツボードのセグメント・スパイダーワイヤー・ナンバー構築
+  (() => {
+    const sectorsEl = $('boardSectors');
+    const wiresEl = $('spiderWires');
+    const numsEl = $('boardNumbers');
+    order.forEach((n, i) => {
+      const a = (i * Math.PI) / 10 - Math.PI / 20;
+      const b = a + Math.PI / 10;
+      const singleFill = i % 2 ? '#f3efe4' : '#141b24';
+      const ringFill = i % 2 ? '#dc2626' : '#059669';
+      sectorsEl.insertAdjacentHTML('beforeend',
+        `<path d="${wedge(19, 124, a, b)}" fill="${singleFill}"/>` +
+        `<path d="${wedge(124, 136, a, b)}" fill="${ringFill}"/>` +
+        `<path d="${wedge(136, 204, a, b)}" fill="${singleFill}"/>` +
+        `<path d="${wedge(204, 218, a, b)}" fill="${ringFill}"/>`
+      );
+      const wStart = polar(19, a);
+      const wEnd = polar(218, a);
+      wiresEl.insertAdjacentHTML('beforeend',
+        `<line x1="${wStart[0].toFixed(2)}" y1="${wStart[1].toFixed(2)}" x2="${wEnd[0].toFixed(2)}" y2="${wEnd[1].toFixed(2)}" stroke="url(#spiderWire)" stroke-width="1.35"/>`
+      );
+      const pNum = polar(234, (a + b) / 2);
+      numsEl.insertAdjacentHTML('beforeend',
+        `<text class="wire-num" x="${pNum[0].toFixed(2)}" y="${pNum[1].toFixed(2)}">${n}</text>`
+      );
     });
-  });
+  })();
 
-  // ==========================================
-  // 4. 持ち方・距離設定のUI制御 (要件4, 5)
-  // ==========================================
-  const gripNamesShort = {
-    'portrait-face': '縦(画面前)',
-    'portrait-edge': '縦(側面前)',
-    'landscape-edge': '横(上下前)',
-    'landscape-face': '横(画面前)'
-  };
-
-  function updateConfigReadout() {
-    $('distDisplay').textContent = `${config.distanceCm} cm (${config.distanceLabel})`;
-    $('currentConfigReadout').textContent = `${gripNamesShort[config.grip]} / ${config.distanceCm}cm`;
+  function getGuideHtml(mode) {
+    const guides = {
+      '301': '<strong>【301 ゼロワン】</strong>持ち点301点からヒットした点数を引いていき、<strong>ぴったり0点</strong>にしたプレイヤーの勝ち！0点より少なくなると「BUST（バースト）」となりそのラウンドの得点無効。',
+      '501': '<strong>【501 ゼロワン】</strong>世界標準の公式ルール。501点から減算し、<strong>ぴったり0点</strong>でフィニッシュ！減らしすぎるとBUSTで元の点数に戻ります。',
+      '701': '<strong>【701 ゼロワン】</strong>701点スタートのミドルゲーム。TRIPLE 20（60点）やBULL（50点）で一気に削り、最後はぴったり0点を目指します。',
+      '901': '<strong>【901 ゼロワン】</strong>901点スタートのロングゲーム。安定した高得点と終盤の正確なフィニッシュ力が試されます。',
+      '1101': '<strong>【1101 ゼロワン】</strong>1101点からスタートする持久戦ゼロワン。序盤はBULLや20トリプル狙いがセオリーです。',
+      '1501': '<strong>【1501 ゼロワン】</strong>1501点から削り切るマラソンゼロワン！じっくり長く対戦したい時に最適です。',
+      'cricket': '<strong>【STANDARD CRICKET】</strong><strong>20・19・18・17・16・15・BULL</strong>のみ有効。3回当てると自分の陣地（OPEN）になり、相手が閉じる前にさらに当てると加点！ボード上の色分けで陣地が一目で分かります。',
+      'cutthroat': '<strong>【CUT-THROAT CRICKET】</strong>自分の陣地（3マーク）にした後さらに当てると、<strong>まだその数字を閉じていない相手全員に点数が加算</strong>されます。最終的に<strong>一番点数が少ない人</strong>が勝利！',
+      'countup': '<strong>【COUNT-UP】</strong>全8ラウンド（24投）の合計得点を競うシンプルなルール。まずはBULL（真ん中）を狙って高得点を目指しましょう！',
+      'around_the_clock': '<strong>【AROUND THE CLOCK】</strong><strong>1 → 2 → 3 … → 20 → BULL</strong>の順番に1つずつ当てていくゲーム。シングル・ダブル・トリプルどこに当たっても次へ進めます。',
+      'half_it': '<strong>【HALF-IT】</strong>初期点40点からスタートし、ラウンドごとに指定されたターゲット（15→16→DOUBLE→…→BULL）を狙います。3投とも外すと<strong>得点が半分</strong>になるスリリングなルール！',
+      'high_score': '<strong>【HIGH SCORE】</strong>5ラウンド（15投）の短期決戦！1投ごとの重みが大きいハイスピード得点勝負です。',
+      'shoot_out': '<strong>【SHOOT OUT】</strong>全7ラウンド。同じ数字（またはBULL）に当てるたび、その数字の得点倍率が <strong>1倍 → 2倍 → 3倍…</strong> と増えていくコンボルールです。'
+    };
+    return guides[mode] || guides['501'];
   }
 
-  document.querySelectorAll('.dist-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      const val = btn.dataset.dist;
-      if (val === 'custom') {
-        $('customDistWrap').style.display = 'block';
-        config.distanceCm = parseInt($('distSlider').value, 10);
-        config.distanceLabel = 'カスタム';
-      } else {
-        $('customDistWrap').style.display = 'none';
-        config.distanceCm = parseInt(val, 10);
-        config.distanceLabel = btn.dataset.distName;
-      }
-      updateConfigReadout();
-    });
-  });
-
-  $('distSlider').addEventListener('input', (e) => {
-    config.distanceCm = parseInt(e.target.value, 10);
-    $('sliderVal').textContent = `${config.distanceCm}cm`;
-    updateConfigReadout();
-  });
-
-  document.querySelectorAll('.grip-card').forEach(card => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.grip-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      config.grip = card.dataset.grip;
-      updateConfigReadout();
-    });
-  });
-
-  // ==========================================
-  // 5. センサー処理＆持ち方別ベクトル解析 (要件5)
-  // ==========================================
-  function setStatus(text, isConnected = false) {
-    const el = $('sensorStatus');
-    el.innerHTML = `<span class="status-dot"></span><span>${text}</span>`;
-    el.classList.toggle('connected', isConnected);
+  // 免責事項ドロワー（初回表示・2回目以降は記憶）
+  function initDisclaimerState() {
+    let seen = false;
+    try { seen = localStorage.getItem('motion_darts_disclaimer_seen') === '1'; } catch (_) {}
+    if (!seen) $('disclaimerDrawer').classList.add('open');
   }
-  function msg(text) { $('message').textContent = text; }
+  $('disclaimerBtn').addEventListener('click', () => {
+    $('disclaimerDrawer').classList.toggle('open');
+  });
+  $('closeDisclaimerBtn').addEventListener('click', () => {
+    $('disclaimerDrawer').classList.remove('open');
+    try { localStorage.setItem('motion_darts_disclaimer_seen', '1'); } catch (_) {}
+  });
+
+  // HUD グループ開閉＆ボード集中モード
+  $('togScores').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('on');
+    $('hudCard').classList.toggle('hide-scores', !e.currentTarget.classList.contains('on'));
+  });
+  $('togTele').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('on');
+    $('hudCard').classList.toggle('hide-telemetry', !e.currentTarget.classList.contains('on'));
+  });
+  $('togGuide').addEventListener('click', e => {
+    e.currentTarget.classList.toggle('on');
+    $('hudCard').classList.toggle('hide-guide', !e.currentTarget.classList.contains('on'));
+  });
+  $('togBoardFocus').addEventListener('click', e => {
+    const active = e.currentTarget.classList.toggle('on');
+    $('hudCard').classList.toggle('all-collapsed', active);
+    $('appRoot').classList.toggle('board-focus', active);
+    e.currentTarget.textContent = active ? '📋 パネル表示' : '🔍 ボード集中';
+  });
+
+  // 設定モーダル開閉＆タブ切替
+  function openSettingsModal(paneId) {
+    $('settingsModal').classList.add('open');
+    document.querySelectorAll('.m-tab').forEach(t => {
+      t.classList.toggle('active', t.dataset.pane === paneId);
+    });
+    document.querySelectorAll('.m-pane').forEach(p => {
+      p.classList.toggle('active', p.id === paneId);
+    });
+  }
+  $('openGameModalBtn').addEventListener('click', () => openSettingsModal('paneGame'));
+  $('hudModeChip').addEventListener('click', () => openSettingsModal('paneGame'));
+  $('openConfigModalBtn').addEventListener('click', () => openSettingsModal('paneGrip'));
+  $('closeModalBtn').addEventListener('click', () => $('settingsModal').classList.remove('open'));
+  $('settingsModal').addEventListener('click', e => {
+    if (e.target === $('settingsModal')) $('settingsModal').classList.remove('open');
+  });
+  document.querySelectorAll('.m-tab').forEach(tab => {
+    tab.addEventListener('click', () => openSettingsModal(tab.dataset.pane));
+  });
+
+  // ==========================================
+  // 1. Web Audio API リアル効果音エンジン
+  // ==========================================
+  let soundEnabled = true;
+  let audioCtx = null;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playWhooshSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufferSize = ctx.sampleRate * 0.45;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(320, now);
+    filter.frequency.exponentialRampToValueAtTime(1400, now + 0.18);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.42);
+    filter.Q.value = 2.4;
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, now);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+
+    noise.connect(filter).connect(gain).connect(ctx.destination);
+    noise.start(now);
+    noise.stop(now + 0.45);
+  }
+
+  function playThudSound(type = 'normal') {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // ボードに刺さる重厚な低音「ドスッ」
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(145, now);
+    osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+    gain.gain.setValueAtTime(0.55, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.17);
+
+    // ハイスコア・BULL時のチャイム
+    if (type === 'bull' || type === 'triple') {
+      const notes = type === 'bull' ? [587.33, 880, 1174.66] : [523.25, 659.25, 783.99];
+      notes.forEach((freq, idx) => {
+        const chime = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        chime.type = 'sine';
+        chime.frequency.setValueAtTime(freq, now + idx * 0.06);
+        cGain.gain.setValueAtTime(0.14, now + idx * 0.06);
+        cGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.42);
+        chime.connect(cGain).connect(ctx.destination);
+        chime.start(now + idx * 0.06);
+        chime.stop(now + idx * 0.06 + 0.45);
+      });
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    if (soundEnabled) ensureAudio();
+    $('soundToggleBtn').innerHTML = soundEnabled
+      ? '🔊<span class="pill-label-hide-sm"> 音ON</span>'
+      : '🔇<span class="pill-label-hide-sm"> 音OFF</span>';
+    $('modalSoundBtn').textContent = `🔊 サウンド：現在 ${soundEnabled ? 'ON' : 'OFF'}`;
+  }
+  $('soundToggleBtn').addEventListener('click', toggleSound);
+  $('modalSoundBtn').addEventListener('click', toggleSound);
+
+  // ==========================================
+  // 5. モーションセンサー＆安定化スイング検知エンジン
+  // ==========================================
+  let sensorEnabled = false;
+  let armed = false;
+  let motionBuffer = []; // 常時記録する直近モーションリングバッファ
+  let swingEvents = [];
+  let swingPeak = 0;
+  let lastMotionTime = 0;
+  let lastGrav = null;
+  let gravBaseline = null;
+  let sensitivity = 1.65;
+  let pendingThrow = null;
+  let throwHistory = [];
+  let autoTimer = null;
+  let autoStart = 0;
+  const AUTO_MS = 5000;
+
   function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
-  async function enableSensor() {
+  function updateBoardZoom() {
+    $('stageCard').style.setProperty('--board-zoom-scale', +(0.72 * boardZoom).toFixed(3));
+    $('boardZoomValue').textContent = `${boardZoom.toFixed(1)}×`;
+  }
+
+  function updateSensorBadge(text, on) {
+    $('sensorLabel').textContent = text;
+    $('sensorToggleBtn').classList.toggle('sensor-on', on);
+  }
+
+  async function enableSensor(silent = false) {
     try {
-      if (typeof DeviceMotionEvent === 'undefined') {
-        throw new Error('この端末/ブラウザはモーションセンサーに対応していません。');
-      }
+      if (typeof DeviceMotionEvent === 'undefined') throw new Error('非対応端末');
       if (typeof DeviceMotionEvent.requestPermission === 'function') {
-        const res = await DeviceMotionEvent.requestPermission();
-        if (res !== 'granted') throw new Error('センサーの利用が許可されませんでした。');
+        if (silent) {
+          updateSensorBadge('センサー待機', false);
+          return false;
+        }
+        const perm = await DeviceMotionEvent.requestPermission();
+        if (perm !== 'granted') throw new Error('許可されませんでした');
       }
-      window.addEventListener('devicemotion', handleMotion, { passive: true });
-      enabled = true;
-      setStatus('センサー接続済み', true);
-      $('enableBtn').textContent = 'センサー有効済み';
-      $('armBtn').disabled = false;
-      msg('準備完了！「スローイングを待ち受ける」を押してスイングしてください。');
-    } catch (err) {
-      // PCや非対応ブラウザでも自動スロー機能で遊べるようにする
-      setStatus('センサー非対応（自動スロー可）', false);
-      $('armBtn').disabled = false;
-      msg(`${err.message} ※センサーなしでも「スローイングを待ち受ける」を押すと自動スローで遊べます。`);
+      window.removeEventListener('devicemotion', onDeviceMotion);
+      window.addEventListener('devicemotion', onDeviceMotion, { passive: true });
+      sensorEnabled = true;
+      updateSensorBadge('センサーON', true);
+      if (!silent) $('statusMsg').textContent = 'センサーON！「スローイングを待ち受ける」を押してスマホを振ってください。';
+      return true;
+    } catch (e) {
+      sensorEnabled = false;
+      updateSensorBadge('センサーOFF', false);
+      if (!silent) $('statusMsg').textContent = `センサー未接続（${e.message}）。待ち受け開始から5秒後に自動スローで遊べます。`;
+      return false;
     }
   }
 
-  $('enableBtn').addEventListener('click', enableSensor);
-
-  // 自動スローカウントダウン開始・停止 (要件2)
-  function startAutoThrowCountdown() {
-    stopAutoThrowCountdown();
-    autoThrowStartTime = performance.now();
-    $('countdownWrap').classList.add('visible');
-
-    autoThrowTimer = setInterval(() => {
-      if (!armed) {
-        stopAutoThrowCountdown();
-        return;
-      }
-      const elapsed = performance.now() - autoThrowStartTime;
-      const remaining = Math.max(0, AUTO_THROW_TIMEOUT_MS - elapsed);
-      const pct = (remaining / AUTO_THROW_TIMEOUT_MS) * 100;
-
-      $('countdownSec').textContent = (remaining / 1000).toFixed(1) + '秒';
-      $('countdownBar').style.width = pct + '%';
-
-      if (remaining <= 0) {
-        stopAutoThrowCountdown();
-        triggerAutoThrow();
-      }
-    }, 60);
-  }
-
-  function stopAutoThrowCountdown() {
-    if (autoThrowTimer) {
-      clearInterval(autoThrowTimer);
-      autoThrowTimer = null;
+  $('sensorToggleBtn').addEventListener('click', () => {
+    if (sensorEnabled) {
+      window.removeEventListener('devicemotion', onDeviceMotion);
+      sensorEnabled = false;
+      updateSensorBadge('センサーOFF', false);
+      $('statusMsg').textContent = 'センサーをOFFにしました。上部ボタンで再度ONにできます。';
+    } else {
+      enableSensor(false);
     }
-    $('countdownWrap').classList.remove('visible');
-  }
-
-  // 一定時間動作がない場合の自動スロー処理 (要件2)
-  function triggerAutoThrow() {
-    armed = false;
-    $('armBtn').classList.remove('armed');
-    $('armBtn').textContent = 'スローイングを待ち受ける';
-    $('armBtn').disabled = false;
-
-    // 適度に狙った自然なランダムスローを生成
-    const autoData = {
-      strength: 48 + Math.round(Math.random() * 14),
-      dx: (Math.random() - 0.5) * 0.45,
-      dy: (Math.random() - 0.5) * 0.45,
-      ev: 0,
-      form: 'オートスロー（時間経過）'
-    };
-    latestThrowData = autoData;
-    $('motion').textContent = '自動スロー発動';
-    msg('一定時間スロー動作が検知されなかったため、自動で矢を投げます！');
-    executeThrowMovie(autoData);
-  }
-
-  // スローイング待ち受け開始 (要件1, 2)
-  $('armBtn').addEventListener('click', () => {
-    if (gameState.gameOver) {
-      msg('ゲームは終了しています。「ゲームリセット」で新しいゲームを始めてください。');
-      return;
-    }
-    if (gameState.dartsThrownInTurn >= 3) {
-      advanceTurn();
-    }
-    armed = true;
-    events = [];
-    latestThrowData = null;
-    $('revealBtn').disabled = true;
-    $('armBtn').disabled = true;
-    $('armBtn').classList.add('armed');
-    $('armBtn').textContent = 'スローイング待ち受け中... 振ってください';
-    $('motion').textContent = '待ち受け中';
-    $('resultText').textContent = 'スロー動作を待機中...';
-    $('score').textContent = '—';
-    msg('スローイングを待ち受けています。スマホをしっかり握って振ってください（5秒経過で自動スロー）。');
-    startAutoThrowCountdown();
   });
 
-  function handleMotion(e) {
-    if (!armed) return;
+  function stopCountdown() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+    $('timerBox').classList.remove('show');
+  }
+
+  function startCountdown() {
+    stopCountdown();
+    autoStart = performance.now();
+    $('timerBox').classList.add('show');
+    $('timerFill').style.width = '100%';
+    $('timerSec').textContent = '5.0秒';
+
+    autoTimer = setInterval(() => {
+      const remain = Math.max(0, AUTO_MS - (performance.now() - autoStart));
+      $('timerFill').style.width = `${(remain / AUTO_MS) * 100}%`;
+      $('timerSec').textContent = `${(remain / 1000).toFixed(1)}秒`;
+      if (remain <= 0) {
+        stopCountdown();
+        if (!armed) return;
+        armed = false;
+        $('armBtn').classList.remove('armed');
+        $('armBtn').textContent = '🎯 スローイングを待ち受ける';
+        $('teleMotion').textContent = '自動スロー実行';
+        const autoData = {
+          strength: 46 + Math.random() * 24,
+          dx: (Math.random() - 0.5) * 0.45,
+          dy: (Math.random() - 0.5) * 0.45,
+          form: '自動スロー'
+        };
+        pendingThrow = autoData;
+        $('statusMsg').textContent = '5秒間動きがなかったため、自動で矢を投げます！';
+        launchThrowMovie(autoData);
+      }
+    }, 100);
+  }
+
+  function onDeviceMotion(e) {
+    if (!sensorEnabled) return;
+    const now = performance.now();
     const a = e.acceleration || {};
-    const ax = Number.isFinite(a.x) ? a.x : 0;
-    const ay = Number.isFinite(a.y) ? a.y : 0;
-    const az = Number.isFinite(a.z) ? a.z : 0;
+    const g = e.accelerationIncludingGravity || {};
+
+    const hasLin = Number.isFinite(a.x) && Number.isFinite(a.y) && Number.isFinite(a.z)
+      && (Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z) > 0.001);
+
+    const gx = Number.isFinite(g.x) ? g.x : 0;
+    const gy = Number.isFinite(g.y) ? g.y : 0;
+    const gz = Number.isFinite(g.z) ? g.z : 0;
+
+    // 重力ローパスベースラインを推定し、重力除外加速度を安定算出
+    if (!gravBaseline) {
+      gravBaseline = { gx, gy, gz };
+    } else {
+      gravBaseline.gx = gravBaseline.gx * 0.92 + gx * 0.08;
+      gravBaseline.gy = gravBaseline.gy * 0.92 + gy * 0.08;
+      gravBaseline.gz = gravBaseline.gz * 0.92 + gz * 0.08;
+    }
+
+    let dGrav = 0;
+    if (lastGrav) {
+      dGrav = Math.hypot(gx - lastGrav.gx, gy - lastGrav.gy, gz - lastGrav.gz);
+    }
+    lastGrav = { gx, gy, gz };
+
+    const ax = hasLin ? a.x : (gx - gravBaseline.gx);
+    const ay = hasLin ? a.y : (gy - gravBaseline.gy);
+    const az = hasLin ? a.z : (gz - gravBaseline.gz);
 
     const rr = e.rotationRate || {};
-    const rx = (rr.beta || 0) * Math.PI / 180;
-    const ry = (rr.gamma || 0) * Math.PI / 180;
-    const rz = (rr.alpha || 0) * Math.PI / 180;
+    const rx = ((Number.isFinite(rr.beta) ? rr.beta : 0) * Math.PI) / 180;
+    const ry = ((Number.isFinite(rr.gamma) ? rr.gamma : 0) * Math.PI) / 180;
+    const rz = ((Number.isFinite(rr.alpha) ? rr.alpha : 0) * Math.PI) / 180;
 
-    const amag = Math.hypot(ax, ay, az);
+    const linMag = Math.hypot(ax, ay, az);
+    const gravityMotion = Math.hypot(
+      gx - gravBaseline.gx,
+      gy - gravBaseline.gy,
+      gz - gravBaseline.gz
+    );
+    const effAccel = Math.max(linMag, dGrav * 1.25, gravityMotion * 0.9);
     const gyro = Math.hypot(rx, ry, rz);
-    const now = performance.now();
 
-    // 動作を検知したら自動スロータイマーを止める
-    if (amag > 0.85 / sensitivity || gyro > 1.05 / sensitivity) {
-      stopAutoThrowCountdown();
-      events.push({ t: now, ax, ay, az, rx, ry, rz, amag, gyro });
-      $('motion').textContent = 'スイング検知中！';
-      lastEvent = now;
+    const sample = { t: now, ax, ay, az, rx, ry, rz, amag: effAccel, gyro };
+    motionBuffer.push(sample);
+    if (motionBuffer.length > 60) motionBuffer.shift();
+
+    if (!armed) return;
+
+    // 軽いスイングでも安定して反応する複合しきい値
+    const accelThresh = 0.62 / sensitivity;
+    const gyroThresh = 0.36 / sensitivity;
+    const powerMetric = effAccel + gyro * 1.4;
+
+    if (effAccel > accelThresh || gyro > gyroThresh) {
+      if (swingEvents.length === 0) {
+        stopCountdown();
+        // 直前2サンプル（振りかぶり開始）も含めて自然に接続
+        const pre = motionBuffer.filter(v => now - v.t <= 300).slice(-2);
+        swingEvents.push(...pre);
+      }
+      swingEvents.push(sample);
+      if (powerMetric > swingPeak) swingPeak = powerMetric;
+      $('teleMotion').textContent = `スイング検知中 (${swingEvents.length})`;
+      lastMotionTime = now;
     }
 
-    events = events.filter(v => now - v.t < 1600);
+    swingEvents = swingEvents.filter(v => now - v.t < 2000);
 
-    // スイング完了判定（一定サンプル数＋振り終わり静止）
-    if (events.length >= 4 && now - lastEvent > 420) {
+    // 2サンプル以上記録後、220ms静止またはピークから40%以下へ減速したら即確定
+    const decelerated = swingEvents.length >= 3 && powerMetric < swingPeak * 0.35 && (now - lastMotionTime > 120);
+    const settled = swingEvents.length >= 2 && (now - lastMotionTime > 220);
+
+    if (decelerated || settled) {
+      pendingThrow = analyzeMotion(swingEvents);
       armed = false;
-      stopAutoThrowCountdown();
-      latestThrowData = analyzeSwingByGrip(events);
       $('armBtn').classList.remove('armed');
       $('armBtn').disabled = false;
-      $('armBtn').textContent = 'もう一度待ち受ける';
+      $('armBtn').textContent = '🎯 もう一度待ち受ける';
       $('revealBtn').disabled = false;
-      $('motion').textContent = 'スロー検知完了';
-      msg('スローイングを検知しました！「矢を投げて結果を見る」を押してください。');
+      $('teleMotion').textContent = '記録完了';
+      $('telePower').textContent = `${Math.round(pendingThrow.strength)}%`;
+      $('teleForm').textContent = pendingThrow.form;
+      $('statusMsg').textContent = 'スローを検知しました！「🏹 矢を投げて結果を見る」を押してください。';
     }
   }
 
-  // 選択された持ち方（4パターン）に応じた軸マッピング解析 (要件5)
-  function analyzeSwingByGrip(ev) {
-    const peak = ev.reduce((p, v) => (v.amag + v.gyro * 2 > p.amag + p.gyro * 2) ? v : p, ev[0]);
-    let sumX = 0, sumY = 0, sumZ = 0, rotX = 0, rotY = 0, rotZ = 0, weight = 0;
-
+  function analyzeMotion(ev) {
+    const peak = ev.reduce((p, v) => (v.amag + v.gyro * 2 > p.amag + p.gyro * 2 ? v : p), ev[0]);
+    let sx = 0, sy = 0, sz = 0, rx = 0, ry = 0, rz = 0, wSum = 0;
     ev.forEach(v => {
       const w = v.amag + v.gyro * 1.5;
-      sumX += v.ax * w; sumY += v.ay * w; sumZ += v.az * w;
-      rotX += v.rx * w; rotY += v.ry * w; rotZ += v.rz * w;
-      weight += w;
+      sx += v.ax * w; sy += v.ay * w; sz += v.az * w;
+      rx += v.rx * w; ry += v.ry * w; rz += v.rz * w;
+      wSum += w;
     });
+    const x = sx / (wSum || 1), y = sy / (wSum || 1), z = sz / (wSum || 1);
+    const rX = rx / (wSum || 1), rY = ry / (wSum || 1), rZ = rz / (wSum || 1);
 
-    const x = sumX / (weight || 1);
-    const y = sumY / (weight || 1);
-    const z = sumZ / (weight || 1);
-
-    let horizontal = 0, vertical = 0, forwardPower = 0;
-
-    switch (config.grip) {
-      case 'portrait-face':
-        // 縦持ち・画面/裏面が前：左右はX軸、上下はY軸、前方推進はZ軸＆X回転
-        horizontal = x * 0.85 - rz * 0.12;
-        vertical = y * 0.85 - rx * 0.15;
-        forwardPower = Math.abs(z) + Math.abs(rx) * 2.5;
-        break;
-      case 'portrait-edge':
-        // 縦持ち・細い側面(左右)が前：左右はZ軸、上下はY軸、前方推進はX軸＆Z回転
-        horizontal = z * 0.85 + ry * 0.15;
-        vertical = y * 0.85 - rz * 0.12;
-        forwardPower = Math.abs(x) + Math.abs(rz) * 2.5;
-        break;
-      case 'landscape-edge':
-        // 横持ち・細い側面(上下)が前（一番ダーツに近い）：左右はX軸、上下はZ軸、前方推進はY軸＆X回転
-        horizontal = x * 0.85 + ry * 0.15;
-        vertical = z * 0.85 - rx * 0.15;
-        forwardPower = Math.abs(y) + Math.abs(rx) * 2.5;
-        break;
-      case 'landscape-face':
-        // 横持ち・画面/裏面が前：左右はY軸、上下はX軸、前方推進はZ軸＆Y回転
-        horizontal = y * 0.85 + rz * 0.12;
-        vertical = x * 0.85 - ry * 0.15;
-        forwardPower = Math.abs(z) + Math.abs(ry) * 2.5;
-        break;
+    let h = 0, v = 0;
+    if (config.grip === 'portrait-face') {
+      h = x * 0.65 - rZ * 0.14;
+      v = y * 0.55 - rX * 0.16;
+    } else if (config.grip === 'portrait-edge') {
+      h = -z * 0.65 - rY * 0.14;
+      v = y * 0.55 - rZ * 0.16;
+    } else if (config.grip === 'landscape-edge') {
+      h = y * 0.65 + rZ * 0.14;
+      v = -z * 0.55 - rY * 0.16;
+    } else {
+      h = y * 0.65 + rZ * 0.14;
+      v = -x * 0.55 + rY * 0.16;
     }
 
-    const strength = clamp((peak.amag + peak.gyro * 1.6 + forwardPower * 0.5) * 1.7, 10, 100);
-    let dx = clamp(horizontal * 1.9, -1, 1);
-    let dy = clamp(-vertical * 1.9, -1, 1); // 画面座標系では下がプラスのため反転
+    const strength = clamp((peak.amag + peak.gyro * 1.8) * 2.2, 10, 100);
+    const jitter = Math.sin(ev.length * 12.989) * 0.08;
+    const dx = clamp(h * 1.45 + jitter, -1, 1);
+    const dy = clamp(v * 1.45 - jitter * 0.7, -1, 1);
 
-    // 微細な人間らしいブレを追加
-    const jitter = Math.sin(ev.length * 14.37) * 0.07;
-    dx = clamp(dx + jitter, -1, 1);
-    dy = clamp(dy - jitter * 0.8, -1, 1);
+    let form = 'ストレート型';
+    if (Math.abs(rZ) > Math.abs(rX) && Math.abs(rZ) > Math.abs(rY)) form = 'スナップ回転型';
+    else if (Math.abs(dx) > 0.35) form = dx > 0 ? '右流れスイング' : '左流れスイング';
+    else if (strength > 75) form = 'パワースロー';
 
-    return {
-      strength,
-      dx,
-      dy,
-      ev: ev.length,
-      form: gripNamesShort[config.grip]
-    };
+    return { strength, dx, dy, form };
   }
 
-  $('revealBtn').addEventListener('click', () => {
-    if (latestThrowData) {
-      $('revealBtn').disabled = true;
-      executeThrowMovie(latestThrowData);
-    }
-  });
-
   // ==========================================
-  // 6. 距離物理計算・スコア判定・ムービー演出 (要件3, 4)
+  // 6. 得点計算＆リアル立体着弾ムービー
   // ==========================================
-  function scoreAt(x, y) {
+  function evaluateHit(x, y) {
     const r = Math.hypot(x, y);
     const ang = (Math.atan2(x, -y) + Math.PI * 2) % (Math.PI * 2);
-
-    if (r < 8) return { score: 50, label: 'IN BULL (50)', shortLabel: 'D-BULL', sector: 25, mult: 2 };
-    if (r < 18) return { score: 25, label: 'OUTER BULL (25)', shortLabel: 'S-BULL', sector: 25, mult: 1 };
-
+    if (r < 8.5) return { score: 50, label: 'INNER BULL', sector: 25, mult: 2 };
+    if (r < 19) return { score: 25, label: 'OUTER BULL', sector: 25, mult: 1 };
     const idx = Math.floor(((ang + Math.PI / 20) % (Math.PI * 2)) / (Math.PI / 10));
     const n = order[idx];
-
-    if (r > 218) return { score: 0, label: 'OUT OF BOARD (0)', shortLabel: 'MISS', sector: n, mult: 0 };
-
-    const mult = (r >= 205) ? 2 : (r >= 125 && r <= 135) ? 3 : 1;
-    const prefix = mult === 3 ? 'TRIPLE' : mult === 2 ? 'DOUBLE' : 'SINGLE';
-    const shortPrefix = mult === 3 ? 'T' : mult === 2 ? 'D' : 'S';
-
-    return {
-      score: n * mult,
-      label: `${prefix} ${n}`,
-      shortLabel: `${shortPrefix}${n}`,
-      sector: n,
-      mult
-    };
+    if (r > 218) return { score: 0, label: 'OUT BOARD', sector: n, mult: 0 };
+    const mult = r >= 204 ? 2 : (r >= 124 && r <= 136 ? 3 : 1);
+    const prefix = mult === 3 ? 'TRIPLE ' : (mult === 2 ? 'DOUBLE ' : '');
+    return { score: n * mult, label: `${prefix}${n}`, sector: n, mult };
   }
 
-  function executeThrowMovie(data) {
-    // 距離による重力落下と拡散補正 (要件4)
-    const distRatio = config.distanceCm / 244; // ソフト公式(244cm)を基準(1.0)とする
-    const gravityDropPx = (distRatio - 1.0) * 58; // 距離が長いほど下に落ちる
-    const spreadFactor = (1.12 - data.strength / 480) * (0.85 + distRatio * 0.2);
+  function launchThrowMovie(data) {
+    $('revealBtn').disabled = true;
+    $('armBtn').disabled = true;
+    playWhooshSound();
 
-    const targetX = clamp(data.dx * 195 * spreadFactor, -225, 225);
-    const targetY = clamp(data.dy * 195 * spreadFactor + gravityDropPx, -225, 225);
+    const distRatio = config.distanceCm / 244;
+    const gravDrop = (distRatio - 1) * 42;
+    const spread = (1.08 - data.strength / 520) * (0.88 + distRatio * 0.12);
 
-    const result = scoreAt(targetX, targetY);
-    const flightVector = describeFlightTrajectory(data, targetX, targetY, gravityDropPx);
+    const tx = clamp(data.dx * 195 * spread, -225, 225);
+    const ty = clamp(data.dy * 195 * spread + gravDrop, -225, 225);
+    const hit = evaluateHit(tx, ty);
 
-    // ムービー演出要素の準備 (要件3: 遠くから飛んで近づく立体軌道演出)
-    const stage = $('boardStage');
-    const container = $('boardContainer');
-    const dart = $('flyingDart');
-    const shadow = $('dartGroundShadow');
-    const trajSvg = $('trajectorySvg');
-    const trailLayer = $('flightTrailLayer');
-    const cutin = $('movieCutin');
-    trailLayer.innerHTML = '';
+    const sx = clamp(tx * 0.28, -80, 80);
+    const sy = 275;
+    const mx = (sx + tx) * 0.5 + data.dx * 26;
+    const my = Math.min(sy, ty) - (52 + data.strength * 0.36);
+    const qx = mx * 0.35 + tx * 0.65;
+    const qy = my * 0.35 + ty * 0.65;
 
-    // 発射開始位置（手前下方の大きく離れた位置）と放物線の経由ポイント
-    const startX = clamp(targetX * 0.25 + (data.dx * 110), -180, 180);
-    const startY = 330; // 画面手前下から大きく飛び出す
-    const midX = (startX + targetX) * 0.48 + (data.dx * 36);
-    const midY = Math.min(startY - 120, targetY - (75 * distRatio)); // 放物線の頂点（上空へ膨らむ）
-    const qX = midX * 0.35 + targetX * 0.65;
-    const qY = midY * 0.35 + targetY * 0.65;
+    const pColor = PLAYER_COLORS[game.currentIdx % PLAYER_COLORS.length];
+    const startX = 250 + sx, startY = 250 + sy;
+    const ctrlX = 250 + mx, ctrlY = 250 + my;
+    const endX = 250 + tx, endY = 250 + ty;
 
-    // 軌跡の放物線パス＆制御点・着弾ベクトルを描画
-    const svgStartX = 250 + startX;
-    const svgStartY = 250 + startY;
-    const svgMidX = 250 + midX;
-    const svgMidY = 250 + midY;
-    const svgEndX = 250 + targetX;
-    const svgEndY = 250 + targetY;
-    const activeColor = PLAYER_COLORS[gameState.currentPlayerIdx % PLAYER_COLORS.length];
-
-    trajSvg.innerHTML = `
+    $('trajSvg').innerHTML = `
       <defs>
-        <linearGradient id="trajGrad" x1="0%" y1="100%" x2="0%" y2="0%">
-          <stop offset="0%" stop-color="${activeColor}" stop-opacity="0.1"/>
-          <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.8"/>
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="1"/>
+        <linearGradient id="flightGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+          <stop offset="0%" stop-color="${pColor}" stop-opacity="0.04"/>
+          <stop offset="55%" stop-color="${pColor}" stop-opacity="0.6"/>
+          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.95"/>
         </linearGradient>
-        <marker id="arrowHead" markerWidth="10" markerHeight="10" refX="6" refY="5" orient="auto">
-          <path d="M0,1 L9,5 L0,9 Z" fill="#fbbf24"/>
-        </marker>
       </defs>
-      <!-- 狙いの基準線（直線・点線） -->
-      <line x1="${svgStartX}" y1="${svgStartY}" x2="${svgEndX}" y2="${svgEndY}"
-            stroke="rgba(148,163,184,0.4)" stroke-width="2" stroke-dasharray="5 5"/>
-      <!-- 実際の放物線軌道（外側の光彩） -->
-      <path id="trajGlow" d="M ${svgStartX} ${svgStartY} Q ${svgMidX} ${svgMidY} ${svgEndX} ${svgEndY}"
-            fill="none" stroke="${activeColor}" stroke-width="11" stroke-linecap="round" opacity="0.28"
-            stroke-dasharray="560" stroke-dashoffset="560"
-            style="transition: stroke-dashoffset 1.35s cubic-bezier(0.18, 0.72, 0.25, 1);"/>
-      <!-- 実際の放物線軌道（メインライン） -->
-      <path id="trajPath" d="M ${svgStartX} ${svgStartY} Q ${svgMidX} ${svgMidY} ${svgEndX} ${svgEndY}"
-            fill="none" stroke="url(#trajGrad)" stroke-width="5" stroke-linecap="round"
-            marker-end="url(#arrowHead)"
-            stroke-dasharray="560" stroke-dashoffset="560"
-            style="transition: stroke-dashoffset 1.35s cubic-bezier(0.18, 0.72, 0.25, 1);"/>
-      <!-- 放物線の最高到達点ラベル -->
-      <circle cx="${svgMidX}" cy="${svgMidY}" r="5" fill="#34d399" stroke="#0f172a" stroke-width="1.5"/>
-      <text x="${svgMidX}" y="${svgMidY - 12}" font-size="11" font-weight="800" fill="#34d399" text-anchor="middle">軌道頂点</text>
+      <line x1="${startX}" y1="${startY}" x2="${endX}" y2="${endY}" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="4 4" opacity="0.38"/>
+      <path d="M ${startX} ${startY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}" fill="none" stroke="url(#flightGrad)" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="${endX}" cy="${endY}" r="7.5" fill="none" stroke="#fbbf24" stroke-width="2"/>
     `;
 
-    // 遠くから近づく残像リング（手前ほど大きく、ボードに近づくほど小さく収束）
-    const ghostSteps = [0.15, 0.30, 0.45, 0.60, 0.75, 0.90];
-    const ghostTimers = ghostSteps.map((t, idx) => {
-      return setTimeout(() => {
-        const inv = 1 - t;
-        const bx = inv * inv * svgStartX + 2 * inv * t * svgMidX + t * t * svgEndX;
-        const by = inv * inv * svgStartY + 2 * inv * t * svgMidY + t * t * svgEndY;
-        const ringSize = Math.round(34 * (1 - t * 0.72)); // 遠く(手前)では大きく、近づくほど小さい
-        const dot = document.createElement('div');
-        dot.style.position = 'absolute';
-        dot.style.left = `${(bx / 500) * 100}%`;
-        dot.style.top = `${(by / 500) * 100}%`;
-        dot.style.width = `${ringSize}px`;
-        dot.style.height = `${ringSize}px`;
-        dot.style.borderRadius = '50%';
-        dot.style.transform = 'translate(-50%, -50%)';
-        dot.style.border = `2.5px solid ${idx >= 4 ? '#fbbf24' : activeColor}`;
-        dot.style.background = 'rgba(255,255,255,0.12)';
-        dot.style.opacity = '0.85';
-        dot.style.boxShadow = `0 0 12px ${activeColor}`;
-        dot.style.transition = 'opacity 0.75s ease, transform 0.75s ease';
-        trailLayer.appendChild(dot);
-        requestAnimationFrame(() => {
-          dot.style.opacity = '0';
-          dot.style.transform = 'translate(-50%, -50%) scale(0.45)';
-        });
-      }, Math.round(1350 * t));
-    });
+    const dart = $('flyingDart3d');
+    const shadow = $('dartShadow3d');
+    dart.classList.remove('fly');
+    shadow.classList.remove('fly');
+    void dart.offsetWidth;
 
-    // 矢と影のCSS変数セット（手前から奥へダイナミックに縮小しながら飛ぶ）
-    dart.classList.remove('animate-throw');
-    shadow.classList.remove('animate-shadow');
-    void dart.offsetWidth; // リフロー強制
-    [dart, shadow].forEach(el => {
-      el.style.setProperty('--sx', `${startX}px`);
-      el.style.setProperty('--sy', `${startY}px`);
-      el.style.setProperty('--mx', `${midX}px`);
-      el.style.setProperty('--my', `${midY}px`);
-      el.style.setProperty('--qx', `${qX}px`);
-      el.style.setProperty('--qy', `${qY}px`);
-      el.style.setProperty('--tx', `${targetX}px`);
-      el.style.setProperty('--ty', `${targetY}px`);
-      el.style.setProperty('--s-rot', `${data.dx * 34}deg`);
-      el.style.setProperty('--m-rot', `${data.dx * 20}deg`);
-      el.style.setProperty('--q-rot', `${data.dx * 10}deg`);
-      el.style.setProperty('--t-rot', `${data.dx * 5}deg`);
-    });
+    const deg = clamp(data.dx * 26, -28, 28);
+    dart.style.setProperty('--sx', `${sx}px`);
+    dart.style.setProperty('--sy', `${sy}px`);
+    dart.style.setProperty('--mx', `${mx}px`);
+    dart.style.setProperty('--my', `${my}px`);
+    dart.style.setProperty('--qx', `${qx}px`);
+    dart.style.setProperty('--qy', `${qy}px`);
+    dart.style.setProperty('--tx', `${tx}px`);
+    dart.style.setProperty('--ty', `${ty}px`);
+    dart.style.setProperty('--s-rot', `${deg * 1.4}deg`);
+    dart.style.setProperty('--m-rot', `${deg * 0.9}deg`);
+    dart.style.setProperty('--q-rot', `${deg * 0.5}deg`);
+    dart.style.setProperty('--t-rot', `${deg * 0.35}deg`);
 
-    // カメラズーム演出（矢を追いかけて着弾地点へ寄る）
-    container.style.setProperty('--cam-x', `${-targetX * 0.28}px`);
-    container.style.setProperty('--cam-y', `${-targetY * 0.28}px`);
-    stage.classList.add('movie-zoom');
-    cutin.classList.remove('show');
+    shadow.style.setProperty('--sx', `${sx}px`);
+    shadow.style.setProperty('--sy', `${sy}px`);
+    shadow.style.setProperty('--mx', `${mx}px`);
+    shadow.style.setProperty('--my', `${my}px`);
+    shadow.style.setProperty('--tx', `${tx}px`);
+    shadow.style.setProperty('--ty', `${ty}px`);
 
-    // アニメーション発火
-    dart.classList.add('animate-throw');
-    shadow.classList.add('animate-shadow');
-    requestAnimationFrame(() => {
-      const p = $('trajPath');
-      const g = $('trajGlow');
-      if (p) p.style.strokeDashoffset = '0';
-      if (g) g.style.strokeDashoffset = '0';
-    });
+    const stage = $('stageCard');
+    stage.style.setProperty('--cam-x', `${-tx * 0.24}px`);
+    stage.style.setProperty('--cam-y', `${-ty * 0.24}px`);
+    stage.classList.remove('movie-zoom', 'ready-stance', 'armed-stance');
+    stage.classList.add('throwing-phase');
 
-    // 着弾タイミング（1350ms後）
+    dart.classList.add('fly');
+    shadow.classList.add('fly');
+
+    // 着弾瞬間（1380ms）：3D飛行の矢がボード面に到達すると同時にボード正面アップ＆立体3D矢ピン刺さり
     setTimeout(() => {
-      ghostTimers.forEach(clearTimeout);
-      // ボードの衝撃シェイク
+      dart.classList.remove('fly');
+      dart.style.opacity = '0';
+      shadow.classList.remove('fly');
+      shadow.style.opacity = '0';
+      stage.classList.remove('throwing-phase');
+      stage.classList.add('movie-zoom');
+      stage.classList.remove('impact-shake');
+      void stage.offsetWidth;
       stage.classList.add('impact-shake');
-      setTimeout(() => stage.classList.remove('impact-shake'), 350);
 
-      // 刺さった矢のピンをボードにくっきり残す
-      const throwNum = gameState.dartsThrownInTurn + 1;
-      addStuckDartPin(svgEndX, svgEndY, gameState.currentPlayerIdx, throwNum);
+      const soundType = hit.sector === 25 ? 'bull' : (hit.mult === 3 ? 'triple' : 'normal');
+      playThudSound(soundType);
 
-      // カットイン表示
-      $('cutinSub').textContent = result.mult === 3 ? '🔥 TRIPLE HIT!' : result.mult === 2 ? '✨ DOUBLE HIT!' : result.score === 50 ? '🎯 BULLSEYE!' : 'DART IMPACT';
-      $('cutinMain').textContent = result.label;
-      $('cutinPts').textContent = `${result.score} PTS`;
-      cutin.classList.add('show');
+      const throwNo = game.dartsInTurn + 1;
+      placeStuckPin(tx, ty, throwNo, pColor);
+      game.dartsInTurn = throwNo;
+      renderHud();
 
-      // UI数値更新＆検知した軌道イメージを表示
-      $('resultLabel').textContent = `${gameState.players[gameState.currentPlayerIdx].name} のスロー`;
-      $('resultText').textContent = `${result.label}（${flightVector.summary}）`;
-      $('score').textContent = `${result.score}点`;
-      $('power').textContent = `${Math.round(data.strength)}%`;
-      $('form').textContent = data.form;
-      $('motion').textContent = '着弾完了';
-      msg(`【軌道解析】${flightVector.detail} → ${result.label}に着弾！`);
+      $('cutinKicker').textContent = `${game.players[game.currentIdx].name} · THROW ${throwNo}`;
+      $('cutinTitle').textContent = hit.label;
+      $('cutinScore').textContent = `${hit.score} PTS`;
+      $('cutinLayer').classList.add('show');
 
-      history.unshift(`${result.shortLabel}(${result.score})`);
-      history = history.slice(0, 6);
-      $('history').innerHTML = history.map(v => `<span class="chip">${v}</span>`).join('');
+      $('lastScoreBig').textContent = `${hit.score}点`;
+      $('telePower').textContent = `${Math.round(data.strength)}%`;
+      $('teleForm').textContent = data.form;
 
-      // ゲームスコア計算反映
-      processGameScore(result);
+      throwHistory.unshift(`${hit.label} (${hit.score})`);
+      throwHistory = throwHistory.slice(0, 5);
+      $('historyRow').innerHTML = throwHistory.map(h => `<span class="hist-chip">${h}</span>`).join('');
 
-      // 1.9秒後にカメラズームとカットイン・軌跡を戻す（刺さった矢はそのまま残る）
-      setTimeout(() => {
-        cutin.classList.remove('show');
-        stage.classList.remove('movie-zoom');
-        dart.style.opacity = '0';
-        shadow.style.opacity = '0';
-        trajSvg.innerHTML = '';
-        trailLayer.innerHTML = '';
-      }, 1900);
+      processScore(hit);
+    }, 1380);
 
-    }, 1350);
+    setTimeout(() => {
+      $('cutinLayer').classList.remove('show');
+      stage.classList.remove('movie-zoom');
+      if (!game.gameOver) {
+        stage.classList.add('ready-stance');
+        $('armBtn').disabled = false;
+      }
+    }, 2750);
   }
 
-  // 携帯の動きをダーツの軌道表現に変換して説明文を作る (要件2)
-  function describeFlightTrajectory(data, targetX, targetY, gravityDropPx) {
-    const horizText = Math.abs(data.dx) < 0.14
-      ? '真っ直ぐ正面へ'
-      : (data.dx > 0 ? 'やや右カーブを描いて' : 'やや左カーブを描いて');
-
-    const arcText = gravityDropPx > 12
-      ? `距離${config.distanceCm}cmの重力で大きめの放物線を描き`
-      : (data.strength > 65 ? '鋭いライナー気味の放物線で' : '自然な放物線を描いて');
-
-    const vertText = targetY < -25 ? 'ボード上部へ' : (targetY > 25 ? 'ボード下部へ' : '中心付近へ');
-
-    return {
-      summary: `${horizText}・${vertText}`,
-      detail: `${horizText}飛び出し、${arcText}${vertText}到達しました`
-    };
-  }
-
-  function addStuckDartPin(svgX, svgY, playerIdx, throwNum = 1) {
-    const color = PLAYER_COLORS[playerIdx % PLAYER_COLORS.length];
-    const leftPct = (svgX / 500) * 100;
-    const topPct = (svgY / 500) * 100;
-
+  function placeStuckPin(tx, ty, num, color) {
     const pin = document.createElement('div');
-    pin.className = 'stuck-dart';
-    pin.style.left = `${leftPct}%`;
-    pin.style.top = `${topPct}%`;
+    pin.className = 'stuck-dart-pin';
+    pin.style.left = `${50 + (tx / 500) * 100}%`;
+    pin.style.top = `${50 + (ty / 500) * 100}%`;
     pin.style.setProperty('--dart-color', color);
+    const impactTilt = Math.atan2(tx * 0.72, 275) * 180 / Math.PI - 28;
+    const uid = `${num}_${Math.round(tx)}_${Math.round(ty)}_${Date.now()}`;
+    // 透視図法パース付きのリアル3Dダーツピン（刺さり凹み＋接地影＋金属バレル＋曲面4枚羽フライト）
     pin.innerHTML = `
-      <span class="stuck-dart-num">${throwNum}</span>
-      <svg viewBox="0 0 64 64" width="54" height="54" style="overflow:visible;filter:drop-shadow(3px 6px 5px rgba(0,0,0,0.85));">
-        <!-- 刺さり地点の衝撃波リング -->
-        <circle cx="32" cy="32" r="9" fill="none" stroke="${color}" stroke-width="2" opacity="0.85"/>
-        <circle cx="32" cy="32" r="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1.5"/>
-        <!-- 金属バレル＆シャフト（斜め手前に突き刺さっている立体表現） -->
-        <line x1="32" y1="32" x2="48" y2="16" stroke="#e2e8f0" stroke-width="3.5" stroke-linecap="round"/>
-        <line x1="35" y1="29" x2="43" y2="21" stroke="#475569" stroke-width="4.5" stroke-linecap="round"/>
-        <!-- 視認性の高い4枚羽フライト -->
-        <polygon points="46,18 44,4 56,8 50,14" fill="${color}" stroke="#ffffff" stroke-width="1.3"/>
-        <polygon points="46,18 60,20 56,8 50,14" fill="${color}" stroke="#ffffff" stroke-width="1.3"/>
+      <svg viewBox="0 0 130 130" width="126" height="126" style="overflow:visible">
+        <defs>
+          <radialGradient id="holeShadow_${uid}" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#000000" stop-opacity="0.95"/>
+            <stop offset="55%" stop-color="#000000" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="pinBarrel_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#334155"/>
+            <stop offset="32%" stop-color="#f8fafc"/>
+            <stop offset="65%" stop-color="#94a3b8"/>
+            <stop offset="100%" stop-color="#0f172a"/>
+          </linearGradient>
+          <linearGradient id="shaftGrad_${uid}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#64748b"/>
+            <stop offset="45%" stop-color="#e2e8f0"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <linearGradient id="wingBack_${uid}" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${color}" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(${impactTilt} 18 18)">
+        <!-- サイザル麻に深く刺さった穴の凹み＆ボード表面への斜め投影シャドウ -->
+        <circle cx="18" cy="18" r="7.5" fill="url(#holeShadow_${uid})"/>
+        <g transform="translate(18 18) rotate(45) scale(0.78 1) rotate(-45) translate(-18 -18)">
+        <path d="M18 18 L86 106 C95 112, 112 106, 108 92 L82 78 Z" fill="rgba(0,0,0,0.44)" filter="blur(2px)"/>
+        </g>
+        <circle cx="18" cy="18" r="8.5" fill="none" stroke="#050811" stroke-width="2.2" opacity="0.92"/>
+        <circle cx="18" cy="18" r="2.6" fill="#050811" stroke="#cbd5e1" stroke-width="1.1"/>
+
+        <g transform="translate(18 18) rotate(45) scale(0.78 1) rotate(-45) translate(-18 -18)">
+        <!-- スティールチップ（ボードに半分埋まって刺さっている先端） -->
+        <polygon points="18,18 29,26 26,29" fill="#e2e8f0"/>
+
+        <!-- タングステンバレル（奥から手前に向かって太くなる遠近パース付き円柱） -->
+        <polygon points="27,26 30,24 56,48 50,54" fill="url(#pinBarrel_${uid})"/>
+        <!-- ローレット刻み＆ゴールドアクセントリング -->
+        <line x1="34" y1="32" x2="37" y2="29" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="39" y1="37" x2="42" y2="34" stroke="#0f172a" stroke-width="1.8"/>
+        <line x1="44" y1="42" x2="47" y2="39" stroke="#fbbf24" stroke-width="2.2"/>
+        <line x1="49" y1="47" x2="52" y2="44" stroke="#0f172a" stroke-width="1.8"/>
+
+        <!-- アルミシャフト＆シャンパンリング（手前側ほど太く見える遠近造形） -->
+        <polygon points="52,51 55,49 76,69 71,74" fill="url(#shaftGrad_${uid})"/>
+        <ellipse cx="73.5" cy="71.5" rx="3.4" ry="2.2" transform="rotate(-45 73.5 71.5)" fill="#fbbf24"/>
+
+        <!-- リアルな4枚羽スタンダードフライト（奥羽と手前羽の重なり＋曲面カーブ＋折り目リブ） -->
+        <!-- 奥側の羽は暗い陰影で重なりを表現 -->
+        <path d="M72 70 C83 72 95 80 105 92 C111 99 105 106 97 103 C86 99 78 85 72 70 Z"
+              fill="url(#wingBack_${uid})" stroke="#0f172a" stroke-width="1.2"/>
+        <path d="M70 72 C72 83 80 95 92 105 C99 111 106 105 103 97 C99 86 85 78 70 72 Z"
+              fill="url(#wingBack_${uid})" stroke="#0f172a" stroke-width="1.2"/>
+        <path d="M72 70 L103 101" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M72 70 L102 100" stroke="${color}" stroke-width="0.9" stroke-linecap="round"/>
+        <path d="M70 72 L101 103" stroke="#0b1220" stroke-width="1.7" stroke-linecap="round"/>
+        <ellipse cx="72" cy="71" rx="4.3" ry="3.1" transform="rotate(45 72 71)" fill="#cbd5e1" stroke="#0f172a" stroke-width="1"/>
+        <circle cx="103" cy="103" r="2.2" fill="#f8fafc"/>
+        </g>
+        </g>
       </svg>
+      <div class="pin-badge">${num}</div>
     `;
-    $('stuckDartsLayer').appendChild(pin);
+    const layer = $('stuckPinsLayer');
+    while (layer.children.length >= 3 && layer.firstElementChild) {
+      layer.firstElementChild.remove();
+    }
+    layer.appendChild(pin);
   }
 
   // ==========================================
-  // 7. マルチプレイ＆各種ダーツルール進行管理 (要件3)
+  // 7. マルチプレイ＆全ゲームルール進行管理
   // ==========================================
-  function initGame() {
-    const mode = $('gameModeSelect').value;
-    const count = parseInt($('playerCountSelect').value, 10);
-    const startScore = (mode === '301' || mode === '501' || mode === '701') ? parseInt(mode, 10) : 0;
-    const maxRounds = mode === 'countup' ? 8 : (mode === 'high_score' ? 5 : 20);
+  function getModeName(mode) {
+    const names = {
+      '301': '301', '501': '501', '701': '701', '901': '901', '1101': '1101', '1501': '1501',
+      'cricket': 'CRICKET', 'cutthroat': 'CUT-THROAT',
+      'countup': 'COUNT-UP', 'around_the_clock': 'CLOCK',
+      'half_it': 'HALF-IT', 'high_score': 'HIGH SCORE', 'shoot_out': 'SHOOT OUT'
+    };
+    return names[mode] || mode;
+  }
+
+  function startNewGame() {
+    const mode = $('modeSelect').value;
+    const outOpt = $('outOptionSelect').value;
+    const count = parseInt($('playerCountSel').value, 10);
+    const is01 = ['301', '501', '701', '901', '1101', '1501'].includes(mode);
+    const initPts = is01 ? parseInt(mode, 10) : (mode === 'half_it' ? 40 : 0);
+    const maxR = mode === 'countup' ? 8 : (mode === 'high_score' ? 5 : (mode === 'half_it' ? 9 : (mode === 'shoot_out' ? 7 : 20)));
 
     const players = [];
     for (let i = 0; i < count; i++) {
-      const inputEl = $(`pNameInput_${i}`);
-      const name = (inputEl && inputEl.value.trim()) ? inputEl.value.trim() : `Player ${i + 1}`;
+      const inp = document.querySelector(`input[data-pidx="${i}"]`);
+      const name = (inp && inp.value.trim()) ? inp.value.trim() : `Player ${i + 1}`;
       players.push({
         name,
-        score: startScore,
+        score: initPts,
         throws: [],
         marks: { 20: 0, 19: 0, 18: 0, 17: 0, 16: 0, 15: 0, 25: 0 },
-        clockTarget: 1 // AROUND THE CLOCK用（1〜20、25=BULL、26=クリア）
+        clockTarget: 1,
+        shootCounts: {}
       });
     }
 
-    gameState = {
+    game = {
       mode,
+      outOption: outOpt,
       round: 1,
-      maxRounds,
-      currentPlayerIdx: 0,
-      dartsThrownInTurn: 0,
-      turnStartScore: startScore,
+      maxRounds: maxR,
+      currentIdx: 0,
+      dartsInTurn: 0,
+      turnStartScore: initPts,
+      turnHitTarget: false,
       players,
       gameOver: false
     };
 
-    $('stuckDartsLayer').innerHTML = '';
-    history = [];
-    $('history').innerHTML = '<span class="small">まだ記録がありません</span>';
-    syncRuleGuides();
-    renderScoreboard();
-    msg(`新規ゲーム（${getModeTitle(mode)} / ${count}人）を開始しました！「スローイングを待ち受ける」を押してください。`);
+    clearBoardPins();
+    $('armBtn').disabled = false;
+    $('armBtn').textContent = '🎯 スローイングを待ち受ける';
+    $('revealBtn').disabled = true;
+    $('lastScoreBig').textContent = '—';
+    $('liveGuideBox').innerHTML = getGuideHtml(mode);
+
+    renderHud();
+    $('statusMsg').textContent = `【${getModeName(mode)}】開始！${players[0].name} からスローしてください。`;
   }
 
-  function getModeTitle(mode) {
-    if (mode === '301' || mode === '501' || mode === '701') return `${mode} (ゼロワン)`;
-    if (mode === 'cricket') return 'STANDARD CRICKET';
-    if (mode === 'countup') return 'COUNT-UP';
-    if (mode === 'around_the_clock') return 'AROUND THE CLOCK';
-    return 'HIGH SCORE';
-  }
-
-  function processGameScore(result) {
-    const p = gameState.players[gameState.currentPlayerIdx];
-    gameState.dartsThrownInTurn++;
-    p.throws.push(result.shortLabel);
-
-    const mode = gameState.mode;
-
-    // --- ゼロワン (301 / 501 / 701) ---
-    if (mode === '301' || mode === '501' || mode === '701') {
-      const nextScore = p.score - result.score;
-      if (nextScore === 0) {
-        p.score = 0;
-        gameState.gameOver = true;
-        renderScoreboard();
-        msg(`🎉 ${p.name} の勝利！見事フィニッシュしました！`);
-        return;
-      } else if (nextScore < 0) {
-        p.score = gameState.turnStartScore;
-        p.throws.push('BUST');
-        gameState.dartsThrownInTurn = 3;
-        msg(`💥 BUST（バースト）！点数が0を下回ったため ${gameState.turnStartScore}点 に戻ります。`);
-      } else {
-        p.score = nextScore;
-      }
-    }
-    // --- クリケット (20, 19, 18, 17, 16, 15, BULL) ---
-    else if (mode === 'cricket') {
-      const target = result.sector;
-      if (CRICKET_TARGETS.includes(target) && result.mult > 0) {
-        let hits = result.mult;
-        const currentMarks = p.marks[target];
-        const neededToOpen = Math.max(0, 3 - currentMarks);
-        const addedMarks = Math.min(hits, neededToOpen);
-        p.marks[target] += addedMarks;
-        const overflowHits = hits - addedMarks;
-
-        if (overflowHits > 0 && p.marks[target] >= 3) {
-          const allClosed = gameState.players.every(pl => pl.marks[target] >= 3);
-          if (!allClosed) {
-            p.score += target * overflowHits;
-          }
-        }
-      }
-
-      const allTargetsOpen = CRICKET_TARGETS.every(t => p.marks[t] >= 3);
-      const maxScore = Math.max(...gameState.players.map(pl => pl.score));
-      if (allTargetsOpen && p.score >= maxScore) {
-        gameState.gameOver = true;
-        renderScoreboard();
-        msg(`🎉 ${p.name} の勝利！全ナンバーをクローズしました！`);
-        return;
-      }
-    }
-    // --- アラウンド・ザ・クロック (1 -> 20 -> BULL) ---
-    else if (mode === 'around_the_clock') {
-      const need = p.clockTarget;
-      const hitBull = result.sector === 25 && result.mult > 0;
-      const hitNumber = result.sector === need && result.mult > 0;
-
-      if (need <= 20 && hitNumber) {
-        // ダブルなら2つ進めるボーナス
-        p.clockTarget = Math.min(25, need + result.mult);
-        p.score = p.clockTarget === 25 ? 20 : p.clockTarget - 1;
-      } else if (need === 25 && hitBull) {
-        p.clockTarget = 26;
-        p.score = 21;
-        gameState.gameOver = true;
-        renderScoreboard();
-        msg(`🎉 ${p.name} の勝利！1から20、そしてBULLまで完全制覇しました！`);
-        return;
-      }
-    }
-    // --- カウントアップ / ハイスコア ---
-    else {
-      p.score += result.score;
-    }
-
-    renderScoreboard();
-
-    if (gameState.dartsThrownInTurn >= 3 && !gameState.gameOver) {
-      if (gameState.players.length > 1) {
-        msg(`${p.name} の3投が終了しました。「次のプレイヤーへ」を押すか、そのまま待ち受けると交代します。`);
-      } else {
-        msg(`ラウンド ${gameState.round} の3投が終了しました。続けて「スローイングを待ち受ける」を押してください。`);
-      }
+  function clearBoardPins() {
+    $('stuckPinsLayer').innerHTML = '';
+    $('trajSvg').innerHTML = '';
+    $('flyingDart3d').classList.remove('fly');
+    $('flyingDart3d').style.opacity = '';
+    $('dartShadow3d').classList.remove('fly');
+    $('dartShadow3d').style.opacity = '0';
+    const stage = $('stageCard');
+    if (stage) {
+      stage.classList.remove('throwing-phase', 'movie-zoom', 'armed-stance');
+      stage.classList.add('ready-stance');
     }
   }
 
-  function advanceTurn() {
-    if (gameState.gameOver) return;
-    $('stuckDartsLayer').innerHTML = '';
-
-    gameState.dartsThrownInTurn = 0;
-    gameState.currentPlayerIdx++;
-
-    if (gameState.currentPlayerIdx >= gameState.players.length) {
-      gameState.currentPlayerIdx = 0;
-      gameState.round++;
-      if (gameState.round > gameState.maxRounds) {
-        gameState.gameOver = true;
-        const winner = [...gameState.players].sort((a, b) =>
-          (gameState.mode === '301' || gameState.mode === '501' || gameState.mode === '701')
-            ? a.score - b.score
-            : b.score - a.score
-        )[0];
-        renderScoreboard();
-        msg(`🏁 全${gameState.maxRounds}ラウンド終了！勝者は ${winner.name} です！`);
-        return;
-      }
+  function nextPlayerTurn() {
+    game.dartsInTurn = 0;
+    game.turnHitTarget = false;
+    game.currentIdx++;
+    if (game.currentIdx >= game.players.length) {
+      game.currentIdx = 0;
+      game.round++;
     }
 
-    const nextPlayer = gameState.players[gameState.currentPlayerIdx];
-    nextPlayer.throws = [];
-    gameState.turnStartScore = nextPlayer.score;
-    renderScoreboard();
-    msg(`次は ${nextPlayer.name} の番です！「スローイングを待ち受ける」を押してください。`);
+    if (game.round > game.maxRounds) {
+      game.gameOver = true;
+      const sorted = [...game.players].sort((a, b) =>
+        game.mode === 'cutthroat' ? a.score - b.score : b.score - a.score
+      );
+      renderHud();
+      $('statusMsg').textContent = `🏁 ゲーム終了！優勝は ${sorted[0].name}（${sorted[0].score}点）です！`;
+      return;
+    }
+
+    const nextP = game.players[game.currentIdx];
+    nextP.throws = [];
+    game.turnStartScore = nextP.score;
+    clearBoardPins();
+    renderHud();
+
+    if (game.mode === 'half_it') {
+      const tObj = HALF_IT_TARGETS[Math.min(game.round - 1, HALF_IT_TARGETS.length - 1)];
+      $('statusMsg').textContent = `次は ${nextP.name} の番！このラウンドの狙いは「${tObj.label}」です。`;
+    } else {
+      $('statusMsg').textContent = `次は ${nextP.name} の番です！「スローイングを待ち受ける」を押してください。`;
+    }
   }
 
-  $('nextTurnBtn').addEventListener('click', advanceTurn);
-  $('bannerNextTurnBtn').addEventListener('click', advanceTurn);
-  $('resetGameBtn').addEventListener('click', initGame);
+  function renderHud() {
+    const cur = game.players[game.currentIdx];
+    const pColor = PLAYER_COLORS[game.currentIdx % PLAYER_COLORS.length];
+    $('hudCard').style.setProperty('--turn-color', pColor);
 
-  function renderScoreboard() {
-    $('currentModeBadge').textContent = getModeTitle(gameState.mode);
-    $('roundInfo').textContent = `ROUND ${gameState.round} / ${gameState.maxRounds}`;
-
-    // 常時表示ターンバナーの更新（ボード拡大時でも誰のターンか明瞭にする・要件1）
-    const curIdx = gameState.currentPlayerIdx;
-    const curPlayer = gameState.players[curIdx];
-    const curColor = PLAYER_COLORS[curIdx % PLAYER_COLORS.length];
-    const remainingDarts = Math.max(0, 3 - gameState.dartsThrownInTurn);
-    const banner = $('turnBanner');
-    banner.style.setProperty('--turn-color', curColor);
-    banner.style.background = `linear-gradient(90deg, ${curColor}33, rgba(15, 23, 42, 0.94))`;
-    $('turnAvatar').textContent = `P${curIdx + 1}`;
-    $('turnBannerTitle').textContent = gameState.gameOver
-      ? `🏆 ゲーム終了！`
-      : `🎯 ${curPlayer.name} のターン`;
-    $('turnBannerSub').textContent = gameState.gameOver
-      ? `リセットして次のゲームを始められます`
-      : `残り ${remainingDarts} 投 ・ ROUND ${gameState.round}/${gameState.maxRounds} ・ ${getModeTitle(gameState.mode)}`;
+    let extraInfo = '';
+    if (game.mode === 'around_the_clock') {
+      extraInfo = ` (狙い:${cur.clockTarget <= 20 ? cur.clockTarget : 'BULL'})`;
+    } else if (game.mode === 'half_it') {
+      const tObj = HALF_IT_TARGETS[Math.min(game.round - 1, HALF_IT_TARGETS.length - 1)];
+      extraInfo = ` (狙い:${tObj ? tObj.label : 'BULL'})`;
+    }
+    $('turnName').textContent = `${cur.name} の番${extraInfo}`;
 
     for (let i = 0; i < 3; i++) {
-      const pip = $(`pip${i}`);
-      pip.classList.toggle('used', i < gameState.dartsThrownInTurn);
+      $('pip' + i).classList.toggle('used', i < game.dartsInTurn);
     }
 
-    $('playersGrid').innerHTML = gameState.players.map((p, idx) => {
-      const isActive = idx === gameState.currentPlayerIdx && !gameState.gameOver;
-      const pColor = PLAYER_COLORS[idx % PLAYER_COLORS.length];
-      let subMetric = `${p.score}`;
-      let targetHint = '';
+    $('hudModeChip').textContent = getModeName(game.mode);
+    $('hudRound').textContent = `R${Math.min(game.round, game.maxRounds)}/${game.maxRounds}`;
 
-      if (gameState.mode === 'around_the_clock') {
-        const nextLabel = p.clockTarget > 25 ? 'CLEAR!' : (p.clockTarget === 25 ? 'BULL' : `${p.clockTarget}`);
-        subMetric = `${nextLabel}`;
-        targetHint = `<div class="small" style="color:var(--accent)">次の標的: ${nextLabel}</div>`;
-      }
-
+    $('playersRow').innerHTML = game.players.map((pl, idx) => {
+      const act = idx === game.currentIdx && !game.gameOver;
+      const col = PLAYER_COLORS[idx % PLAYER_COLORS.length];
+      const mainVal = game.mode === 'around_the_clock'
+        ? (pl.clockTarget > 20 ? 'GOAL!' : `狙い:${pl.clockTarget === 21 ? 'BULL' : pl.clockTarget}`)
+        : pl.score;
       return `
-        <div class="player-card ${isActive ? 'active' : ''}" style="border-top: 3px solid ${pColor};">
-          <div class="p-name"><span class="p-color-dot" style="background:${pColor}"></span>${escapeHtml(p.name)}</div>
-          <div class="p-score">${subMetric}</div>
-          ${targetHint}
-          <div class="p-throws">${p.throws.join(' / ') || '—'}</div>
+        <div class="p-card ${act ? 'active' : ''}" style="--p-color:${col}">
+          <div class="p-card-name"><span class="p-dot" style="background:${col}"></span>${pl.name}</div>
+          <div class="p-card-score">${mainVal}</div>
+          <div class="p-card-sub">${pl.throws.slice(-3).join(' / ') || '—'}</div>
         </div>
       `;
     }).join('');
 
-    if (gameState.mode === 'cricket') {
-      $('cricketBoardWrap').style.display = 'block';
-      const markSymbol = (m) => m === 0 ? '・' : m === 1 ? '／' : m === 2 ? '✕' : 'Ⓧ';
-      let rows = CRICKET_TARGETS.map(t => {
-        const allClosed = gameState.players.every(pl => pl.marks[t] >= 3);
-        const cells = gameState.players.map(pl => {
-          const m = pl.marks[t];
-          return `<td class="cricket-mark ${allClosed ? 'closed' : ''}">${markSymbol(m)}</td>`;
-        }).join('');
-        return `<tr><td class="cricket-target">${t === 25 ? 'BULL' : t}</td>${cells}</tr>`;
+    // クリケット表＆ボード陣地ハイライト
+    const isCricket = game.mode === 'cricket' || game.mode === 'cutthroat';
+    const cWrap = $('cricketTableWrap');
+    const cHigh = $('cricketBoardHighlight');
+    const cLeg = $('cricketLegend');
+
+    if (isCricket) {
+      cWrap.style.display = 'block';
+      cLeg.style.display = 'flex';
+      const glyph = m => m === 0 ? '—' : (m === 1 ? '／' : (m === 2 ? '✕' : '⊗ OPEN'));
+      const ths = game.players.map((pl, i) => `<th style="color:${PLAYER_COLORS[i % PLAYER_COLORS.length]}">${pl.name}</th>`).join('');
+      const trs = CRICKET_TARGETS.map(t => {
+        const closed = game.players.every(pl => pl.marks[t] >= 3);
+        const tds = game.players.map(pl => `<td class="c-mark ${closed ? 'closed' : ''}">${glyph(pl.marks[t])}</td>`).join('');
+        return `<tr><td class="c-num">${t === 25 ? 'BULL' : t}</td>${tds}</tr>`;
       }).join('');
+      cWrap.innerHTML = `<table class="cricket-matrix"><thead><tr><th>AREA</th>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
 
-      const headers = gameState.players.map((pl, i) => {
-        const pColor = PLAYER_COLORS[i % PLAYER_COLORS.length];
-        return `<th style="color:${pColor}">${escapeHtml(pl.name)}</th>`;
-      }).join('');
-      $('cricketBoardWrap').innerHTML = `
-        <table class="cricket-table">
-          <thead><tr><th>TARGET</th>${headers}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      `;
-    } else {
-      $('cricketBoardWrap').style.display = 'none';
-    }
-
-    renderCricketBoardTerritory();
-  }
-
-  // ダーツボード上のクリケット陣地色分け描画 (要件1)
-  function renderCricketBoardTerritory() {
-    const overlay = $('cricketOverlay');
-    const legend = $('cricketBoardLegend');
-    const outerBull = $('outerBullCircle');
-    const innerBull = $('innerBullCircle');
-
-    if (gameState.mode !== 'cricket') {
-      overlay.innerHTML = '';
-      legend.style.display = 'none';
-      outerBull.setAttribute('fill', '#10b981');
-      innerBull.setAttribute('fill', '#ef4444');
-      return;
-    }
-
-    let svgHtml = '';
-    const pCount = gameState.players.length;
-
-    // 15〜20のセクター色分け
-    order.forEach((num, idx) => {
-      if (!CRICKET_TARGETS.includes(num)) return;
-      const a = idx * Math.PI / 10 - Math.PI / 20;
-      const b = a + Math.PI / 10;
-      const allClosed = gameState.players.every(pl => pl.marks[num] >= 3);
-
-      if (allClosed) {
-        // 全員クローズ済みは暗くして無効化を明示
-        svgHtml += `<path d="${wedge(18, 218, a, b)}" fill="rgba(15, 23, 42, 0.72)"/>`;
-      } else {
-        // プレイヤーごとにセクターの角度を分割してマーク状況（1〜3本）を色分け表示
-        const sliceAngle = (b - a) / pCount;
-        gameState.players.forEach((pl, pIdx) => {
-          const marks = pl.marks[num];
-          if (marks <= 0) return;
-          const pColor = PLAYER_COLORS[pIdx % PLAYER_COLORS.length];
-          const sa = a + sliceAngle * pIdx;
-          const sb = sa + sliceAngle;
-          // マーク数に応じて半径を内側から外へ広げる（1: ~85, 2: ~150, 3(OPEN): 218まで全塗り）
-          const outerR = marks === 1 ? 85 : marks === 2 ? 150 : 218;
-          const opacity = marks >= 3 ? 0.52 : 0.34;
-          svgHtml += `<path d="${wedge(18, outerR, sa, sb)}" fill="${pColor}" fill-opacity="${opacity}"/>`;
-          if (marks >= 3) {
-            // OPEN済みは外周リングを強調
-            svgHtml += `<path d="${wedge(205, 218, sa, sb)}" fill="${pColor}" fill-opacity="0.88"/>`;
-          }
+      let svgOverlay = '';
+      CRICKET_TARGETS.forEach(t => {
+        const closed = game.players.every(pl => pl.marks[t] >= 3);
+        let leadIdx = -1, topM = 0;
+        game.players.forEach((pl, i) => {
+          if (pl.marks[t] > topM) { topM = pl.marks[t]; leadIdx = i; }
         });
-      }
-    });
-
-    overlay.innerHTML = svgHtml;
-
-    // BULLの色分け表現
-    const bullClosed = gameState.players.every(pl => pl.marks[25] >= 3);
-    if (bullClosed) {
-      outerBull.setAttribute('fill', '#334155');
-      innerBull.setAttribute('fill', '#1e293b');
+        if (topM > 0 && leadIdx >= 0) {
+          const col = closed ? '#334155' : PLAYER_COLORS[leadIdx % PLAYER_COLORS.length];
+          const op = closed ? 0.52 : (0.18 + topM * 0.12);
+          if (t === 25) {
+            svgOverlay += `<circle cx="250" cy="250" r="19" fill="${col}" fill-opacity="${op}"/>`;
+          } else {
+            const idx = order.indexOf(t);
+            if (idx >= 0) {
+              const a = idx * Math.PI / 10 - Math.PI / 20;
+              const b = a + Math.PI / 10;
+              const rOut = 19 + 199 * (topM / 3);
+              svgOverlay += `<path d="${wedge(19, rOut, a, b)}" fill="${col}" fill-opacity="${op}"/>`;
+            }
+          }
+        }
+      });
+      cHigh.innerHTML = svgOverlay;
+      cLeg.innerHTML = game.players.map((pl, i) => `
+        <span class="legend-pill"><span class="p-dot" style="background:${PLAYER_COLORS[i % PLAYER_COLORS.length]}"></span>${pl.name}陣地</span>
+      `).join('') + `<span class="legend-pill"><span class="p-dot" style="background:#334155"></span>CLOSE</span>`;
     } else {
-      const openPlayers = gameState.players
-        .map((pl, idx) => ({ pl, idx }))
-        .filter(item => item.pl.marks[25] >= 3);
-      if (openPlayers.length === 1) {
-        const c = PLAYER_COLORS[openPlayers[0].idx % PLAYER_COLORS.length];
-        outerBull.setAttribute('fill', c);
-        innerBull.setAttribute('fill', c);
+      cWrap.style.display = 'none';
+      cHigh.innerHTML = '';
+      cLeg.style.display = 'none';
+    }
+  }
+
+  // ==========================================
+  // 8. 設定UIイベント連動
+  // ==========================================
+  const gripLabels = {
+    'portrait-face': '縦(画面前)',
+    'portrait-edge': '縦(側面前)',
+    'landscape-edge': '横(上下端前)',
+    'landscape-face': '横(画面前)'
+  };
+
+  function syncConfigTexts() {
+    $('modalDistLabel').textContent = `${config.distanceCm} cm (${config.distanceLabel})`;
+    $('teleConfig').textContent = `${gripLabels[config.grip]} / ${config.distanceCm}cm`;
+  }
+
+  document.querySelectorAll('.dist-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.dist-opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const d = btn.dataset.dist;
+      if (d === 'custom') {
+        $('customSliderWrap').style.display = 'block';
+        config.distanceCm = parseInt($('distRange').value, 10);
+        config.distanceLabel = 'カスタム';
       } else {
-        outerBull.setAttribute('fill', '#10b981');
-        innerBull.setAttribute('fill', '#ef4444');
+        $('customSliderWrap').style.display = 'none';
+        config.distanceCm = parseInt(d, 10);
+        config.distanceLabel = btn.dataset.name;
       }
-    }
+      syncConfigTexts();
+    });
+  });
 
-    // ボード下の陣地凡例表示
-    legend.style.display = 'flex';
-    const playerBadges = gameState.players.map((pl, i) => {
-      const c = PLAYER_COLORS[i % PLAYER_COLORS.length];
-      return `<span class="legend-item"><span class="p-color-dot" style="background:${c}"></span>${escapeHtml(pl.name)} 陣地</span>`;
-    }).join('');
-    legend.innerHTML = `${playerBadges}<span class="legend-item">⬛ 暗色＝全員CLOSE済</span>`;
-  }
+  $('distRange').addEventListener('input', e => {
+    config.distanceCm = parseInt(e.target.value, 10);
+    config.distanceLabel = 'カスタム';
+    $('distRangeVal').textContent = `${config.distanceCm}cm`;
+    syncConfigTexts();
+  });
 
-  function escapeHtml(str) {
-    return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  }
+  document.querySelectorAll('.grip-opt').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.grip-opt').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      config.grip = card.dataset.grip;
+      syncConfigTexts();
+    });
+  });
 
-  function updatePlayerNameInputs() {
-    const count = parseInt($('playerCountSelect').value, 10);
+  $('sensDownBtn').addEventListener('click', () => {
+    sensitivity = clamp(+(sensitivity - 0.25).toFixed(2), 0.4, 4.0);
+    $('sensValLabel').textContent = `${sensitivity < 1.0 ? '低め' : (sensitivity > 1.3 ? '高め' : '標準')} (${sensitivity.toFixed(2)}x)`;
+  });
+  $('sensUpBtn').addEventListener('click', () => {
+    sensitivity = clamp(+(sensitivity + 0.25).toFixed(2), 0.4, 4.0);
+    $('sensValLabel').textContent = `${sensitivity < 1.0 ? '低め' : (sensitivity > 1.3 ? '高め' : '標準')} (${sensitivity.toFixed(2)}x)`;
+  });
+
+  $('boardZoomOut').addEventListener('click', () => {
+    boardZoom = clamp(+(boardZoom - 0.1).toFixed(1), 0.7, 2.5);
+    updateBoardZoom();
+  });
+  $('boardZoomIn').addEventListener('click', () => {
+    boardZoom = clamp(+(boardZoom + 0.1).toFixed(1), 0.7, 2.5);
+    updateBoardZoom();
+  });
+  $('boardZoomReset').addEventListener('click', () => {
+    boardZoom = 1;
+    updateBoardZoom();
+  });
+
+  $('modeSelect').addEventListener('change', e => {
+    const val = e.target.value;
+    const is01 = ['301', '501', '701', '901', '1101', '1501'].includes(val);
+    $('zeroOneOptions').style.display = is01 ? 'block' : 'none';
+    $('modalGuideBox').innerHTML = getGuideHtml(val);
+  });
+
+  function renderPlayerNameFields() {
+    const cnt = parseInt($('playerCountSel').value, 10);
     let html = '';
-    for (let i = 0; i < count; i++) {
-      const existing = $(`pNameInput_${i}`) ? $(`pNameInput_${i}`).value : `Player ${i + 1}`;
-      html += `<input type="text" id="pNameInput_${i}" value="${escapeHtml(existing)}" placeholder="プレイヤー${i + 1}の名前">`;
+    for (let i = 0; i < cnt; i++) {
+      html += `<input type="text" data-pidx="${i}" value="Player ${i + 1}" placeholder="Player ${i + 1} の名前">`;
     }
-    $('playerNamesInputs').innerHTML = html;
+    $('playerInputsWrap').innerHTML = html;
   }
+  $('playerCountSel').addEventListener('change', renderPlayerNameFields);
 
-  $('playerCountSelect').addEventListener('change', updatePlayerNameInputs);
-  $('gameModeSelect').addEventListener('change', syncRuleGuides);
+  $('startNewGameBtn').addEventListener('click', () => {
+    startNewGame();
+    $('settingsModal').classList.remove('open');
+  });
+  $('quickResetBtn').addEventListener('click', startNewGame);
 
-  $('applyGameSettingsBtn').addEventListener('click', () => {
-    initGame();
-    document.querySelector('[data-tab="playTab"]').click();
+  // メインスローボタン
+  $('armBtn').addEventListener('click', async () => {
+    if (game.gameOver) return;
+    ensureAudio();
+    if (!sensorEnabled) await enableSensor(false);
+    armed = true;
+    swingEvents = [];
+    swingPeak = 0;
+    lastGrav = null;
+    gravBaseline = null;
+    pendingThrow = null;
+
+    $('armBtn').classList.add('armed');
+    $('armBtn').disabled = true;
+    $('armBtn').textContent = '📡 スイング検知中...';
+    $('revealBtn').disabled = true;
+    $('stageCard').classList.remove('movie-zoom', 'throwing-phase');
+    $('stageCard').classList.add('ready-stance', 'armed-stance');
+    $('teleMotion').textContent = '待ち受け中';
+    $('lastScoreBig').textContent = '—';
+
+    startCountdown();
+    $('statusMsg').textContent = '待ち受け中！スマホをしっかり握ってダーツのように振ってください（5秒で自動スロー）。';
   });
 
-  // 感度調整
-  $('sensitivityDown').addEventListener('click', () => {
-    sensitivity = clamp(sensitivity - 0.2, 0.4, 1.8);
-    $('sensitivityLabel').textContent = `${sensitivity.toFixed(1)}x`;
-  });
-  $('sensitivityUp').addEventListener('click', () => {
-    sensitivity = clamp(sensitivity + 0.2, 0.4, 1.8);
-    $('sensitivityLabel').textContent = `${sensitivity.toFixed(1)}x`;
+  $('revealBtn').addEventListener('click', () => {
+    if (pendingThrow) launchThrowMovie(pendingThrow);
   });
 
-  // 初期化実行
-  updatePlayerNameInputs();
-  updateConfigReadout();
-  syncRuleGuides();
-  renderScoreboard();
+  // 初期化
+  initDisclaimerState();
+  updateBoardZoom();
+  $('sensValLabel').textContent = `高め (${sensitivity.toFixed(2)}x)`;
+  renderPlayerNameFields();
+  $('modalGuideBox').innerHTML = getGuideHtml('501');
+  syncConfigTexts();
+  startNewGame();
+  enableSensor(true);
 })();
 </script>
 </body>
