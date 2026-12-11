@@ -109,6 +109,17 @@
     input[type="datetime-local"] {
       color-scheme: dark;
     }
+    /* Permission recovery modal */
+    #permission-modal-backdrop {
+      background: rgba(1, 4, 12, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .perm-device-tab.active {
+      background: rgba(56, 189, 248, 0.24);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+    }
   </style>
 </head>
 <body>
@@ -165,11 +176,14 @@
       </div>
 
       <!-- Current Simulated Date/Time & Location Pill -->
-      <div class="max-w-6xl mx-auto mt-2 flex items-center justify-between pointer-events-none">
+      <div class="max-w-6xl mx-auto mt-2 flex items-center justify-between gap-2 pointer-events-none">
         <div class="glass-panel rounded-xl px-3 py-1 text-[11px] sm:text-xs text-slate-300 flex items-center gap-2 pointer-events-auto">
           <span id="hud-datetime">2026/11/19 21:00</span>
           <span class="text-slate-500">|</span>
-          <span id="hud-location" class="truncate max-w-[140px] sm:max-w-none">種子島宇宙センター (30.4°N, 131.0°E)</span>
+          <span id="hud-location" class="truncate max-w-[175px] sm:max-w-none">種子島宇宙センター <span class="hidden sm:inline text-slate-400">(30.4°N, 131.0°E)</span></span>
+          <button id="btn-permission-guide" type="button" class="hidden ml-1 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[10px] sm:text-[11px] font-semibold text-amber-200 transition active:scale-95 whitespace-nowrap">
+            権限ガイド
+          </button>
         </div>
 
         <!-- Toast Notification Area -->
@@ -178,6 +192,76 @@
         </div>
       </div>
     </header>
+
+    <!-- Permission Recovery Guide Modal -->
+    <div id="permission-modal-backdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5">
+      <div id="permission-modal" role="dialog" aria-modal="true" aria-labelledby="perm-modal-title" class="w-full max-w-lg glass-panel rounded-3xl p-4 sm:p-6 border border-sky-400/35 text-slate-100 max-h-[88dvh] overflow-y-auto custom-scroll">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span id="perm-modal-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/35 mb-1.5">
+              権限リカバリーガイド
+            </span>
+            <h2 id="perm-modal-title" class="text-base sm:text-lg font-bold text-white leading-snug">
+              カメラの権限がブロックされています
+            </h2>
+            <p id="perm-modal-subtitle" class="text-xs text-slate-300 mt-1 leading-relaxed">
+              ブラウザの設定で一度「ブロック」を選ぶと、次回以降も確認ダイアログが出ないことがあります。お使いの端末の手順で「許可」に変更してください。
+            </p>
+          </div>
+          <button id="btn-close-perm-modal" type="button" aria-label="閉じる" class="p-2 rounded-xl hover:bg-slate-800/80 text-slate-400 hover:text-white transition shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Embedded iframe / preview notice -->
+        <div id="perm-iframe-notice" class="hidden mt-3.5 rounded-2xl bg-amber-950/50 border border-amber-400/35 px-3.5 py-2.5 text-xs text-amber-100 leading-relaxed">
+          <p class="font-semibold text-amber-200 mb-0.5">プレビュー枠（iframe）で開かれています</p>
+          <p class="text-[11px] text-amber-100/90">
+            埋め込みプレビュー画面では、ホスト側のセキュリティ制限によりカメラや位置情報がブロックされる場合があります。うまくいかない場合は、新しいタブやブラウザで直接ページを開いてお試しください。
+          </p>
+        </div>
+
+        <!-- Resource Switcher (Camera / Location) -->
+        <div class="mt-4 flex items-center justify-between gap-2 bg-slate-900/65 p-1 rounded-2xl border border-slate-700/60">
+          <button id="perm-tab-res-camera" type="button" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50">
+            カメラ権限
+          </button>
+          <button id="perm-tab-res-location" type="button" class="flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+            位置情報権限
+          </button>
+        </div>
+
+        <!-- Device Tabs -->
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button type="button" data-device-tab="android" class="perm-device-tab active py-2 px-2.5 rounded-xl bg-slate-800/70 border border-slate-700 text-xs font-semibold text-slate-300 transition text-center">
+            Android Chrome
+          </button>
+          <button type="button" data-device-tab="ios" class="perm-device-tab py-2 px-2.5 rounded-xl bg-slate-800/70 border border-slate-700 text-xs font-semibold text-slate-300 transition text-center">
+            iPhone Safari / Chrome
+          </button>
+          <button type="button" data-device-tab="pc" class="perm-device-tab py-2 px-2.5 rounded-xl bg-slate-800/70 border border-slate-700 text-xs font-semibold text-slate-300 transition text-center">
+            PC Chrome / Edge
+          </button>
+        </div>
+
+        <!-- Step-by-Step Instructions Container -->
+        <div id="perm-steps-container" class="mt-3.5 rounded-2xl bg-slate-900/70 border border-slate-700/60 p-3.5 sm:p-4 space-y-2.5">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+          <button id="btn-perm-later" type="button" class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-200 transition active:scale-95">
+            あとで / 夜空モードで続行
+          </button>
+          <button id="btn-perm-retry" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition active:scale-95">
+            再試行する
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Selected Celestial Object Info Card -->
     <div id="info-card" class="hidden fixed bottom-24 sm:bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:w-80 z-20 glass-panel rounded-2xl p-4 border-sky-400/40 transition-all duration-200">
@@ -408,14 +492,18 @@
         locationEnabled: false,
         locationFetching: false,
 
-        // 視線方向 (方位角 Azimuth: 0=北, 90=東, 180=南, 270=西 / 高度 Altitude: -90〜+90)
+        // 権限ブロック状態 ('camera' | 'location' | null)
+        blockedResource: null,
+        cameraBlocked: false,
+        locationBlocked: false,
+        permModalResource: 'camera',
+        permModalDevice: 'android',
+        // センサー連動状態
+        sensorEnabled: false,
         azimuth: 180.0,
         altitude: 32.0,
         roll: 0.0,
         azimuthOffset: 0.0,
-
-        // センサー連動状態
-        sensorEnabled: false,
         targetAzimuth: 180.0,
         targetAltitude: 32.0,
         targetRoll: 0.0,
@@ -922,6 +1010,15 @@
       // 6. 3D球面投影
       // --------------------------------------------------------------------------
       function projectAltAzToScreen(azDeg, altDeg, viewAzDeg, viewAltDeg, rollDeg, width, height, fovDeg) {
+        if (
+          !Number.isFinite(azDeg) || !Number.isFinite(altDeg) ||
+          !Number.isFinite(viewAzDeg) || !Number.isFinite(viewAltDeg) ||
+          !Number.isFinite(rollDeg) || !Number.isFinite(width) ||
+          !Number.isFinite(height) || !Number.isFinite(fovDeg) ||
+          width <= 0 || height <= 0 || fovDeg <= 0
+        ) {
+          return null;
+        }
         const az = azDeg * DEG2RAD;
         const alt = altDeg * DEG2RAD;
         const vAz = viewAzDeg * DEG2RAD;
@@ -970,6 +1067,10 @@
         const screenX = width * 0.5 + (xCam / scaleDenom) * focalLength;
         const screenY = height * 0.5 - (yCam / scaleDenom) * focalLength;
 
+        if (!Number.isFinite(screenX) || !Number.isFinite(screenY)) {
+          return null;
+        }
+
         return { x: screenX, y: screenY, z: zCam };
       }
 
@@ -1005,6 +1106,215 @@
           toastBox.classList.add('hidden');
         }, duration);
       }
+
+      // --------------------------------------------------------------------------
+      // 権限リカバリーガイドモーダル (Permission Recovery Guide)
+      // --------------------------------------------------------------------------
+      const permBackdrop = document.getElementById('permission-modal-backdrop');
+      const permGuideBtn = document.getElementById('btn-permission-guide');
+      const permTitleEl = document.getElementById('perm-modal-title');
+      const permSubtitleEl = document.getElementById('perm-modal-subtitle');
+      const permIframeNoticeEl = document.getElementById('perm-iframe-notice');
+      const permStepsEl = document.getElementById('perm-steps-container');
+      const permResCamBtn = document.getElementById('perm-tab-res-camera');
+      const permResLocBtn = document.getElementById('perm-tab-res-location');
+
+      function isRunningInIframe() {
+        try {
+          return window.self !== window.top;
+        } catch (e) {
+          return true;
+        }
+      }
+
+      function detectDefaultDeviceTab() {
+        const ua = navigator.userAgent || '';
+        if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+        if (/Android/i.test(ua)) return 'android';
+        return 'pc';
+      }
+
+      function markPermissionBlocked(resource) {
+        if (resource === 'camera') {
+          state.cameraBlocked = true;
+        } else if (resource === 'location') {
+          state.locationBlocked = true;
+        }
+        state.blockedResource = resource;
+        permGuideBtn.classList.remove('hidden');
+        permGuideBtn.textContent = resource === 'location' ? '位置情報ガイド' : 'カメラ権限ガイド';
+      }
+
+      function clearPermissionBlocked(resource) {
+        if (resource === 'camera') {
+          state.cameraBlocked = false;
+        } else if (resource === 'location') {
+          state.locationBlocked = false;
+        }
+        if (state.blockedResource === resource) {
+          state.blockedResource = state.cameraBlocked ? 'camera' : (state.locationBlocked ? 'location' : null);
+        }
+        if (!state.cameraBlocked && !state.locationBlocked) {
+          permGuideBtn.classList.add('hidden');
+        } else {
+          permGuideBtn.classList.remove('hidden');
+          permGuideBtn.textContent = state.blockedResource === 'location' ? '位置情報ガイド' : 'カメラ権限ガイド';
+        }
+      }
+
+      const PERMISSION_GUIDES = {
+        camera: {
+          noun: 'カメラ',
+          title: 'カメラの権限がブロックされています',
+          subtitle: '一度「ブロック」や「許可しない」を選択すると、再度ボタンを押しても確認ダイアログが表示されないことがあります。以下の手順で「許可」に変更してください。',
+          steps: {
+            android: [
+              'Chromeのアドレスバー左側にある「設定（または鍵・スライダー）」アイコンをタップします。',
+              '「権限」または「サイトの権限」を開き、「カメラ」を「許可」に変更します。',
+              '表示されない場合は、Chrome右上の「︙」＞「設定」＞「サイトの設定」＞「カメラ」からこのサイトを許可してください。',
+              '設定変更後、下の「再試行する」をタップしてください（反映されない場合はページを再読み込みしてください）。'
+            ],
+            ios: [
+              'Safariの場合はアドレスバー左側の「AA / ページ設定」＞「Webサイトの設定」＞「カメラ」から「許可」を選択します。',
+              'iPhone全体の「設定」アプリを開き、「Safari」または「Chrome」＞「カメラ」が「許可」になっているか確認します。',
+              'iOSのChromeをご利用の場合、サイトごとの権限メニューが出ないときはiOS設定や別タブでの開き直しをお試しください。',
+              '変更後、下の「再試行する」をタップしてください。'
+            ],
+            pc: [
+              'ブラウザのアドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックします。',
+              '「カメラ」の項目を「許可」に変更します（変更後に再読み込みが必要な場合があります）。',
+              '「リセット」や「権限のリセット」がある場合は押してから、下の「再試行する」をクリックしてください。'
+            ]
+          }
+        },
+        location: {
+          noun: '位置情報',
+          title: '位置情報の権限がブロックされています',
+          subtitle: '一度「ブロック」や「許可しない」を選択すると、測位がすぐ失敗することがあります。以下の手順で「許可」に変更してください。',
+          steps: {
+            android: [
+              'Chromeのアドレスバー左側にある「設定（または鍵・スライダー）」アイコンをタップします。',
+              '「権限」または「サイトの権限」を開き、「位置情報」を「許可」に変更します。',
+              '端末の「設定」＞「位置情報」がONになっていることもあわせてご確認ください。',
+              '設定変更後、下の「再試行する」をタップしてください。'
+            ],
+            ios: [
+              'iPhoneの「設定」アプリ＞「プライバシーとセキュリティ」＞「位置情報サービス」をONにします。',
+              '同じ画面で「SafariのWebサイト」（または「Chrome」）を選び、「このAppの使用中」または「次回または確認を求める」を選択します。',
+              '設定変更後、下の「再試行する」をタップして現在地を再取得してください。'
+            ],
+            pc: [
+              'ブラウザのアドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックします。',
+              '「位置情報」の項目を「許可」に変更します。',
+              'OS側（Windowsの「位置情報」設定やmacOSの「プライバシーとセキュリティ」＞「位置情報サービス」）でブラウザが許可されているかも確認し、「再試行する」をクリックしてください。'
+            ]
+          }
+        }
+      };
+
+      function renderPermissionModal() {
+        const resKey = state.permModalResource === 'location' ? 'location' : 'camera';
+        const devKey = state.permModalDevice || 'android';
+        const guide = PERMISSION_GUIDES[resKey];
+        const steps = guide.steps[devKey] || guide.steps.android;
+
+        permTitleEl.textContent = guide.title;
+        permSubtitleEl.textContent = guide.subtitle;
+
+        if (isRunningInIframe()) {
+          permIframeNoticeEl.classList.remove('hidden');
+        } else {
+          permIframeNoticeEl.classList.add('hidden');
+        }
+
+        if (resKey === 'camera') {
+          permResCamBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
+          permResLocBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        } else {
+          permResLocBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
+          permResCamBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        }
+
+        document.querySelectorAll('.perm-device-tab').forEach(tab => {
+          if (tab.dataset.deviceTab === devKey) {
+            tab.classList.add('active');
+          } else {
+            tab.classList.remove('active');
+          }
+        });
+
+        permStepsEl.innerHTML = '';
+        steps.forEach((text, index) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed';
+
+          const numBadge = document.createElement('span');
+          numBadge.className = 'w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5';
+          numBadge.textContent = String(index + 1);
+
+          const desc = document.createElement('p');
+          desc.className = 'flex-1 text-slate-200';
+          desc.textContent = text;
+
+          row.appendChild(numBadge);
+          row.appendChild(desc);
+          permStepsEl.appendChild(row);
+        });
+      }
+
+      function openPermissionModal(resource) {
+        state.permModalResource = resource === 'location' ? 'location' : 'camera';
+        state.permModalDevice = detectDefaultDeviceTab();
+        renderPermissionModal();
+        permBackdrop.classList.remove('hidden');
+      }
+
+      function closePermissionModal() {
+        permBackdrop.classList.add('hidden');
+      }
+
+      permResCamBtn.addEventListener('click', () => {
+        state.permModalResource = 'camera';
+        renderPermissionModal();
+      });
+
+      permResLocBtn.addEventListener('click', () => {
+        state.permModalResource = 'location';
+        renderPermissionModal();
+      });
+
+      document.querySelectorAll('.perm-device-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          state.permModalDevice = tab.dataset.deviceTab;
+          renderPermissionModal();
+        });
+      });
+
+      document.getElementById('btn-close-perm-modal').addEventListener('click', closePermissionModal);
+      document.getElementById('btn-perm-later').addEventListener('click', closePermissionModal);
+      permBackdrop.addEventListener('click', (e) => {
+        if (e.target === permBackdrop) {
+          closePermissionModal();
+        }
+      });
+
+      permGuideBtn.addEventListener('click', () => {
+        openPermissionModal(state.blockedResource || (state.locationBlocked ? 'location' : 'camera'));
+      });
+
+      document.getElementById('btn-perm-retry').addEventListener('click', async () => {
+        const targetRes = state.permModalResource;
+        closePermissionModal();
+        if (targetRes === 'location') {
+          if (!state.locationEnabled && !state.locationFetching) {
+            await startLocationLookup();
+          }
+        } else {
+          if (!state.cameraActive) {
+            await toggleCamera();
+          }
+        }
+      });
 
       // --------------------------------------------------------------------------
       // 8. カメラ起動 & 2段階フォールバック処理 (camera-assist.html の実装移植)
@@ -1044,6 +1354,20 @@
           return;
         }
 
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          try {
+            const camPerm = await navigator.permissions.query({ name: 'camera' });
+            if (camPerm && camPerm.state === 'denied') {
+              markPermissionBlocked('camera');
+              showToast('カメラ権限がブロックされています。復元手順ガイドを表示します。', 3500);
+              openPermissionModal('camera');
+              return;
+            }
+          } catch (permErr) {
+            // Safari等で name:'camera' が未対応の場合は getUserMedia へ進む
+          }
+        }
+
         btnCameraText.textContent = '起動中...';
         try {
           let stream = null;
@@ -1071,6 +1395,7 @@
             usedFallback = true;
           }
 
+          clearPermissionBlocked('camera');
           videoEl.srcObject = stream;
           // ブラウザの自動再生ポリシーで play() が拒否されてもストリーム破棄せず続行
           try {
@@ -1096,7 +1421,9 @@
           stopCameraStream();
           const errName = err && err.name ? err.name : '';
           if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-            showToast('カメラの権限が拒否されています。ブラウザのサイト設定でカメラを「許可」にしてください。', 4500);
+            markPermissionBlocked('camera');
+            showToast('カメラの権限が拒否されています。ブラウザ設定の復元手順を表示します。', 3500);
+            openPermissionModal('camera');
           } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
             showToast('使用可能なカメラが見つかりませんでした。夜空モードで動作します。', 4000);
           } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
@@ -1687,7 +2014,72 @@
       // --------------------------------------------------------------------------
       const btnGps = document.getElementById('btn-gps');
       const btnGpsText = document.getElementById('btn-gps-text');
+      const hudLocationEl = document.getElementById('hud-location');
       const DEFAULT_LOCATION = { lat: 30.4006, lon: 130.97765, name: '種子島宇宙センター' };
+      let reverseGeoRequestId = 0;
+
+      function formatCoordCompact(lat, lon) {
+        return `(${lat.toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${lon.toFixed(1)}°${lon >= 0 ? 'E' : 'W'})`;
+      }
+
+      function updateLocationHud(name, lat, lon, showCoordsOnMobile = false) {
+        hudLocationEl.textContent = '';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = name;
+        hudLocationEl.appendChild(nameSpan);
+
+        if (Number.isFinite(lat) && Number.isFinite(lon)) {
+          const coordSpan = document.createElement('span');
+          coordSpan.className = showCoordsOnMobile ? 'text-slate-400 ml-1' : 'hidden sm:inline text-slate-400 ml-1';
+          coordSpan.textContent = formatCoordCompact(lat, lon);
+          hudLocationEl.appendChild(coordSpan);
+        }
+      }
+
+      async function reverseGeocodePlaceName(lat, lon) {
+        // 第1候補: OpenStreetMap Nominatim (日本語地名)
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=12&accept-language=ja`;
+          const res = await fetch(url, {
+            signal: controller.signal,
+            headers: { 'Accept': 'application/json' }
+          });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data && data.address ? data.address : {};
+            const pref = addr.province || addr.state || '';
+            const city = addr.city || addr.ward || addr.town || addr.village || addr.county || addr.suburb || '';
+            const joined = [pref, city].filter(Boolean).join(' ');
+            if (joined) return joined;
+            if (data && data.name) return data.name;
+          }
+        } catch (e) {
+          // ネットワークやレート制限時は第2候補へフォールバック
+        }
+
+        // 第2候補: BigDataCloud Reverse Geocode Client API
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=ja`;
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const data = await res.json();
+            const pref = data.principalSubdivision || '';
+            const city = data.city || data.locality || '';
+            const joined = [pref, city].filter(Boolean).join(' ');
+            if (joined) return joined;
+          }
+        } catch (e) {
+          // 取得失敗時は緯度経度フォールバックへ
+        }
+
+        return null;
+      }
 
       function setLocationButton(enabled) {
         state.locationEnabled = enabled;
@@ -1699,7 +2091,34 @@
         }
       }
 
+      async function applyGeoSuccess(pos, modeText) {
+        clearPermissionBlocked('location');
+        state.locationFetching = false;
+        state.lat = pos.coords.latitude;
+        state.lon = pos.coords.longitude;
+        state.locationName = '現在地 (地名取得中...)';
+        setLocationButton(true);
+
+        // 地名が判明するまでは緯度経度を表示し、地名取得後はモバイルでは地名のみを優先表示
+        updateLocationHud('現在地', state.lat, state.lon, true);
+        showToast(`現在地を取得しました（${modeText}）`);
+
+        const reqId = ++reverseGeoRequestId;
+        const placeName = await reverseGeocodePlaceName(state.lat, state.lon);
+        if (reqId !== reverseGeoRequestId || !state.locationEnabled) return;
+
+        if (placeName) {
+          state.locationName = placeName;
+          updateLocationHud(placeName, state.lat, state.lon, false);
+          showToast(`現在地: ${placeName}`);
+        } else {
+          state.locationName = '現在地';
+          updateLocationHud('現在地', state.lat, state.lon, true);
+        }
+      }
+
       function applyGeoSuccess(pos, modeText) {
+        clearPermissionBlocked('location');
         state.locationFetching = false;
         state.lat = pos.coords.latitude;
         state.lon = pos.coords.longitude;
@@ -1717,13 +2136,15 @@
         const code = err && typeof err.code === 'number' ? err.code : 0;
 
         if (code === 1) {
+          markPermissionBlocked('location');
           if (contextInfo.policyBlocked) {
-            showToast('埋め込みフレーム(iframe)の制限により位置情報がブロックされています。', 5000);
+            showToast('埋め込みフレーム(iframe)の制限により位置情報がブロックされています。', 3500);
           } else if (contextInfo.isIframe) {
-            showToast('プレビュー枠(iframe)の制限で位置情報が拒否されました。ブラウザで直接開くと利用できます。', 5000);
+            showToast('プレビュー枠(iframe)の制限で位置情報が拒否されました。手順ガイドを表示します。', 3500);
           } else {
-            showToast('位置情報がブロックされています。アドレスバー左のアイコン＞「権限」＞「位置情報」を許可してください。', 5000);
+            showToast('位置情報がブロックされています。ブラウザ設定の復元手順を表示します。', 3500);
           }
+          openPermissionModal('location');
         } else if (code === 2) {
           showToast('現在地を特定できませんでした（測位不可）。Wi-FiをONにするか窓際でお試しください。', 4500);
         } else if (code === 3) {
@@ -1733,19 +2154,8 @@
         }
       }
 
-      btnGps.addEventListener('click', async () => {
+      async function startLocationLookup() {
         if (state.locationFetching) return;
-
-        if (state.locationEnabled) {
-          state.lat = DEFAULT_LOCATION.lat;
-          state.lon = DEFAULT_LOCATION.lon;
-          state.locationName = DEFAULT_LOCATION.name;
-          document.getElementById('hud-location').textContent =
-            `種子島宇宙センター (${state.lat.toFixed(1)}°N, ${state.lon.toFixed(1)}°E)`;
-          setLocationButton(false);
-          showToast('位置情報をOFFにし、種子島宇宙センターに戻しました');
-          return;
-        }
 
         if (!window.isSecureContext) {
           showToast('HTTPSまたはlocalhost以外の環境では位置情報を取得できません。', 4500);
@@ -1821,14 +2231,36 @@
             maximumAge: 0
           }
         );
+      }
+
+      btnGps.addEventListener('click', async () => {
+        if (state.locationFetching) return;
+
+        if (state.locationEnabled) {
+          reverseGeoRequestId++;
+          state.lat = DEFAULT_LOCATION.lat;
+          state.lon = DEFAULT_LOCATION.lon;
+          state.locationName = DEFAULT_LOCATION.name;
+          updateLocationHud(DEFAULT_LOCATION.name, state.lat, state.lon, false);
+          setLocationButton(false);
+          showToast('位置情報をOFFにし、種子島宇宙センターに戻しました');
+          return;
+        }
+
+        await startLocationLookup();
       });
 
       // --------------------------------------------------------------------------
       // 12. メイン描画ループ (Canvas Rendering)
       // --------------------------------------------------------------------------
       function render(now) {
-        const dt = (now - state.lastFrameTime) / 1000.0;
+        const dt = Math.max(0, Math.min(0.25, (now - state.lastFrameTime) / 1000.0 || 0));
         state.lastFrameTime = now;
+
+        if (!Number.isFinite(state.azimuth)) state.azimuth = 180.0;
+        if (!Number.isFinite(state.altitude)) state.altitude = 32.0;
+        if (!Number.isFinite(state.roll)) state.roll = 0.0;
+        if (!Number.isFinite(state.azimuthOffset)) state.azimuthOffset = 0.0;
 
         if (state.timeSpeed !== 0) {
           state.simTime = new Date(state.simTime.getTime() + dt * 1000 * state.timeSpeed);
@@ -1887,9 +2319,9 @@
           const { alt, az } = raDecToAltAz(node.ra, node.dec, lst, state.lat);
           if (alt < -15) continue;
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (!pt || pt.x < -150 || pt.x > canvasWidth + 150 || pt.y < -150 || pt.y > canvasHeight + 150) continue;
+          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || pt.x < -150 || pt.x > canvasWidth + 150 || pt.y < -150 || pt.y > canvasHeight + 150) continue;
 
-          const bandRadius = (Math.min(canvasWidth, canvasHeight) * 0.16) * (65 / state.fov);
+          const bandRadius = Math.max(1, (Math.min(canvasWidth, canvasHeight) * 0.16) * (65 / state.fov));
           const mwGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, bandRadius);
           const alpha = 0.042 * node.intensity * globalAlpha;
           mwGrad.addColorStop(0, `rgba(165, 195, 245, ${alpha})`);
@@ -1998,13 +2430,13 @@
         }
 
         Object.values(starScreenCache).forEach(({ pt, alt, star, visible }, idx) => {
-          if (!visible || !pt || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
+          if (!visible || !pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
 
           const col = getStarColor(star.spec);
           const twinkle = 0.9 + 0.1 * Math.sin(timeSec * 3.1 + idx * 1.7);
           const zoomBoost = Math.pow(65 / state.fov, 0.35);
           const coreRadius = Math.max(1.5, (4.3 - star.mag) * 0.95) * zoomBoost;
-          const haloRadius = coreRadius * (star.mag < 1.5 ? 5.2 : 3.2);
+          const haloRadius = Math.max(1, coreRadius * (star.mag < 1.5 ? 5.2 : 3.2));
 
           const haloGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloRadius);
           haloGrad.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${0.85 * twinkle * globalAlpha})`);
@@ -2035,7 +2467,7 @@
         solarBodies.forEach(body => {
           const { alt, az } = raDecToAltAz(body.ra, body.dec, lst, state.lat);
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (!pt || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
+          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
 
           state.projectedObjects.push({
             x: pt.x,
@@ -2045,7 +2477,7 @@
             obj: body
           });
 
-          const r = 6.5 * body.radiusScale * Math.pow(65 / state.fov, 0.3);
+          const r = Math.max(1, 6.5 * body.radiusScale * Math.pow(65 / state.fov, 0.3));
 
           const glow = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r * 3.5);
           glow.addColorStop(0, body.color);
