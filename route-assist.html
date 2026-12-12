@@ -502,31 +502,34 @@
           <ul id="search-results-list" class="hidden mt-1 divide-y divide-slate-800 bg-slate-950 border border-slate-700 rounded-xl overflow-hidden max-h-40 overflow-y-auto shadow-lg"></ul>
         </div>
 
-        <!-- 出発地＆目的地セット統一検索ボタン -->
-        <button id="pair-search-submit-btn" type="submit"
-          class="w-full py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition">
-          <span>出発地・目的地でルート検索</span>
-        </button>
+        <!-- 3. 移動手段プロファイル（英語表記削除・選択系テイスト） -->
+        <div>
+          <div class="ui-section-title mb-1">
+            <span class="ui-step-badge">3</span>
+            <span>移動手段</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="mode-foot-btn" type="button" data-mode="foot"
+              class="travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>🚶</span>
+              <span>徒歩</span>
+            </button>
+            <button id="mode-driving-btn" type="button" data-mode="driving"
+              class="travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>🚗</span>
+              <span>車</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ルート検索実行ボタン（処理実行系カラー・右半分幅・シンプル文言） -->
+        <div class="flex justify-end pt-1">
+          <button id="pair-search-submit-btn" type="submit"
+            class="w-1/2 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-950/50 transition">
+            <span>ルート検索</span>
+          </button>
+        </div>
       </form>
-
-      <!-- 3. ルート操作（別ルートを探す & 地図上でルート編集） -->
-      <div class="ui-card space-y-2">
-        <div class="ui-section-title">
-          <span class="ui-step-badge">3</span>
-          <span>ルート操作</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="drawer-alt-route-btn" type="button"
-            class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-bold text-xs flex items-center justify-center gap-1 transition">
-            <span>別ルートを探す</span>
-          </button>
-
-          <button id="drawer-start-route-edit-btn" type="button"
-            class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-bold text-xs flex items-center justify-center gap-1 transition">
-            <span>地図上でルート編集</span>
-          </button>
-        </div>
-      </div>
 
       <!-- 4. お気に入りルートの保存・呼び出し -->
       <div id="custom-route-drawer-section" class="ui-card space-y-2">
@@ -539,7 +542,7 @@
           <input id="favorite-route-name-input" type="text" placeholder="現在のルート名 (例: 散歩コースA)"
             class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
           <button type="submit"
-            class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs shrink-0 transition">
+            class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs shrink-0 shadow transition">
             保存
           </button>
         </form>
@@ -549,29 +552,9 @@
           <ul id="favorite-routes-list" class="divide-y divide-slate-800 bg-slate-950 border border-slate-800 rounded-xl overflow-hidden"></ul>
         </div>
       </div>
-
-      <!-- 5. 移動手段プロファイル -->
-      <div class="ui-card space-y-2">
-        <div class="ui-section-title">
-          <span class="ui-step-badge">5</span>
-          <span>移動手段プロファイル</span>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button id="mode-foot-btn" type="button" data-mode="foot"
-            class="travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
-            <span>🚶</span>
-            <span>徒歩 (foot)</span>
-          </button>
-          <button id="mode-driving-btn" type="button" data-mode="driving"
-            class="travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-            <span>🚗</span>
-            <span>車 (driving)</span>
-          </button>
-        </div>
-      </div>
     </aside>
 
-    <!-- ==================== 「設定」ドロワー（統一UIデザイン） ==================== -->
+    <!-- ==================== 「設定」ドロワー（項目番号を1〜6に独立整理） ==================== -->
     <aside id="settings-drawer"
       class="hidden fixed md:absolute bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[390px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
       <div class="flex items-center justify-between pb-2 border-b border-slate-800">
@@ -603,7 +586,7 @@
           </button>
 
           <button id="toggle-map-btn" type="button"
-            class="py-2 px-2 rounded-xl bg-sky-500 text-slate-950 border border-sky-400 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition">
+            class="py-2 px-2 rounded-xl bg-sky-500/20 text-sky-200 border border-sky-400 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition">
             <span class="text-sm">🗺️</span>
             <span id="map-toggle-label">地図: ON</span>
           </button>
@@ -623,46 +606,75 @@
           </div>
           <div class="flex items-center gap-1.5">
             <button id="test-voice-btn" type="button"
-              class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[10px] font-bold text-slate-200 transition">
-              テスト
+              class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-bold transition">
+              テスト再生
             </button>
             <button id="toggle-voice-mute-btn" type="button"
-              class="px-2.5 py-0.5 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition">
+              class="px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-[10px] font-extrabold transition">
               音声: ON
             </button>
           </div>
         </div>
         <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5">
           <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="text-slate-300 font-semibold">案内音量 (0%で消音)</span>
+            <span class="text-slate-300 font-semibold">案内音量</span>
             <span id="voice-volume-val" class="font-extrabold text-sky-300">80%</span>
           </div>
           <input id="voice-volume-slider" type="range" min="0" max="100" step="5" value="80" class="w-full" />
         </div>
       </div>
 
-      <!-- 3. ルート手動編集・保存機能の有効/無効 -->
-      <div class="ui-card">
+      <!-- 3. ルート手動編集機能・道路補正 -->
+      <div class="ui-card space-y-2.5">
         <div class="flex items-center justify-between gap-2">
           <div>
             <div class="ui-section-title">
               <span class="ui-step-badge">3</span>
-              <span>ルート手動編集・保存機能</span>
+              <span>ルート手動編集機能</span>
             </div>
-            <span class="text-[10px] text-slate-400 block mt-0.5">地図なぞり編集とお気に入りルート保存を表示</span>
+            <span class="text-[10px] text-slate-400 block mt-0.5">地図上でのなぞり編集・地点指定を表示</span>
           </div>
-          <button id="toggle-custom-route-feature-btn" type="button"
-            class="px-3 py-1 rounded-xl bg-sky-500 text-slate-950 text-[11px] font-extrabold shrink-0 transition">
+          <button id="toggle-route-edit-feature-btn" type="button"
+            class="px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold shrink-0 transition">
+            有効
+          </button>
+        </div>
+
+        <!-- 道路補正（ルート手動編集機能内に配置・デフォルトOFF） -->
+        <div id="road-snap-setting-row" class="flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl p-2">
+          <div>
+            <span class="text-[11px] font-bold text-slate-200 block">道路補正（道路スナップ）</span>
+            <span class="text-[10px] text-slate-400 block">手描き軌跡を道路上へ自動整列</span>
+          </div>
+          <button id="route-edit-road-snap-btn" type="button"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 text-[10px] font-bold shrink-0 transition">
+            道路補正: OFF
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. ルート保存機能（独立項目として設定） -->
+      <div class="ui-card space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="ui-section-title">
+              <span class="ui-step-badge">4</span>
+              <span>ルート保存機能</span>
+            </div>
+            <span class="text-[10px] text-slate-400 block mt-0.5">検索・編集したルートのお気に入り保存/呼出</span>
+          </div>
+          <button id="toggle-route-save-feature-btn" type="button"
+            class="px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold shrink-0 transition">
             有効
           </button>
         </div>
       </div>
 
-      <!-- 4. 向き調整バー表示 ＆ センサー感度 -->
+      <!-- 5. 向き調整バー表示 ＆ センサー感度 -->
       <div class="ui-card space-y-2">
         <div class="flex items-center justify-between">
           <div class="ui-section-title">
-            <span class="ui-step-badge">4</span>
+            <span class="ui-step-badge">5</span>
             <span>向き調整・コンパス感度</span>
           </div>
           <button id="toggle-heading-bar-btn" type="button"
@@ -680,15 +692,15 @@
         </div>
       </div>
 
-      <!-- 5. ルート逸脱時の再検索ポリシー & 許容距離 -->
+      <!-- 6. ルート逸脱時の再検索ポリシー & 許容距離 -->
       <div class="ui-card space-y-2">
         <div class="ui-section-title">
-          <span class="ui-step-badge">5</span>
+          <span class="ui-step-badge">6</span>
           <span>ルート逸脱時の動作・許容距離</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
           <button id="reroute-auto-btn" type="button"
-            class="py-1.5 px-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-[11px] transition">
+            class="py-1.5 px-2.5 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 font-extrabold text-[11px] transition">
             自動リルート
           </button>
           <button id="reroute-lock-btn" type="button"
@@ -721,66 +733,91 @@
     <!-- Leaflet 地図 -->
     <div id="map"></div>
 
-    <!-- カスタムルート手動編集オーバーレイツールバー (編集モード中のみ表示・統一デザイン) -->
-    <div id="route-edit-toolbar" class="hidden absolute top-2 inset-x-2 z-[550] glass-panel rounded-2xl p-2.5 shadow-2xl space-y-2">
-      <div class="flex items-center justify-between gap-1.5">
+    <!-- カスタムルート手動編集オーバーレイツールバー (グルーピング構造・閉じる×ボタン右上・編集確定ボタン右下) -->
+    <div id="route-edit-toolbar" class="hidden absolute top-2 inset-x-2 z-[550] glass-panel rounded-2xl p-2.5 shadow-2xl space-y-2 max-h-[86%] overflow-y-auto">
+      <div class="flex items-center justify-between gap-1.5 pb-1 border-b border-slate-800">
         <span class="text-[11px] font-extrabold text-white">ルート手動編集</span>
-        <div class="flex items-center gap-1.5">
-          <button id="route-edit-road-snap-btn" type="button" title="なぞった軌跡を道路上に自動補正"
-            class="px-2.5 py-1 rounded-xl bg-sky-500 text-slate-950 text-[10px] font-extrabold transition">
-            道路補正: ON
-          </button>
-          <button id="route-edit-done-btn" type="button"
-            class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-white text-slate-950 text-[10px] font-extrabold transition">
-            編集確定
-          </button>
+        <button id="route-edit-cancel-close-btn" type="button" title="編集しないで閉じる"
+          class="p-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5">
+        <!-- グループA: 編集モード -->
+        <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-1.5 space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 px-0.5">編集モード</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="route-edit-tool-draw-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 text-[10px] font-extrabold transition">
+              ✏️ なぞり描き
+            </button>
+            <button id="route-edit-tool-pan-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-bold transition">
+              ✋ 地図移動
+            </button>
+          </div>
+        </div>
+
+        <!-- グループB: 出発地・目的地設定 -->
+        <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-1.5 space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 px-0.5">出発地・目的地設定</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="map-mode-move-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
+              出発地設定
+            </button>
+            <button id="map-mode-dest-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
+              目的地設定
+            </button>
+          </div>
+        </div>
+
+        <!-- グループC: ルート指定（別ルート検索・全消去） -->
+        <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-1.5 space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 px-0.5">ルート指定</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="route-edit-alt-route-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-600 text-[10px] font-bold transition">
+              別ルート検索
+            </button>
+            <button id="route-edit-clear-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/50 text-[10px] font-bold transition">
+              全消去
+            </button>
+          </div>
+        </div>
+
+        <!-- グループD: 履歴操作（初期ルート・1つ前に戻す） -->
+        <div class="bg-slate-950/85 border border-slate-800 rounded-xl p-1.5 space-y-1">
+          <div class="text-[9px] font-bold text-slate-400 px-0.5">履歴操作</div>
+          <div class="grid grid-cols-2 gap-1">
+            <button id="route-edit-restore-initial-btn" type="button" title="最初の自動検索ルートへ戻す"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
+              初期ルート
+            </button>
+            <button id="route-edit-undo-btn" type="button"
+              class="py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
+              1つ前に戻す
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- 1行目: なぞり描きモード と 地図移動(ドラッグ)モード の切替 -->
-      <div class="grid grid-cols-2 gap-1.5">
-        <button id="route-edit-tool-draw-btn" type="button"
-          class="py-1.5 px-2 rounded-xl bg-sky-500 text-slate-950 text-[11px] font-extrabold transition">
-          ✏️ なぞり描き
-        </button>
-        <button id="route-edit-tool-pan-btn" type="button"
-          class="py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition">
-          ✋ 地図移動
-        </button>
-      </div>
-
-      <!-- 2行目: 出発地設定・目的地設定（ルート編集機能の一部として統合）＆ リセット/Undo/全消去 -->
-      <div class="flex flex-wrap items-center gap-1">
-        <button id="map-mode-move-btn" type="button"
-          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
-          出発地設定
-        </button>
-        <button id="map-mode-dest-btn" type="button"
-          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
-          目的地設定
-        </button>
-        <button id="route-edit-restore-initial-btn" type="button" title="最初の自動検索ルートへ戻す"
-          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
-          初期ルートに戻す
-        </button>
-        <button id="route-edit-undo-btn" type="button"
-          class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition">
-          1つ戻す
-        </button>
-        <button id="route-edit-clear-btn" type="button"
-          class="px-2 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 border border-rose-400/50 text-[10px] font-bold transition">
-          全消去
+      <!-- 下部動線: 右下に処理実行系カラーの「編集確定」ボタンを配置 -->
+      <div class="flex justify-end pt-1 border-t border-slate-800/80">
+        <button id="route-edit-done-btn" type="button"
+          class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-extrabold shadow-lg shadow-emerald-950/50 transition">
+          ✓ 編集確定
         </button>
       </div>
     </div>
 
-    <!-- 地図右上コントロール -->
+    <!-- 地図右上コントロール（ルート編集ボタンも右上の地図系ボタン下に統合配置） -->
     <div id="map-top-right-controls" class="absolute top-2 right-2 z-[500] flex flex-col gap-1.5 items-end">
-      <button id="map-alt-route-btn" type="button" title="別のルート候補を検索・切替して編集ベースにする"
-        class="glass-pill bg-slate-800/90 hover:bg-slate-700 border-slate-600 px-2.5 py-1 rounded-xl text-[11px] font-bold text-sky-200 shadow flex items-center gap-1 transition">
-        <span>別ルート調査</span>
-      </button>
-
       <button id="map-follow-btn" type="button"
         class="glass-pill bg-sky-500/25 border-sky-400/60 px-2.5 py-1 rounded-xl text-[11px] font-extrabold text-sky-200 shadow flex items-center gap-1 transition">
         <span id="map-follow-label">追従: ON</span>
@@ -795,13 +832,10 @@
         class="glass-pill hover:bg-slate-800/90 px-2.5 py-1 rounded-xl text-[10px] font-bold text-slate-200 shadow flex items-center gap-1 transition">
         <span id="map-tile-label">地図: 地理院</span>
       </button>
-    </div>
 
-    <!-- 地図左下: ルート手動編集トリガー（設定で有効時のみ表示） -->
-    <div id="map-bottom-left-bar" class="absolute bottom-2 left-2 z-[500] flex items-center gap-1.5">
       <button id="map-route-edit-toggle-btn" type="button"
-        class="glass-pill bg-slate-800/95 hover:bg-slate-700 border-slate-600 px-3 py-1.5 rounded-xl text-sky-300 text-[11px] font-extrabold shadow-lg transition">
-        ✏️ ルート編集
+        class="glass-pill bg-slate-900/90 hover:bg-slate-800 border-sky-400/50 px-2.5 py-1 rounded-xl text-sky-300 text-[11px] font-extrabold shadow flex items-center gap-1 transition">
+        <span>✏️ ルート編集</span>
       </button>
     </div>
   </section>
@@ -999,14 +1033,14 @@
       rerouteThresholdMeters: 80,
       offRouteStreakCount: 0,
       currentArTarget: null,
-      lastPermissionRetryTarget: null,
-
-      // カスタムルート手動編集・移動/描画/地点指定切替・道路補正
-      isCustomRouteFeatureEnabled: true,
+      // カスタムルート手動編集・ルート保存（個別ON/OFF）・道路補正（デフォルトOFF）
+      isRouteEditFeatureEnabled: true,
+      isRouteSaveFeatureEnabled: true,
       isRouteEditing: false,
       routeEditTool: 'draw',  // 'draw' (なぞり描き) | 'pan' (地図移動) | 'set-origin' (出発地設定) | 'set-dest' (目的地設定)
       isCustomScratchRoute: false,
-      roadSnapEnabled: true,
+      roadSnapEnabled: false,
+      preEditRouteSnapshot: null,
       initialAutoRouteSnapshot: null,
       isPointerDrawingRoute: false,
       tempDrawnPoints: [],
@@ -1084,8 +1118,6 @@
       clearSearchInputBtn: document.getElementById('clear-search-input-btn'),
       pairSearchSubmitBtn: document.getElementById('pair-search-submit-btn'),
       searchResultsList: document.getElementById('search-results-list'),
-      drawerAltRouteBtn: document.getElementById('drawer-alt-route-btn'),
-      drawerStartRouteEditBtn: document.getElementById('drawer-start-route-edit-btn'),
 
       // カスタムルート編集・お気に入り保存
       customRouteDrawerSection: document.getElementById('custom-route-drawer-section'),
@@ -1108,7 +1140,9 @@
       testVoiceBtn: document.getElementById('test-voice-btn'),
       voiceVolumeSlider: document.getElementById('voice-volume-slider'),
       voiceVolumeVal: document.getElementById('voice-volume-val'),
-      toggleCustomRouteFeatureBtn: document.getElementById('toggle-custom-route-feature-btn'),
+      toggleRouteEditFeatureBtn: document.getElementById('toggle-route-edit-feature-btn'),
+      roadSnapSettingRow: document.getElementById('road-snap-setting-row'),
+      toggleRouteSaveFeatureBtn: document.getElementById('toggle-route-save-feature-btn'),
       toggleHeadingBarBtn: document.getElementById('toggle-heading-bar-btn'),
       sensorSensitivitySlider: document.getElementById('sensor-sensitivity-slider'),
       sensorSensitivityVal: document.getElementById('sensor-sensitivity-val'),
@@ -1122,21 +1156,21 @@
       routeEditToolbar: document.getElementById('route-edit-toolbar'),
       routeEditRoadSnapBtn: document.getElementById('route-edit-road-snap-btn'),
       routeEditDoneBtn: document.getElementById('route-edit-done-btn'),
+      routeEditCancelCloseBtn: document.getElementById('route-edit-cancel-close-btn'),
       routeEditToolDrawBtn: document.getElementById('route-edit-tool-draw-btn'),
       routeEditToolPanBtn: document.getElementById('route-edit-tool-pan-btn'),
       mapModeMoveBtn: document.getElementById('map-mode-move-btn'),
       mapModeDestBtn: document.getElementById('map-mode-dest-btn'),
+      routeEditAltRouteBtn: document.getElementById('route-edit-alt-route-btn'),
       routeEditRestoreInitialBtn: document.getElementById('route-edit-restore-initial-btn'),
       routeEditUndoBtn: document.getElementById('route-edit-undo-btn'),
       routeEditClearBtn: document.getElementById('route-edit-clear-btn'),
       mapTopRightControls: document.getElementById('map-top-right-controls'),
-      mapAltRouteBtn: document.getElementById('map-alt-route-btn'),
       mapFollowBtn: document.getElementById('map-follow-btn'),
       mapFollowLabel: document.getElementById('map-follow-label'),
       mapSyncNowBtn: document.getElementById('map-sync-now-btn'),
       mapTileSwitchBtn: document.getElementById('map-tile-switch-btn'),
       mapTileLabel: document.getElementById('map-tile-label'),
-      mapBottomLeftBar: document.getElementById('map-bottom-left-bar'),
       mapRouteEditToggleBtn: document.getElementById('map-route-edit-toggle-btn'),
 
       // 2タブガイドモーダル & 権限解除モーダル
@@ -1261,10 +1295,10 @@
       els.voiceVolumeVal.textContent = active ? `${state.voiceVolume}%` : '0% (消音)';
       if (active) {
         els.toggleVoiceMuteBtn.textContent = '音声: ON';
-        els.toggleVoiceMuteBtn.className = 'px-2.5 py-0.5 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
+        els.toggleVoiceMuteBtn.className = 'px-2.5 py-0.5 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-[10px] font-extrabold transition';
       } else {
         els.toggleVoiceMuteBtn.textContent = '音声: 消音';
-        els.toggleVoiceMuteBtn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-700 text-slate-300 text-[10px] font-extrabold transition';
+        els.toggleVoiceMuteBtn.className = 'px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-300 text-[10px] font-extrabold transition';
       }
     }
 
@@ -1413,7 +1447,7 @@
     function updateCameraToggleUI() {
       if (state.isRealCameraActive) {
         els.cameraToggleLabel.textContent = 'カメラ: ON';
-        els.toggleCameraBtn.className = 'py-2 px-2 rounded-xl bg-sky-500 text-slate-950 border border-sky-400 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition';
+        els.toggleCameraBtn.className = 'py-2 px-2 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition';
       } else {
         els.cameraToggleLabel.textContent = 'カメラ: OFF';
         els.toggleCameraBtn.className = 'py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1 transition';
@@ -1675,25 +1709,23 @@
     function updateRoadSnapToggleUI() {
       if (state.roadSnapEnabled) {
         els.routeEditRoadSnapBtn.textContent = '道路補正: ON';
-        els.routeEditRoadSnapBtn.className = 'px-2.5 py-1 rounded-xl bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
+        els.routeEditRoadSnapBtn.className = 'px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400 text-sky-200 text-[10px] font-extrabold shrink-0 transition';
       } else {
         els.routeEditRoadSnapBtn.textContent = '道路補正: OFF';
-        els.routeEditRoadSnapBtn.className = 'px-2.5 py-1 rounded-xl bg-slate-800 text-slate-300 border border-slate-600 text-[10px] font-bold transition';
+        els.routeEditRoadSnapBtn.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-600 text-[10px] font-bold shrink-0 transition';
       }
     }
 
     // ルート編集内のツール切替（なぞり描き / 地図移動 / 出発地設定 / 目的地設定）
     function setRouteEditTool(tool) {
       state.routeEditTool = tool;
-      const activeClass = 'py-1.5 px-2 rounded-xl bg-sky-500 text-slate-950 text-[11px] font-extrabold transition';
-      const inactiveClass = 'py-1.5 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-bold transition';
-      const subActiveClass = 'px-2 py-1 rounded-lg bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
-      const subInactiveClass = 'px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-[10px] font-bold transition';
+      const activeClass = 'py-1 px-1.5 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 text-[10px] font-extrabold transition';
+      const inactiveClass = 'py-1 px-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-bold transition';
 
       els.routeEditToolDrawBtn.className = tool === 'draw' ? activeClass : inactiveClass;
       els.routeEditToolPanBtn.className = tool === 'pan' ? activeClass : inactiveClass;
-      els.mapModeMoveBtn.className = tool === 'set-origin' ? subActiveClass : subInactiveClass;
-      els.mapModeDestBtn.className = tool === 'set-dest' ? subActiveClass : subInactiveClass;
+      els.mapModeMoveBtn.className = tool === 'set-origin' ? activeClass : inactiveClass;
+      els.mapModeDestBtn.className = tool === 'set-dest' ? activeClass : inactiveClass;
 
       if (map && map.dragging) {
         if (tool === 'draw') {
@@ -1704,13 +1736,20 @@
       }
     }
 
-    function setRouteEditModeActive(active) {
-      state.isRouteEditing = active;
+    function setRouteEditModeActive(active, discardChanges = false) {
       if (active) {
+        state.preEditRouteSnapshot = {
+          coords: state.routeCoords.map((c) => [...c]),
+          steps: state.routeSteps.map((s) => ({ ...s })),
+          distance: state.totalDistance,
+          duration: state.totalDuration,
+          isScratch: state.isCustomScratchRoute,
+          origin: state.customOriginPos ? { ...state.customOriginPos } : null,
+          dest: state.destPos ? { ...state.destPos } : null
+        };
+        state.isRouteEditing = true;
         els.routeEditToolbar.classList.remove('hidden');
         els.mapTopRightControls.classList.add('hidden');
-        els.mapBottomLeftBar.classList.add('hidden');
-        updateRoadSnapToggleUI();
         setRouteEditTool('draw');
 
         // ルート編集機能の初回起動時のみ「道筋ルート編集」タブのガイドを自動表示
@@ -1722,9 +1761,33 @@
           }
         } catch (_) {}
       } else {
+        if (discardChanges && state.preEditRouteSnapshot) {
+          const snap = state.preEditRouteSnapshot;
+          state.isCustomScratchRoute = snap.isScratch;
+          state.customOriginPos = snap.origin ? { ...snap.origin } : null;
+          state.destPos = snap.dest ? { ...snap.dest } : null;
+          state.routeCoords = snap.coords.map((c) => [...c]);
+          state.routeSteps = snap.steps.map((s) => ({ ...s }));
+          state.totalDistance = snap.distance;
+          state.totalDuration = snap.duration;
+          updateOriginInputDisplay();
+          updateUserMarkerOnMap();
+          updateDestMarkerOnMap();
+          updateRoutePolylineOnMap();
+          if (state.routeCoords.length > 0 && state.destPos) {
+            activateRouteNavigation();
+          } else {
+            els.navInstructionCard.classList.add('hidden');
+            refreshArOverlayVisibility();
+          }
+        }
+        state.preEditRouteSnapshot = null;
+        state.isRouteEditing = false;
         els.routeEditToolbar.classList.add('hidden');
         els.mapTopRightControls.classList.remove('hidden');
-        els.mapBottomLeftBar.classList.remove('hidden');
+        if (state.isRouteEditFeatureEnabled) {
+          els.mapRouteEditToggleBtn.classList.remove('hidden');
+        }
         if (map && map.dragging) map.dragging.enable();
       }
     }
@@ -2112,7 +2175,7 @@
     function updateGpsToggleUI() {
       if (state.isGpsEnabled) {
         els.gpsToggleLabel.textContent = '位置情報: ON';
-        els.toggleGpsBtn.className = 'py-2 px-2 rounded-xl bg-sky-500 text-slate-950 border border-sky-400 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition';
+        els.toggleGpsBtn.className = 'py-2 px-2 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition';
       } else {
         els.gpsToggleLabel.textContent = '位置情報: OFF';
         els.toggleGpsBtn.className = 'py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1 transition';
@@ -2258,7 +2321,7 @@
       if (state.showHeadingBar) {
         els.headingControlBar.classList.remove('hidden');
         els.toggleHeadingBarBtn.textContent = '向きバー: 表示';
-        els.toggleHeadingBarBtn.className = 'px-2.5 py-1 rounded-xl bg-sky-500 text-slate-950 text-[10px] font-extrabold transition';
+        els.toggleHeadingBarBtn.className = 'px-2.5 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[10px] font-extrabold transition';
       } else {
         els.headingControlBar.classList.add('hidden');
         els.toggleHeadingBarBtn.textContent = '向きバー: 非表示';
@@ -2545,25 +2608,33 @@
         await fetchAndBuildRoute(false);
       } finally {
         els.pairSearchSubmitBtn.disabled = false;
-        els.pairSearchSubmitBtn.innerHTML = '<span>出発地・目的地でルート検索</span>';
+        els.pairSearchSubmitBtn.innerHTML = '<span>ルート検索</span>';
       }
     }
 
     // ==================== 10. お気に入りルート保存・呼び出し・削除 ====================
-    function updateCustomRouteFeatureUI() {
-      if (state.isCustomRouteFeatureEnabled) {
-        els.toggleCustomRouteFeatureBtn.textContent = '有効';
-        els.toggleCustomRouteFeatureBtn.className = 'px-3 py-1 rounded-xl bg-sky-500 text-slate-950 text-[11px] font-extrabold shrink-0 transition';
-        els.customRouteDrawerSection.classList.remove('hidden');
-        els.drawerStartRouteEditBtn.classList.remove('hidden');
-        els.mapBottomLeftBar.classList.remove('hidden');
+    function updateRouteFeaturesUI() {
+      if (state.isRouteEditFeatureEnabled) {
+        els.toggleRouteEditFeatureBtn.textContent = '有効';
+        els.toggleRouteEditFeatureBtn.className = 'px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold shrink-0 transition';
+        els.roadSnapSettingRow.classList.remove('opacity-45', 'pointer-events-none');
+        if (!state.isRouteEditing) els.mapRouteEditToggleBtn.classList.remove('hidden');
       } else {
-        els.toggleCustomRouteFeatureBtn.textContent = '無効';
-        els.toggleCustomRouteFeatureBtn.className = 'px-3 py-1 rounded-xl bg-slate-700 text-slate-300 text-[11px] font-extrabold shrink-0 transition';
+        els.toggleRouteEditFeatureBtn.textContent = '無効';
+        els.toggleRouteEditFeatureBtn.className = 'px-3 py-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-extrabold shrink-0 transition';
+        els.roadSnapSettingRow.classList.add('opacity-45', 'pointer-events-none');
+        els.mapRouteEditToggleBtn.classList.add('hidden');
+        if (state.isRouteEditing) setRouteEditModeActive(false, true);
+      }
+
+      if (state.isRouteSaveFeatureEnabled) {
+        els.toggleRouteSaveFeatureBtn.textContent = '有効';
+        els.toggleRouteSaveFeatureBtn.className = 'px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold shrink-0 transition';
+        els.customRouteDrawerSection.classList.remove('hidden');
+      } else {
+        els.toggleRouteSaveFeatureBtn.textContent = '無効';
+        els.toggleRouteSaveFeatureBtn.className = 'px-3 py-1 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 text-[11px] font-extrabold shrink-0 transition';
         els.customRouteDrawerSection.classList.add('hidden');
-        els.drawerStartRouteEditBtn.classList.add('hidden');
-        els.mapBottomLeftBar.classList.add('hidden');
-        if (state.isRouteEditing) setRouteEditModeActive(false);
       }
     }
 
@@ -2663,11 +2734,11 @@
     // ==================== 11. ルート検索 & 別ルート提案 ====================
     function updateReroutePolicyUI() {
       if (state.autoRerouteEnabled) {
-        els.rerouteAutoBtn.className = 'py-1.5 px-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-[11px] transition';
+        els.rerouteAutoBtn.className = 'py-1.5 px-2.5 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 font-extrabold text-[11px] transition';
         els.rerouteLockBtn.className = 'py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[11px] transition';
         els.rerouteDistanceBox.classList.remove('opacity-45', 'pointer-events-none');
       } else {
-        els.rerouteLockBtn.className = 'py-1.5 px-2.5 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-[11px] transition';
+        els.rerouteLockBtn.className = 'py-1.5 px-2.5 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 font-extrabold text-[11px] transition';
         els.rerouteAutoBtn.className = 'py-1.5 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-[11px] transition';
         els.rerouteDistanceBox.classList.add('opacity-45', 'pointer-events-none');
       }
@@ -2971,20 +3042,6 @@
       const speedMps = state.routeProfile === 'driving' ? 8.3 : 1.3;
       const etaMin = Math.max(1, Math.round((remDist / speedMps) / 60));
 
-      els.nextStepDist.textContent = formatDistance(distNextTurn);
-      els.nextStepText.textContent = activeStep ? activeStep.instruction : '目的地へ向かって進みます';
-      els.totalRemainingDist.textContent = formatDistance(remDist);
-      els.totalRemainingTime.textContent = `約 ${etaMin} 分`;
-      updateTurnBadge(activeStep ? activeStep.modifier : 'straight');
-
-      if (activeStep && activeStep.type !== 'depart') {
-        if (distNextTurn <= 25) {
-          speakNavigation(`まもなく、${activeStep.instruction}`);
-        } else if (distNextTurn <= 80) {
-          speakNavigation(`およそ${Math.round(distNextTurn)}メートル先、${activeStep.instruction}`);
-        }
-      }
-
       const lookAheadIdx = Math.min(nearestIdx + 2, state.routeCoords.length - 1);
       const wp = state.routeCoords[lookAheadIdx];
       state.currentArTarget = {
@@ -2992,6 +3049,34 @@
         lng: wp[1],
         distToTarget: calcDistance(cur.lat, cur.lng, wp[0], wp[1])
       };
+
+      // 現在の向いている方位と次の誘導点との相対角度を確認し、Uターン/逆走状態なら上下の案内を統一する
+      const targetBearingNow = calcBearing(cur.lat, cur.lng, wp[0], wp[1]);
+      const relAngleNow = normalizeAngleDiff(targetBearingNow - state.heading);
+      const absAngleNow = Math.abs(Math.round(relAngleNow));
+
+      if (absAngleNow >= 145) {
+        // カーナビ式優先制御: 逆方向を向いている間は、先の左折/右折よりも先に方向転換（Uターン）で上下の指示を一致させる
+        els.nextStepDist.textContent = formatDistance(wp.distToTarget);
+        els.nextStepText.textContent = '進行方向が逆です。Uターンしてルートへ戻ります';
+        updateTurnBadge('uturn');
+      } else {
+        els.nextStepDist.textContent = formatDistance(distNextTurn);
+        els.nextStepText.textContent = activeStep ? activeStep.instruction : '目的地へ向かって進みます';
+        updateTurnBadge(activeStep ? activeStep.modifier : 'straight');
+
+        if (activeStep && activeStep.type !== 'depart') {
+          if (distNextTurn <= 25) {
+            speakNavigation(`まもなく、${activeStep.instruction}`);
+          } else if (distNextTurn <= 80) {
+            speakNavigation(`およそ${Math.round(distNextTurn)}メートル先、${activeStep.instruction}`);
+          }
+        }
+      }
+
+      els.totalRemainingDist.textContent = formatDistance(remDist);
+      els.totalRemainingTime.textContent = `約 ${etaMin} 分`;
+
       updateArNavigationHud();
     }
 
@@ -3021,7 +3106,15 @@
       const distScale = Math.max(0.76, Math.min(1.16, 1.16 - (Math.min(wp.distToTarget, 100) / 100) * 0.40));
       els.arPerspectiveStage.style.transform = `scale(${distScale.toFixed(2)})`;
 
+      // 旋回中・向き調整中も上部バナーと下部AR矢印がズレないようリアルタイム同期
+      const activeStep = state.routeSteps[Math.min(state.currentStepIndex + 1, state.routeSteps.length - 1)] || state.routeSteps[0];
+      const distNextTurn = activeStep ? calcDistance(cur.lat, cur.lng, activeStep.lat, activeStep.lng) : wp.distToTarget;
+
       if (absAngle >= 145) {
+        els.nextStepDist.textContent = formatDistance(wp.distToTarget);
+        els.nextStepText.textContent = '進行方向が逆です。Uターンしてルートへ戻ります';
+        updateTurnBadge('uturn');
+
         els.arMainArrowSvg.classList.add('hidden');
         els.arTurnRightSvg.classList.add('hidden');
         els.arTurnLeftSvg.classList.add('hidden');
@@ -3034,6 +3127,10 @@
         els.arRelativeAngle.textContent = `(後方 ${absAngle}°)`;
         state.targetArrowAngle = 0;
       } else if (rounded >= 45) {
+        els.nextStepDist.textContent = formatDistance(distNextTurn);
+        els.nextStepText.textContent = activeStep && activeStep.modifier.includes('right') ? activeStep.instruction : 'この先、右折方向へ進みます';
+        updateTurnBadge('right');
+
         els.arMainArrowSvg.classList.add('hidden');
         els.arTurnLeftSvg.classList.add('hidden');
         els.arUturnSvg.classList.add('hidden');
@@ -3046,6 +3143,10 @@
         els.arRelativeAngle.textContent = `(右折 ${rounded}°)`;
         state.targetArrowAngle = Math.min(35, (rounded - 45) * 0.35);
       } else if (rounded <= -45) {
+        els.nextStepDist.textContent = formatDistance(distNextTurn);
+        els.nextStepText.textContent = activeStep && activeStep.modifier.includes('left') ? activeStep.instruction : 'この先、左折方向へ進みます';
+        updateTurnBadge('left');
+
         els.arMainArrowSvg.classList.add('hidden');
         els.arTurnRightSvg.classList.add('hidden');
         els.arUturnSvg.classList.add('hidden');
@@ -3058,6 +3159,10 @@
         els.arRelativeAngle.textContent = `(左折 ${absAngle}°)`;
         state.targetArrowAngle = Math.max(-35, (rounded + 45) * 0.35);
       } else {
+        els.nextStepDist.textContent = formatDistance(distNextTurn);
+        els.nextStepText.textContent = activeStep ? activeStep.instruction : '目的地へ向かって進みます';
+        updateTurnBadge(activeStep ? activeStep.modifier : 'straight');
+
         els.arMainArrowSvg.classList.remove('hidden');
         els.arTurnRightSvg.classList.add('hidden');
         els.arTurnLeftSvg.classList.add('hidden');
@@ -3138,7 +3243,7 @@
         state.isMapVisible = !state.isMapVisible;
         els.mapToggleLabel.textContent = state.isMapVisible ? '地図: ON' : '地図: OFF';
         els.toggleMapBtn.className = state.isMapVisible
-          ? 'py-2 px-2 rounded-xl bg-sky-500 text-slate-950 border border-sky-400 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition'
+          ? 'py-2 px-2 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-[11px] font-extrabold flex flex-col items-center justify-center gap-1 transition'
           : 'py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 flex flex-col items-center justify-center gap-1 transition';
         applySplitLayout();
       });
@@ -3165,14 +3270,23 @@
         }
       });
       els.testVoiceBtn.addEventListener('click', () => {
-        speakNavigation('音声ルート案内のテストです。およそ50メートル先、右折方向です。', true);
+        if (!state.isVoiceEnabled || state.voiceVolume <= 0) {
+          showToast('現在消音設定です。音量を上げると音声案内が再生されます', 'warning');
+          return;
+        }
+        speakNavigation('音声ルート案内のテスト再生です。およそ50メートル先、右折方向です。', true);
       });
 
-      // 設定内: カスタムルート編集・保存機能 ON/OFF
-      els.toggleCustomRouteFeatureBtn.addEventListener('click', () => {
-        state.isCustomRouteFeatureEnabled = !state.isCustomRouteFeatureEnabled;
-        updateCustomRouteFeatureUI();
-        showToast(`ルート手動編集・保存機能を${state.isCustomRouteFeatureEnabled ? '有効' : '無効'}にしました`, 'info');
+      // 設定内: ルート手動編集機能・ルート保存機能 個別ON/OFF
+      els.toggleRouteEditFeatureBtn.addEventListener('click', () => {
+        state.isRouteEditFeatureEnabled = !state.isRouteEditFeatureEnabled;
+        updateRouteFeaturesUI();
+        showToast(`ルート手動編集機能を${state.isRouteEditFeatureEnabled ? '有効' : '無効'}にしました`, 'info');
+      });
+      els.toggleRouteSaveFeatureBtn.addEventListener('click', () => {
+        state.isRouteSaveFeatureEnabled = !state.isRouteSaveFeatureEnabled;
+        updateRouteFeaturesUI();
+        showToast(`ルート保存機能を${state.isRouteSaveFeatureEnabled ? '有効' : '無効'}にしました`, 'info');
       });
 
       // 設定内: 向き調整バー表示 & センサー感度
@@ -3262,18 +3376,13 @@
         els.destSearchInput.focus();
       });
 
-      // 別ルート調査
-      els.drawerAltRouteBtn.addEventListener('click', switchAlternativeRoute);
+      // 別ルート調査（バナー・ルート編集内）
       els.bannerAltRouteBtn.addEventListener('click', switchAlternativeRoute);
-      els.mapAltRouteBtn.addEventListener('click', switchAlternativeRoute);
+      els.routeEditAltRouteBtn.addEventListener('click', switchAlternativeRoute);
 
       // カスタムルート手動編集（なぞり描き / 地図移動 / 出発地設定 / 目的地設定 / 道路補正 / 初期ルート復元 / Undo / 全消去）
-      els.drawerStartRouteEditBtn.addEventListener('click', () => {
-        els.controlDrawer.classList.add('hidden');
-        setRouteEditModeActive(true);
-      });
       els.mapRouteEditToggleBtn.addEventListener('click', () => {
-        setRouteEditModeActive(!state.isRouteEditing);
+        setRouteEditModeActive(!state.isRouteEditing, false);
       });
       els.routeEditRoadSnapBtn.addEventListener('click', () => {
         state.roadSnapEnabled = !state.roadSnapEnabled;
@@ -3281,8 +3390,12 @@
         showToast(`道路補正を${state.roadSnapEnabled ? 'ON' : 'OFF'}にしました`, 'info');
       });
       els.routeEditDoneBtn.addEventListener('click', () => {
-        setRouteEditModeActive(false);
-        showToast('カスタムルートを確定しました', 'success');
+        setRouteEditModeActive(false, false);
+        showToast('ルート編集を確定しました', 'success');
+      });
+      els.routeEditCancelCloseBtn.addEventListener('click', () => {
+        setRouteEditModeActive(false, true);
+        showToast('ルート編集をキャンセルして戻りました', 'info');
       });
       els.routeEditToolDrawBtn.addEventListener('click', () => {
         setRouteEditTool('draw');
@@ -3331,8 +3444,8 @@
           state.routeProfile = mode;
           document.querySelectorAll('.travel-mode-btn').forEach((b) => {
             b.className = b.getAttribute('data-mode') === mode
-              ? 'travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition'
-              : 'travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition';
+              ? 'travel-mode-btn py-1.5 px-3 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition'
+              : 'travel-mode-btn py-1.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold text-xs flex items-center justify-center gap-1.5 transition';
           });
           if (state.destPos && getActiveOriginPos()) fetchAndBuildRoute(false);
         });
@@ -3372,7 +3485,7 @@
         updateGpsToggleUI();
         updateHeadingControlUI();
         updateVoiceSettingsUI();
-        updateCustomRouteFeatureUI();
+        updateRouteFeaturesUI();
         updateRoadSnapToggleUI();
         loadFavoriteRoutesFromStorage();
         updateHeading(0, false);
