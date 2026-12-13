@@ -2117,19 +2117,6 @@
         }
       }
 
-      function applyGeoSuccess(pos, modeText) {
-        clearPermissionBlocked('location');
-        state.locationFetching = false;
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
-        state.locationName = '現在地';
-        const acc = pos.coords.accuracy != null ? ` ±${Math.round(pos.coords.accuracy)}m` : '';
-        document.getElementById('hud-location').textContent =
-          `現在地 (${state.lat.toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'}, ${state.lon.toFixed(1)}°${state.lon >= 0 ? 'E' : 'W'}${acc})`;
-        setLocationButton(true);
-        showToast(`現在地を取得しました（${modeText}）`);
-      }
-
       function applyGeoError(err, contextInfo) {
         state.locationFetching = false;
         setLocationButton(false);
