@@ -308,11 +308,11 @@
     <!-- Bottom Floating Control Bar & Expandable Drawer -->
     <div class="fixed bottom-0 left-0 right-0 z-30 pb-safe px-3 sm:px-5 pointer-events-none">
       <div class="max-w-4xl mx-auto flex flex-col items-center">
-        
+
         <!-- Expandable Settings Drawer -->
         <div id="control-drawer" class="hidden w-full mb-2.5 glass-panel rounded-3xl p-4 sm:p-5 max-h-[62dvh] overflow-y-auto custom-scroll pointer-events-auto transition-all">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-            
+
             <!-- Left Column: Display Guides & Calibration -->
             <div class="space-y-4">
               <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
@@ -372,74 +372,125 @@
                 <p class="text-[10px] leading-relaxed text-slate-400">1秒あたり5〜60回の範囲でセンサー値を取り込みます。画面は連続補間で滑らかに動き、細かな揺れは姿勢フィルターで抑えます。</p>
               </div>
 
-              <!-- Star magnitude limit -->
-              <div class="bg-slate-900/55 p-3 rounded-2xl border border-slate-700/50 space-y-2">
-                <div class="flex justify-between items-center gap-2 text-xs">
-                  <span class="text-slate-300 font-medium">星の表示等級</span>
-                  <span id="label-magnitude-limit" class="font-mono text-amber-300">6.5等級まで</span>
+              <!-- Sky Render Mode: Realistic vs Fantastical Planetarium -->
+              <div class="bg-slate-900/55 p-3 rounded-2xl border border-indigo-400/35 space-y-3">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span class="text-slate-200 font-semibold flex items-center gap-1.5">
+                    <span class="inline-block w-2 h-2 rounded-full bg-indigo-400 shadow-[0_0_8px_#818cf8]"></span>
+                    星空演出モード
+                  </span>
+                  <span id="label-render-mode" class="text-[11px] font-semibold text-sky-300">リアル宇宙</span>
                 </div>
-                <input id="slider-magnitude-limit" type="range" min="1.0" max="13.0" step="0.1" value="6.5" class="w-full" />
-                <div class="flex justify-between text-[10px] text-slate-500"><span>1.0等 (明るい星)</span><span>10.0等 (従来の最大)</span><span>13.0等 (億単位相当)</span></div>
-                <p class="text-[10px] leading-relaxed text-slate-400">数値を大きくするほど暗い星まで表示します。10.0等までは従来どおり、12.5等までは微光星を追加します。13.0等では個々に描けない星を天の川の密度テクスチャに集約し、億個規模相当の鑑賞表現にします（実際の星カタログ数ではありません）。</p>
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-700/60">
+                  <button id="btn-mode-realistic" type="button" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-sky-500/30 border border-sky-400/60 text-sky-100">
+                    🔭 リアル宇宙
+                  </button>
+                  <button id="btn-mode-fantasy" type="button" class="py-1.5 px-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+                    ✨ 幻想プラネタリウム
+                  </button>
+                </div>
+
+                <!-- Realistic Mode Sub-Panel: Star Magnitude Limit -->
+                <div id="realistic-settings-wrap" class="pt-1 space-y-2 border-t border-slate-700/50">
+                  <div class="flex justify-between items-center gap-2 text-xs">
+                    <span class="text-slate-300 font-medium">星の表示等級</span>
+                    <span id="label-magnitude-limit" class="font-mono text-amber-300">6.5等級まで</span>
+                  </div>
+                  <input id="slider-magnitude-limit" type="range" min="1.0" max="13.0" step="0.1" value="6.5" class="w-full" />
+                  <div class="flex justify-between text-[10px] text-slate-500"><span>1.0等 (明るい星)</span><span>10.0等 (従来の最大)</span><span>13.0等 (億単位相当)</span></div>
+                  <p class="text-[10px] leading-relaxed text-slate-400">数値を大きくするほど暗い星まで表示します。10.0等までは従来どおり、12.5等までは微光星を追加します。13.0等では個々に描けない星を天の川の密度テクスチャに集約し、億個規模相当の鑑賞表現にします。</p>
+                </div>
+
+                <!-- Fantasy Mode Sub-Panel: 2x2 Theme Selector & Intensity -->
+                <div id="fantasy-intensity-wrap" class="hidden pt-1.5 space-y-3 border-t border-indigo-400/25">
+                  <div class="space-y-1.5">
+                    <span class="block text-[11px] font-medium text-indigo-200">空の雰囲気</span>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/65 p-1 rounded-xl border border-slate-700/60">
+                      <button id="btn-fantasy-sky-blue" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-indigo-500/35 border border-indigo-400/65 text-indigo-100">
+                        🌌 青っぽい空
+                      </button>
+                      <button id="btn-fantasy-sky-black" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+                        🌑 黒っぽい空
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <span class="block text-[11px] font-medium text-indigo-200">星の彩り</span>
+                    <div class="grid grid-cols-2 gap-1.5 bg-slate-950/65 p-1 rounded-xl border border-slate-700/60">
+                      <button id="btn-fantasy-star-colorful" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-indigo-500/35 border border-indigo-400/65 text-indigo-100">
+                        🌈 カラフルな星
+                      </button>
+                      <button id="btn-fantasy-star-white" type="button" class="py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent">
+                        🤍 白っぽい星
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    <div class="flex justify-between text-[11px]">
+                      <span class="text-indigo-200">満天の星・天の川演出の強さ</span>
+                      <span id="label-fantasy-intensity" class="font-mono text-indigo-300">100%</span>
+                    </div>
+                    <input id="slider-fantasy-intensity" type="range" min="40" max="150" step="5" value="100" class="w-full" />
+                  </div>
+
+                  <p class="text-[10px] leading-relaxed text-slate-400">
+                    光学式投影機のような無数の星屑・天の川・光学ブルーム（光の滲み）・流れ星を加えた鑑賞向けフル演出です。空の色と星の彩りの4通りを切り替えられます。
+                  </p>
+                </div>
               </div>
             </div>
 
-            <!-- Right Column: Date, Time & Seasons -->
+            <!-- Right Column: Date, Season Presets & AR Overlay Opacity -->
             <div class="space-y-4">
               <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10"/>
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                日時・季節シミュレーション
+                観測日時・季節プリセット
               </h3>
-
-              <!-- Season Presets -->
-              <div>
-                <span class="block text-[11px] text-slate-400 mb-1.5">季節の星空プリセット (21:00の夜空)</span>
-                <div class="grid grid-cols-4 gap-2">
-                  <button type="button" data-season="spring" class="season-btn py-2 rounded-xl bg-pink-500/20 hover:bg-pink-500/35 border border-pink-400/40 text-xs font-semibold text-pink-200 transition active:scale-95">
-                    🌸 春
-                  </button>
-                  <button type="button" data-season="summer" class="season-btn py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-semibold text-emerald-200 transition active:scale-95">
-                    🌌 夏
-                  </button>
-                  <button type="button" data-season="autumn" class="season-btn py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-xs font-semibold text-amber-200 transition active:scale-95">
-                    🍁 秋
-                  </button>
-                  <button type="button" data-season="winter" class="season-btn py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-xs font-semibold text-sky-200 transition active:scale-95">
-                    ❄️ 冬
-                  </button>
-                </div>
-              </div>
 
               <!-- DateTime Picker & Now Button -->
               <div class="bg-slate-900/55 p-3 rounded-2xl border border-slate-700/50 space-y-2.5">
+                <label for="input-datetime" class="text-xs text-slate-300 font-medium block">観測日時シミュレーション</label>
                 <div class="flex items-center gap-2">
-                  <input id="input-datetime" type="datetime-local" class="flex-1 bg-slate-800/90 border border-slate-600/60 rounded-xl px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-400" />
-                  <button id="btn-now" type="button" class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition active:scale-95 whitespace-nowrap">
+                  <input id="input-datetime" type="datetime-local" class="flex-1 bg-slate-800/90 border border-slate-600/70 rounded-xl px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400" />
+                  <button id="btn-now" type="button" class="px-3 py-2 rounded-xl bg-sky-500/25 hover:bg-sky-500/35 border border-sky-400/50 text-xs font-semibold text-sky-200 whitespace-nowrap transition active:scale-95">
                     現在時刻
                   </button>
                 </div>
 
-                <!-- Time-lapse Speed Controls -->
-                <div class="flex items-center justify-between pt-1">
+                <!-- Time Speed Controls -->
+                <div class="pt-1 flex items-center justify-between gap-1.5">
                   <span class="text-[11px] text-slate-400">時間経過速度:</span>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" data-speed="0" class="speed-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] font-medium text-slate-300 hover:bg-slate-700">停止</button>
-                    <button type="button" data-speed="1" class="speed-btn active px-2.5 py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-[11px] font-bold text-sky-200">1x</button>
-                    <button type="button" data-speed="600" class="speed-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] font-medium text-slate-300 hover:bg-slate-700">10分/秒</button>
-                    <button type="button" data-speed="3600" class="speed-btn px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] font-medium text-slate-300 hover:bg-slate-700">1時間/秒</button>
+                  <div class="flex items-center gap-1">
+                    <button type="button" data-speed="0" class="speed-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] text-slate-300">停止</button>
+                    <button type="button" data-speed="1" class="speed-btn active px-2 py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-[11px] font-bold text-sky-200">1x</button>
+                    <button type="button" data-speed="60" class="speed-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] text-slate-300">1分/秒</button>
+                    <button type="button" data-speed="600" class="speed-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] text-slate-300">10分/秒</button>
                   </div>
                 </div>
               </div>
 
-              <!-- Camera Opacity -->
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <div id="camera-opacity-wrap" class="hidden flex-1 items-center gap-2 bg-slate-900/55 px-3 py-1.5 rounded-xl border border-slate-700/50">
-                  <span class="text-[11px] text-slate-400 whitespace-nowrap">星空濃度</span>
-                  <input id="slider-sky-alpha" type="range" min="25" max="100" value="72" class="w-full" />
+              <!-- Seasonal Sky Presets -->
+              <div class="bg-slate-900/55 p-3 rounded-2xl border border-slate-700/50 space-y-2">
+                <span class="text-xs text-slate-300 font-medium block">季節の代表的な夜空へジャンプ (21:00)</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                  <button type="button" data-season="spring" class="season-btn py-2 px-2 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-400/35 text-xs font-medium text-pink-200 transition">🌸 春の夜空</button>
+                  <button type="button" data-season="summer" class="season-btn py-2 px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-xs font-medium text-emerald-200 transition">🌿 夏の夜空</button>
+                  <button type="button" data-season="autumn" class="season-btn py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-xs font-medium text-amber-200 transition">🍁 秋の夜空</button>
+                  <button type="button" data-season="winter" class="season-btn py-2 px-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-xs font-medium text-sky-200 transition">❄️ 冬の夜空</button>
                 </div>
+              </div>
+
+              <!-- Camera Blend Opacity (Visible when camera is ON) -->
+              <div id="camera-opacity-wrap" class="hidden bg-slate-900/55 p-3 rounded-2xl border border-sky-400/40 flex-col gap-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-sky-200 font-medium">ARカメラ合成時の星空濃さ</span>
+                  <span id="label-sky-alpha" class="font-mono text-sky-300">72%</span>
+                </div>
+                <input id="slider-sky-alpha" type="range" min="20" max="100" value="72" class="w-full" />
               </div>
             </div>
 
@@ -503,6 +554,7 @@
         locationBlocked: false,
         permModalResource: 'camera',
         permModalDevice: 'android',
+
         // センサー連動状態
         sensorEnabled: false,
         azimuth: 180.0,
@@ -531,6 +583,14 @@
         // 視野角 (FOV in degrees: 20°〜105°)
         fov: 65.0,
         starMagnitudeLimit: 6.5,
+
+        // 星空演出モード ('realistic' | 'fantasy')
+        skyRenderMode: 'realistic',
+        fantasyIntensity: 1.0,
+        fantasySkyTone: 'blue',     // 'blue' | 'black'
+        fantasyStarColor: 'colorful', // 'colorful' | 'white'
+        shootingStars: [],
+        lastShootingStarTime: 0,
 
         // 表示オプション
         showLines: true,
@@ -743,6 +803,20 @@
         BACKGROUND_STARS.push({ ra, dec, mag, spec, twinklePhase });
       }
 
+      // 幻想プラネタリウムモード専用の追加微光星・星団（満天の星屑レイヤー）
+      const FANTASY_EXTRA_STARS = [];
+      (function generateFantasyStars() {
+        const fRand = createSeededRandom(20261215);
+        for (let i = 0; i < 14000; i++) {
+          const ra = fRand() * 24.0;
+          const dec = Math.asin(2 * fRand() - 1) * (180 / Math.PI);
+          const mag = 5.2 + Math.pow(fRand(), 0.62) * 7.3;
+          const spec = SPECTRAL_TYPES[Math.floor(fRand() * SPECTRAL_TYPES.length)];
+          const twinklePhase = fRand() * Math.PI * 2;
+          FANTASY_EXTRA_STARS.push({ ra, dec, mag, spec, twinklePhase });
+        }
+      })();
+
       const MILKY_WAY_NODES = [];
       (function generateMilkyWay() {
         const ngpRa = 12.85 * 15 * Math.PI / 180;
@@ -777,6 +851,16 @@
             const mag = 10.0 + Math.pow(mwStarRand(), 0.78) * 2.5;
             const spec = SPECTRAL_TYPES[Math.floor(mwStarRand() * SPECTRAL_TYPES.length)];
             BACKGROUND_STARS.push({ ra: spreadRa, dec: spreadDec, mag, spec, twinklePhase: mwStarRand() * Math.PI * 2 });
+          }
+
+          // 幻想プラネタリウム用の濃密天の川星雲ダスト粒子
+          const fantasyMwCount = Math.round(170 * intensity);
+          for (let k = 0; k < fantasyMwCount; k++) {
+            const spreadRa = (ra + (mwStarRand() + mwStarRand() - 1.0) * 1.05 + 24) % 24;
+            const spreadDec = Math.max(-89, Math.min(89, decDeg + (mwStarRand() + mwStarRand() - 1.0) * 12));
+            const mag = 6.5 + Math.pow(mwStarRand(), 0.68) * 6.0;
+            const spec = SPECTRAL_TYPES[Math.floor(mwStarRand() * SPECTRAL_TYPES.length)];
+            FANTASY_EXTRA_STARS.push({ ra: spreadRa, dec: spreadDec, mag, spec, twinklePhase: mwStarRand() * Math.PI * 2 });
           }
         }
       })();
@@ -981,16 +1065,35 @@
           const dec = Math.asin(zeq / distAU) * RAD2DEG;
 
           bodies.push({
-            id: p.id, name: p.name, en: p.en, type: '太陽系惑星',
-            ra, dec, mag: p.mag, spec: '惑星', dist: `${distAU.toFixed(2)} AU`,
-            desc: p.desc, color: p.color, radiusScale: 1.25
+            id: p.id,
+            name: p.name,
+            en: p.en,
+            type: '惑星',
+            ra,
+            dec,
+            mag: p.mag,
+            spec: '太陽系惑星',
+            dist: `${distAU.toFixed(2)} AU`,
+            desc: p.desc,
+            color: p.color,
+            radiusScale: 1.25
           });
         });
 
         return bodies;
       }
 
-      function getStarColor(spec) {
+      function getStarColor(spec, forceWhite = false) {
+        if (forceWhite) {
+          const type = (spec || 'A')[0].toUpperCase();
+          switch (type) {
+            case 'O':
+            case 'B': return { r: 228, g: 238, b: 255, hex: '#e4eeff' };
+            case 'A':
+            case 'F': return { r: 248, g: 250, b: 255, hex: '#f8faff' };
+            default:  return { r: 255, g: 252, b: 242, hex: '#fffcf2' };
+          }
+        }
         const type = (spec || 'A')[0].toUpperCase();
         switch (type) {
           case 'O': return { r: 155, g: 185, b: 255, hex: '#9bb9ff' };
@@ -1086,6 +1189,10 @@
       const ctx = canvas.getContext('2d');
       const videoEl = document.getElementById('camera-feed');
 
+      // 幻想プラネタリウムモード用の光学ブルーム（光の滲み）オフスクリーンCanvas
+      const bloomCanvas = document.createElement('canvas');
+      const bloomCtx = bloomCanvas.getContext('2d');
+
       let canvasWidth = window.innerWidth;
       let canvasHeight = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1097,6 +1204,10 @@
         canvas.width = canvasWidth * dpr;
         canvas.height = canvasHeight * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // ブルーム用低解像度バッファ（高速かつ滑らかな光の拡散用）
+        bloomCanvas.width = Math.max(1, Math.floor(canvasWidth * 0.35));
+        bloomCanvas.height = Math.max(1, Math.floor(canvasHeight * 0.35));
       }
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
@@ -1322,7 +1433,7 @@
       });
 
       // --------------------------------------------------------------------------
-      // 8. カメラ起動 & 2段階フォールバック処理 (camera-assist.html の実装移植)
+      // 8. カメラ起動 & 2段階フォールバック処理
       // --------------------------------------------------------------------------
       const btnCamera = document.getElementById('btn-camera');
       const btnCameraText = document.getElementById('btn-camera-text');
@@ -1379,7 +1490,6 @@
           let usedFallback = false;
 
           try {
-            // 第1段階: 背面カメラ・扱いやすい標準HD解像度で取得（高解像度指定による失敗を回避）
             stream = await navigator.mediaDevices.getUserMedia({
               video: {
                 facingMode: { ideal: 'environment' },
@@ -1389,7 +1499,6 @@
               audio: false
             });
           } catch (firstErr) {
-            // 権限拒否(NotAllowedError)以外は制約なしの汎用ビデオ取得へ自動フォールバック
             if (firstErr && (firstErr.name === 'NotAllowedError' || firstErr.name === 'PermissionDeniedError')) {
               throw firstErr;
             }
@@ -1402,7 +1511,6 @@
 
           clearPermissionBlocked('camera');
           videoEl.srcObject = stream;
-          // ブラウザの自動再生ポリシーで play() が拒否されてもストリーム破棄せず続行
           try {
             await videoEl.play();
           } catch (playErr) {
@@ -1715,6 +1823,88 @@
       magnitudeSlider.addEventListener('input', updateMagnitudeLimit);
       updateMagnitudeLimit();
 
+      // 星空演出モード切り替え (リアル宇宙 vs 幻想プラネタリウム)
+      const btnModeRealistic = document.getElementById('btn-mode-realistic');
+      const btnModeFantasy = document.getElementById('btn-mode-fantasy');
+      const labelRenderMode = document.getElementById('label-render-mode');
+      const realisticSettingsWrap = document.getElementById('realistic-settings-wrap');
+      const fantasyIntensityWrap = document.getElementById('fantasy-intensity-wrap');
+      const sliderFantasyIntensity = document.getElementById('slider-fantasy-intensity');
+      const labelFantasyIntensity = document.getElementById('label-fantasy-intensity');
+      const btnFantasySkyBlue = document.getElementById('btn-fantasy-sky-blue');
+      const btnFantasySkyBlack = document.getElementById('btn-fantasy-sky-black');
+      const btnFantasyStarColorful = document.getElementById('btn-fantasy-star-colorful');
+      const btnFantasyStarWhite = document.getElementById('btn-fantasy-star-white');
+
+      function updateFantasyThemeButtons() {
+        const activeStyle = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-indigo-500/35 border border-indigo-400/65 text-indigo-100';
+        const inactiveStyle = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+
+        btnFantasySkyBlue.className = state.fantasySkyTone === 'blue' ? activeStyle : inactiveStyle;
+        btnFantasySkyBlack.className = state.fantasySkyTone === 'black' ? activeStyle : inactiveStyle;
+        btnFantasyStarColorful.className = state.fantasyStarColor === 'colorful' ? activeStyle : inactiveStyle;
+        btnFantasyStarWhite.className = state.fantasyStarColor === 'white' ? activeStyle : inactiveStyle;
+      }
+
+      btnFantasySkyBlue.addEventListener('click', () => {
+        state.fantasySkyTone = 'blue';
+        updateFantasyThemeButtons();
+        showToast('空の雰囲気: 青っぽい空（蒼穹・星雲ドーム）');
+      });
+
+      btnFantasySkyBlack.addEventListener('click', () => {
+        state.fantasySkyTone = 'black';
+        updateFantasyThemeButtons();
+        showToast('空の雰囲気: 黒っぽい空（漆黒・高コントラスト）');
+      });
+
+      btnFantasyStarColorful.addEventListener('click', () => {
+        state.fantasyStarColor = 'colorful';
+        updateFantasyThemeButtons();
+        showToast('星の彩り: カラフルな星（スペクトル色強調）');
+      });
+
+      btnFantasyStarWhite.addEventListener('click', () => {
+        state.fantasyStarColor = 'white';
+        updateFantasyThemeButtons();
+        showToast('星の彩り: 白っぽい星（純白・銀白の輝き）');
+      });
+
+      function setSkyRenderMode(mode) {
+        state.skyRenderMode = mode === 'fantasy' ? 'fantasy' : 'realistic';
+        if (state.skyRenderMode === 'fantasy') {
+          if (!DEEP_STAR_ATLAS) {
+            DEEP_STAR_ATLAS = createDeepStarAtlas();
+          }
+          labelRenderMode.textContent = '幻想プラネタリウム';
+          labelRenderMode.className = 'text-[11px] font-semibold text-indigo-300';
+          btnModeFantasy.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-indigo-500/35 border border-indigo-400/70 text-indigo-100 shadow-[0_0_12px_rgba(129,140,248,0.28)]';
+          btnModeRealistic.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+          realisticSettingsWrap.classList.add('hidden');
+          fantasyIntensityWrap.classList.remove('hidden');
+          updateFantasyThemeButtons();
+          showToast('幻想プラネタリウムモード: 4パターンの演出から選択できます');
+        } else {
+          labelRenderMode.textContent = 'リアル宇宙';
+          labelRenderMode.className = 'text-[11px] font-semibold text-sky-300';
+          btnModeRealistic.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-sky-500/30 border border-sky-400/60 text-sky-100';
+          btnModeFantasy.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+          realisticSettingsWrap.classList.remove('hidden');
+          fantasyIntensityWrap.classList.add('hidden');
+          state.shootingStars = [];
+          showToast('リアル宇宙モード: 設定等級に忠実な観測表示に戻しました');
+        }
+      }
+
+      btnModeRealistic.addEventListener('click', () => setSkyRenderMode('realistic'));
+      btnModeFantasy.addEventListener('click', () => setSkyRenderMode('fantasy'));
+
+      sliderFantasyIntensity.addEventListener('input', () => {
+        const val = Math.max(40, Math.min(150, Number(sliderFantasyIntensity.value) || 100));
+        state.fantasyIntensity = val / 100;
+        labelFantasyIntensity.textContent = `${val}%`;
+      });
+
       // --------------------------------------------------------------------------
       // 10. タッチ / マウスドラッグ & ピンチズーム操作
       // --------------------------------------------------------------------------
@@ -1863,7 +2053,7 @@
       });
 
       // --------------------------------------------------------------------------
-      // 11. UIコントロール・季節プリセット・日時イベント・位置情報 (index(1).html 移植)
+      // 11. UIコントロール・季節プリセット・日時イベント・位置情報
       // --------------------------------------------------------------------------
       const drawer = document.getElementById('control-drawer');
       const drawerChevron = document.getElementById('drawer-chevron');
@@ -1935,8 +2125,10 @@
       });
 
       document.getElementById('slider-sky-alpha').addEventListener('input', (e) => {
+        const val = parseInt(e.target.value, 10);
+        document.getElementById('label-sky-alpha').textContent = `${val}%`;
         if (state.cameraActive) {
-          state.skyOpacity = parseInt(e.target.value, 10) / 100;
+          state.skyOpacity = val / 100;
         }
       });
 
@@ -2015,7 +2207,7 @@
       });
 
       // --------------------------------------------------------------------------
-      // 位置情報ON/OFF（index (1).html のスマートリトライ＆環境事前診断を移植）
+      // 位置情報ON/OFF
       // --------------------------------------------------------------------------
       const btnGps = document.getElementById('btn-gps');
       const btnGpsText = document.getElementById('btn-gps-text');
@@ -2042,7 +2234,6 @@
       }
 
       async function reverseGeocodePlaceName(lat, lon) {
-        // 第1候補: OpenStreetMap Nominatim (日本語地名)
         try {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 5000);
@@ -2062,10 +2253,9 @@
             if (data && data.name) return data.name;
           }
         } catch (e) {
-          // ネットワークやレート制限時は第2候補へフォールバック
+          // フォールバックへ
         }
 
-        // 第2候補: BigDataCloud Reverse Geocode Client API
         try {
           const controller = new AbortController();
           const timer = setTimeout(() => controller.abort(), 5000);
@@ -2104,7 +2294,6 @@
         state.locationName = '現在地 (地名取得中...)';
         setLocationButton(true);
 
-        // 地名が判明するまでは緯度経度を表示し、地名取得後はモバイルでは地名のみを優先表示
         updateLocationHud('現在地', state.lat, state.lon, true);
         showToast(`現在地を取得しました（${modeText}）`);
 
@@ -2174,7 +2363,6 @@
           return;
         }
 
-        // 環境・権限の事前チェック (index (1).html より移植)
         let isIframe = false;
         try {
           isIframe = window.self !== window.top;
@@ -2210,17 +2398,14 @@
         btnGpsText.textContent = '測位中...';
         showToast('現在地を取得中（高精度GPS）...');
 
-        // 第1段階: 高精度GPSで取得を試行
         navigator.geolocation.getCurrentPosition(
           (pos) => applyGeoSuccess(pos, '高精度GPS'),
           (err) => {
-            // 権限拒否(code === 1)はリトライ不要のため即座に原因案内
             if (err && err.code === 1) {
               applyGeoError(err, { isIframe, policyBlocked: false });
               return;
             }
 
-            // 第2段階: タイムアウト(3)や測位不可(2)の場合、標準ネットワーク測位へ自動フォールバック
             showToast('標準ネットワーク測位に自動切替して再取得中...');
             navigator.geolocation.getCurrentPosition(
               (fallbackPos) => applyGeoSuccess(fallbackPos, '標準測位・自動切替'),
@@ -2294,30 +2479,66 @@
 
         ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
+        const isFantasy = state.skyRenderMode === 'fantasy';
+        const fBoost = isFantasy ? state.fantasyIntensity : 1.0;
+        const isBlackSky = isFantasy && state.fantasySkyTone === 'black';
+        const isWhiteStars = isFantasy && state.fantasyStarColor === 'white';
+
         if (!state.cameraActive) {
           const horizonY = projectAltAzToScreen(state.azimuth, 0, state.azimuth, state.altitude, 0, canvasWidth, canvasHeight, state.fov);
           const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-          grad.addColorStop(0, '#01030a');
-          grad.addColorStop(0.55, '#050c1f');
-          grad.addColorStop(1, '#0d1d3d');
+          if (isBlackSky) {
+            grad.addColorStop(0, '#000103');
+            grad.addColorStop(0.6, '#02040a');
+            grad.addColorStop(1, '#060913');
+          } else {
+            grad.addColorStop(0, '#01030a');
+            grad.addColorStop(0.55, '#050c1f');
+            grad.addColorStop(1, '#0d1d3d');
+          }
           ctx.fillStyle = grad;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
           if (horizonY && horizonY.y > 0 && horizonY.y < canvasHeight) {
             const airglow = ctx.createLinearGradient(0, horizonY.y - 120, 0, horizonY.y + 40);
-            airglow.addColorStop(0, 'rgba(30, 64, 135, 0)');
-            airglow.addColorStop(0.7, 'rgba(37, 84, 165, 0.22)');
-            airglow.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+            if (isBlackSky) {
+              airglow.addColorStop(0, 'rgba(12, 18, 36, 0)');
+              airglow.addColorStop(0.7, 'rgba(15, 23, 42, 0.14)');
+              airglow.addColorStop(1, 'rgba(5, 8, 18, 0.92)');
+            } else {
+              airglow.addColorStop(0, 'rgba(30, 64, 135, 0)');
+              airglow.addColorStop(0.7, 'rgba(37, 84, 165, 0.22)');
+              airglow.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
+            }
             ctx.fillStyle = airglow;
             ctx.fillRect(0, horizonY.y - 120, canvasWidth, 160);
           }
         } else {
-          ctx.fillStyle = `rgba(2, 6, 18, ${state.skyOpacity * 0.48})`;
+          ctx.fillStyle = isBlackSky
+            ? `rgba(0, 2, 8, ${Math.min(0.85, state.skyOpacity * 0.68)})`
+            : `rgba(2, 6, 18, ${state.skyOpacity * 0.48})`;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         }
 
         const lst = getLocalSiderealTime(state.simTime, state.lon);
         const globalAlpha = state.skyOpacity;
+
+        // 幻想プラネタリウムモード時のドーム空間・星雲の立体的な彩り（青っぽい空のとき強調、黒っぽい空のときは漆黒を保つ）
+        if (isFantasy && !isBlackSky && !state.cameraActive) {
+          const nebulaGlow = ctx.createRadialGradient(
+            canvasWidth * 0.5,
+            canvasHeight * 0.36,
+            10,
+            canvasWidth * 0.5,
+            canvasHeight * 0.45,
+            Math.max(canvasWidth, canvasHeight) * 0.9
+          );
+          nebulaGlow.addColorStop(0, `rgba(68, 122, 225, ${0.24 * fBoost})`);
+          nebulaGlow.addColorStop(0.45, `rgba(104, 76, 196, ${0.15 * fBoost})`);
+          nebulaGlow.addColorStop(1, 'rgba(2, 6, 23, 0)');
+          ctx.fillStyle = nebulaGlow;
+          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+        }
 
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -2328,20 +2549,36 @@
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
           if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || pt.x < -150 || pt.x > canvasWidth + 150 || pt.y < -150 || pt.y > canvasHeight + 150) continue;
 
-          const bandRadius = Math.max(1, (Math.min(canvasWidth, canvasHeight) * 0.16) * (65 / state.fov));
+          const bandRadius = Math.max(1, (Math.min(canvasWidth, canvasHeight) * (isFantasy ? 0.25 : 0.16)) * (65 / state.fov));
           const mwGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, bandRadius);
-          const alpha = 0.042 * node.intensity * globalAlpha;
-          mwGrad.addColorStop(0, `rgba(165, 195, 245, ${alpha})`);
-          mwGrad.addColorStop(0.5, `rgba(125, 155, 220, ${alpha * 0.55})`);
-          mwGrad.addColorStop(1, 'rgba(100, 130, 200, 0)');
+          const alpha = (isFantasy ? (isBlackSky ? 0.105 : 0.135) * fBoost : 0.042) * node.intensity * globalAlpha;
+          if (isFantasy) {
+            if (isBlackSky) {
+              mwGrad.addColorStop(0, `rgba(235, 240, 250, ${Math.min(0.36, alpha)})`);
+              mwGrad.addColorStop(0.42, `rgba(195, 205, 225, ${Math.min(0.20, alpha * 0.62)})`);
+              mwGrad.addColorStop(1, 'rgba(140, 150, 175, 0)');
+            } else {
+              mwGrad.addColorStop(0, `rgba(210, 228, 255, ${Math.min(0.42, alpha)})`);
+              mwGrad.addColorStop(0.38, `rgba(148, 176, 255, ${Math.min(0.28, alpha * 0.75)})`);
+              mwGrad.addColorStop(0.72, `rgba(124, 102, 220, ${Math.min(0.16, alpha * 0.42)})`);
+              mwGrad.addColorStop(1, 'rgba(80, 105, 190, 0)');
+            }
+          } else {
+            mwGrad.addColorStop(0, `rgba(165, 195, 245, ${alpha})`);
+            mwGrad.addColorStop(0.5, `rgba(125, 155, 220, ${alpha * 0.55})`);
+            mwGrad.addColorStop(1, 'rgba(100, 130, 200, 0)');
+          }
           ctx.fillStyle = mwGrad;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, bandRadius, 0, Math.PI * 2);
           ctx.fill();
 
-          if (state.starMagnitudeLimit >= 13 && DEEP_STAR_ATLAS) {
+          if ((state.starMagnitudeLimit >= 13 || isFantasy) && DEEP_STAR_ATLAS) {
             const tileSize = 128;
-            ctx.globalAlpha = (0.32 + node.intensity * 0.28) * globalAlpha;
+            const atlasStrength = isFantasy
+              ? Math.min(0.95, (0.62 + node.intensity * 0.48) * fBoost)
+              : (0.32 + node.intensity * 0.28);
+            ctx.globalAlpha = atlasStrength * globalAlpha;
             ctx.drawImage(
               DEEP_STAR_ATLAS,
               (i % 10) * tileSize,
@@ -2364,30 +2601,122 @@
 
         const timeSec = now * 0.001;
         const fovScale = Math.pow(65 / state.fov, 0.25);
+        const effectiveMagLimit = isFantasy
+          ? Math.max(state.starMagnitudeLimit, 11.2)
+          : state.starMagnitudeLimit;
+
         for (let i = 0; i < BACKGROUND_STARS.length; i++) {
           const s = BACKGROUND_STARS[i];
-          if (s.mag > state.starMagnitudeLimit) continue;
+          if (s.mag > effectiveMagLimit) continue;
           const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
           if (alt < -2) continue;
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
           if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
 
-          const twinkle = 0.76 + 0.24 * Math.sin(timeSec * 2.5 + s.twinklePhase);
+          const twinkle = isFantasy
+            ? (0.76 + 0.24 * Math.sin(timeSec * 3.2 + s.twinklePhase))
+            : (0.76 + 0.24 * Math.sin(timeSec * 2.5 + s.twinklePhase));
           const baseBrightness = s.mag <= 6.5
             ? Math.max(0.22, (6.8 - s.mag) / 3.8)
             : Math.max(0.14, 0.34 - (s.mag - 6.5) * 0.055);
-          const brightness = baseBrightness * twinkle * globalAlpha;
+          const brightness = Math.min(1.0, baseBrightness * (isFantasy ? (1.85 * fBoost) : 1.0) * twinkle * globalAlpha);
           const baseRadius = s.mag <= 6.5
             ? Math.max(0.65, (6.6 - s.mag) * 0.38)
             : Math.max(0.45, 0.78 - (s.mag - 6.5) * 0.09);
-          const radius = baseRadius * fovScale;
-          const col = getStarColor(s.spec);
+          const radius = baseRadius * fovScale * (isFantasy ? (1.95 * Math.pow(fBoost, 0.28)) : 1.0);
+          const col = getStarColor(s.spec, isWhiteStars);
 
-          ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness})`;
-          if (radius <= 1.05) {
+          if (!isFantasy && radius <= 1.05) {
+            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness})`;
             const sz = radius * 1.9;
             ctx.fillRect(pt.x - radius, pt.y - radius, sz, sz);
           } else {
+            // 幻想モードで比較的明るい星（6.8等以下）には柔らかな光輪も付与
+            if (isFantasy && s.mag <= 6.8 && radius >= 1.45) {
+              ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness * 0.24})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, radius * 2.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness})`;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isFantasy && s.mag <= 5.6) {
+              ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1.0, brightness * 0.92)})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, radius * 0.52, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // 幻想プラネタリウムモード時の追加星レイヤー（チリ感を減らし、粒立ちと光の輪を強調）
+        if (isFantasy) {
+          const fantasyStride = 2; // 密度を整理して1粒ごとの存在感を際立たせる
+          const fantasyLimit = Math.min(
+            FANTASY_EXTRA_STARS.length,
+            Math.floor(FANTASY_EXTRA_STARS.length * Math.min(1.0, fBoost * 0.85))
+          );
+          for (let i = 0; i < fantasyLimit; i += fantasyStride) {
+            const s = FANTASY_EXTRA_STARS[i];
+            const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
+            if (alt < -2) continue;
+            const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+            if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
+
+            const twinkle = 0.72 + 0.28 * Math.sin(timeSec * 3.5 + s.twinklePhase);
+            const isHeroSparkle = (i % 14 === 0);
+            const alpha = Math.min(
+              1.0,
+              (isHeroSparkle ? 0.88 : (0.52 + (12.5 - s.mag) * 0.09)) * fBoost * twinkle * globalAlpha
+            );
+            const radius = (isHeroSparkle
+              ? Math.max(2.1, (13.0 - s.mag) * 0.36)
+              : Math.max(1.35, (13.2 - s.mag) * 0.28)) * fovScale * Math.pow(fBoost, 0.25);
+            const col = getStarColor(s.spec, isWhiteStars);
+
+            if (isHeroSparkle) {
+              ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha * 0.26})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, radius * 3.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isHeroSparkle) {
+              ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1.0, alpha * 0.95)})`;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, radius * 0.5, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // 幻想プラネタリウムモード時の追加微光星レイヤー（大きく明るい満天の星屑演出）
+        if (isFantasy) {
+          const fantasyCount = Math.min(
+            FANTASY_EXTRA_STARS.length,
+            Math.floor(FANTASY_EXTRA_STARS.length * Math.min(1.0, fBoost * 0.9))
+          );
+          for (let i = 0; i < fantasyCount; i++) {
+            const s = FANTASY_EXTRA_STARS[i];
+            const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
+            if (alt < -2) continue;
+            const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+            if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
+
+            const twinkle = 0.68 + 0.32 * Math.sin(timeSec * 3.8 + s.twinklePhase);
+            const alpha = Math.min(1.0, (0.42 + (12.5 - s.mag) * 0.09) * fBoost * twinkle * globalAlpha);
+            const radius = Math.max(1.05, (13.2 - s.mag) * 0.24) * fovScale * Math.pow(fBoost, 0.2);
+            const col = getStarColor(s.spec, isWhiteStars);
+
+            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
             ctx.fill();
@@ -2397,10 +2726,10 @@
         const starScreenCache = {};
         state.projectedObjects = [];
 
-        BRIGHT_STARS.forEach((star, idx) => {
+        BRIGHT_STARS.forEach((star) => {
           const { alt, az } = raDecToAltAz(star.ra, star.dec, lst, state.lat);
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          const visible = star.mag <= state.starMagnitudeLimit;
+          const visible = star.mag <= effectiveMagLimit;
           starScreenCache[star.id] = { pt, alt, az, star, visible };
 
           if (visible && pt && alt >= -5 && pt.x >= -30 && pt.x <= canvasWidth + 30 && pt.y >= -30 && pt.y <= canvasHeight + 30) {
@@ -2416,8 +2745,10 @@
 
         if (state.showLines) {
           ctx.save();
-          ctx.strokeStyle = `rgba(96, 165, 250, ${0.42 * globalAlpha})`;
-          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = isFantasy
+            ? `rgba(129, 178, 255, ${0.52 * globalAlpha})`
+            : `rgba(96, 165, 250, ${0.42 * globalAlpha})`;
+          ctx.lineWidth = isFantasy ? 1.4 : 1.25;
           ctx.lineCap = 'round';
 
           CONSTELLATIONS.forEach(c => {
@@ -2439,24 +2770,28 @@
         Object.values(starScreenCache).forEach(({ pt, alt, star, visible }, idx) => {
           if (!visible || !pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
 
-          const col = getStarColor(star.spec);
-          const twinkle = 0.9 + 0.1 * Math.sin(timeSec * 3.1 + idx * 1.7);
+          const col = getStarColor(star.spec, isWhiteStars);
+          const twinkle = isFantasy
+            ? (0.86 + 0.14 * Math.sin(timeSec * 3.7 + idx * 1.7))
+            : (0.9 + 0.1 * Math.sin(timeSec * 3.1 + idx * 1.7));
           const zoomBoost = Math.pow(65 / state.fov, 0.35);
-          const coreRadius = Math.max(1.5, (4.3 - star.mag) * 0.95) * zoomBoost;
-          const haloRadius = Math.max(1, coreRadius * (star.mag < 1.5 ? 5.2 : 3.2));
+          const fantasySizeScale = isFantasy ? (1.95 * Math.pow(fBoost, 0.4)) : 1.0;
+          const coreRadius = Math.max(1.5, (4.3 - star.mag) * 0.95) * zoomBoost * fantasySizeScale;
+          const haloRadius = Math.max(1, coreRadius * (star.mag < 1.5 ? (isFantasy ? 12.0 : 5.2) : (isFantasy ? 8.2 : 3.2)));
 
           const haloGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloRadius);
-          haloGrad.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${0.85 * twinkle * globalAlpha})`);
-          haloGrad.addColorStop(0.35, `rgba(${col.r}, ${col.g}, ${col.b}, ${0.28 * twinkle * globalAlpha})`);
+          haloGrad.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, (isFantasy ? 1.0 : 0.85) * twinkle * globalAlpha)})`);
+          haloGrad.addColorStop(0.28, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(0.92, (isFantasy ? 0.68 : 0.28) * twinkle * globalAlpha)})`);
+          haloGrad.addColorStop(0.62, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(0.55, (isFantasy ? 0.30 : 0.0) * twinkle * globalAlpha)})`);
           haloGrad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
           ctx.fillStyle = haloGrad;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, haloRadius, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.98 * globalAlpha})`;
+          ctx.fillStyle = `rgba(255, 255, 255, ${0.99 * globalAlpha})`;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, coreRadius * 0.65, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, coreRadius * 0.78, 0, Math.PI * 2);
           ctx.fill();
 
           if (state.selectedObject && state.selectedObject.id === star.id) {
@@ -2469,6 +2804,25 @@
             ctx.fillText(star.name, pt.x + coreRadius + 5, pt.y + 4);
           }
         });
+
+        // 幻想プラネタリウムモード時の流れ星（シューティングスター）演出
+        if (isFantasy) {
+          updateAndDrawShootingStars(now, dt, globalAlpha);
+        }
+
+        // 幻想プラネタリウムモード時の光学ブルーム（光の滲み）ポストプロセス
+        if (isFantasy && bloomCtx && bloomCanvas.width > 0 && bloomCanvas.height > 0) {
+          ctx.save();
+          bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
+          bloomCtx.filter = `blur(${Math.round(8 + 5 * fBoost)}px) brightness(${(1.15 + 0.25 * fBoost).toFixed(2)})`;
+          bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
+          bloomCtx.filter = 'none';
+
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = Math.min(0.88, 0.56 * fBoost * globalAlpha);
+          ctx.drawImage(bloomCanvas, 0, 0, canvasWidth, canvasHeight);
+          ctx.restore();
+        }
 
         const solarBodies = getSolarSystemBodies(state.simTime);
         solarBodies.forEach(body => {
@@ -2650,6 +3004,54 @@
           ctx.stroke();
         });
 
+        ctx.restore();
+      }
+
+      function updateAndDrawShootingStars(now, dt, alpha) {
+        if (now - state.lastShootingStarTime > 3800 && state.shootingStars.length < 2 && Math.random() < 0.03) {
+          state.lastShootingStarTime = now;
+          const startX = canvasWidth * (0.15 + Math.random() * 0.7);
+          const startY = canvasHeight * (0.08 + Math.random() * 0.35);
+          const angle = (25 + Math.random() * 130) * DEG2RAD;
+          const speed = 360 + Math.random() * 260;
+          state.shootingStars.push({
+            x: startX,
+            y: startY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0,
+            maxLife: 0.65 + Math.random() * 0.35
+          });
+        }
+
+        if (!state.shootingStars.length) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        for (let i = state.shootingStars.length - 1; i >= 0; i--) {
+          const m = state.shootingStars[i];
+          m.life += dt;
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.life >= m.maxLife) {
+            state.shootingStars.splice(i, 1);
+            continue;
+          }
+          const progress = m.life / m.maxLife;
+          const fade = Math.sin(progress * Math.PI);
+          const tailX = m.x - m.vx * 0.14;
+          const tailY = m.y - m.vy * 0.14;
+          const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+          grad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * fade * alpha})`);
+          grad.addColorStop(0.4, `rgba(165, 210, 255, ${0.55 * fade * alpha})`);
+          grad.addColorStop(1, 'rgba(125, 175, 255, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2.0;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(tailX, tailY);
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
