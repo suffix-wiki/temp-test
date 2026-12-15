@@ -182,7 +182,7 @@
           <span class="text-slate-500">|</span>
           <span id="hud-location" class="truncate max-w-[175px] sm:max-w-none">種子島宇宙センター <span class="hidden sm:inline text-slate-400">(30.4°N, 131.0°E)</span></span>
           <button id="btn-permission-guide" type="button" class="hidden ml-1 px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-[10px] sm:text-[11px] font-semibold text-amber-200 transition active:scale-95 whitespace-nowrap">
-            権限ガイド
+            設定ガイド
           </button>
         </div>
 
@@ -251,13 +251,18 @@
           <!-- Populated dynamically via JS -->
         </div>
 
+        <!-- Browser Security Note for Direct OS Settings -->
+        <p class="mt-2.5 text-[11px] text-slate-400 leading-relaxed">
+          ※ Webブラウザのセキュリティ制限により、ページから端末の「設定」アプリを直接開くことはできないため、上記の手順で有効化後に「再試行する」を押してください。
+        </p>
+
         <!-- Action Buttons -->
-        <div class="mt-4 flex flex-wrap items-center justify-end gap-2.5">
+        <div class="mt-3.5 flex flex-wrap items-center justify-end gap-2.5">
           <button id="btn-perm-later" type="button" class="px-4 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-200 transition active:scale-95">
-            あとで / 夜空モードで続行
+            あとで / デフォルト地点で続行
           </button>
           <button id="btn-perm-retry" type="button" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-lg shadow-sky-500/20 transition active:scale-95">
-            再試行する
+            設定後に再試行する
           </button>
         </div>
       </div>
@@ -1142,7 +1147,7 @@
         }
         state.blockedResource = resource;
         permGuideBtn.classList.remove('hidden');
-        permGuideBtn.textContent = resource === 'location' ? '位置情報ガイド' : 'カメラ権限ガイド';
+        permGuideBtn.textContent = resource === 'location' ? '位置情報設定ガイド' : 'カメラ権限ガイド';
       }
 
       function clearPermissionBlocked(resource) {
@@ -1158,7 +1163,7 @@
           permGuideBtn.classList.add('hidden');
         } else {
           permGuideBtn.classList.remove('hidden');
-          permGuideBtn.textContent = state.blockedResource === 'location' ? '位置情報ガイド' : 'カメラ権限ガイド';
+          permGuideBtn.textContent = state.blockedResource === 'location' ? '位置情報設定ガイド' : 'カメラ権限ガイド';
         }
       }
 
@@ -1172,55 +1177,55 @@
               'Chromeのアドレスバー左側にある「設定（または鍵・スライダー）」アイコンをタップします。',
               '「権限」または「サイトの権限」を開き、「カメラ」を「許可」に変更します。',
               '表示されない場合は、Chrome右上の「︙」＞「設定」＞「サイトの設定」＞「カメラ」からこのサイトを許可してください。',
-              '設定変更後、下の「再試行する」をタップしてください（反映されない場合はページを再読み込みしてください）。'
+              '設定変更後、下の「設定後に再試行する」をタップしてください（反映されない場合はページを再読み込みしてください）。'
             ],
             ios: [
               'Safariの場合はアドレスバー左側の「AA / ページ設定」＞「Webサイトの設定」＞「カメラ」から「許可」を選択します。',
               'iPhone全体の「設定」アプリを開き、「Safari」または「Chrome」＞「カメラ」が「許可」になっているか確認します。',
               'iOSのChromeをご利用の場合、サイトごとの権限メニューが出ないときはiOS設定や別タブでの開き直しをお試しください。',
-              '変更後、下の「再試行する」をタップしてください。'
+              '変更後、下の「設定後に再試行する」をタップしてください。'
             ],
             pc: [
               'ブラウザのアドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックします。',
               '「カメラ」の項目を「許可」に変更します（変更後に再読み込みが必要な場合があります）。',
-              '「リセット」や「権限のリセット」がある場合は押してから、下の「再試行する」をクリックしてください。'
+              '「リセット」や「権限のリセット」がある場合は押してから、下の「設定後に再試行する」をクリックしてください。'
             ]
           }
         },
         location: {
           noun: '位置情報',
-          title: '位置情報の権限がブロックされています',
-          subtitle: '一度「ブロック」や「許可しない」を選択すると、測位がすぐ失敗することがあります。以下の手順で「許可」に変更してください。',
+          title: '位置情報を取得できませんでした（端末設定・権限の確認）',
+          subtitle: '端末本体の「位置情報（GPS）」がOFFになっているか、ブラウザ側で位置情報の許可がブロックされています。下の2点をご確認ください。',
           steps: {
             android: [
-              'Chromeのアドレスバー左側にある「設定（または鍵・スライダー）」アイコンをタップします。',
-              '「権限」または「サイトの権限」を開き、「位置情報」を「許可」に変更します。',
-              '端末の「設定」＞「位置情報」がONになっていることもあわせてご確認ください。',
-              '設定変更後、下の「再試行する」をタップしてください。'
+              '【端末本体】画面上端から下にスワイプ（クイック設定パネル）し、「位置情報」アイコンがON（青色など）になっているか確認します（または「設定」＞「位置情報」をON）。',
+              '【ブラウザ権限】Chromeのアドレスバー左側の「設定（または鍵・スライダー）」アイコン＞「権限」＞「位置情報」を「許可」にします。',
+              '【Chrome全体設定】Chrome右上の「︙」＞「設定」＞「サイトの設定」＞「位置情報」がONになっているかも確認してください。',
+              '設定をONにしたあと、下の「設定後に再試行する」をタップしてください。'
             ],
             ios: [
-              'iPhoneの「設定」アプリ＞「プライバシーとセキュリティ」＞「位置情報サービス」をONにします。',
-              '同じ画面で「SafariのWebサイト」（または「Chrome」）を選び、「このAppの使用中」または「次回または確認を求める」を選択します。',
-              '設定変更後、下の「再試行する」をタップして現在地を再取得してください。'
+              '【端末本体】iPhoneの「設定」アプリ＞「プライバシーとセキュリティ」＞「位置情報サービス」がON（緑色）になっているか確認します。',
+              '【ブラウザ権限】同じ「位置情報サービス」画面の一覧から「SafariのWebサイト」（または「Chrome」）を選び、「このAppの使用中」または「次回または確認を求める」を選択します。',
+              '【サイト個別設定】Safariの場合はアドレスバー左の「AA / ページ設定」＞「Webサイトの設定」＞「位置情報」も「許可」にしてください。',
+              '設定をONにしたあと、下の「設定後に再試行する」をタップしてください。'
             ],
             pc: [
-              'ブラウザのアドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックします。',
-              '「位置情報」の項目を「許可」に変更します。',
-              'OS側（Windowsの「位置情報」設定やmacOSの「プライバシーとセキュリティ」＞「位置情報サービス」）でブラウザが許可されているかも確認し、「再試行する」をクリックしてください。'
+              '【OS本体】Windowsは「設定」＞「プライバシーとセキュリティ」＞「位置情報」、Macは「システム設定」＞「プライバシーとセキュリティ」＞「位置情報サービス」をONにし、ブラウザを許可します。',
+              '【ブラウザ権限】アドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックし、「位置情報」を「許可」に変更します。',
+              '設定変更後、下の「設定後に再試行する」をクリックしてください。'
             ]
           }
         }
       };
 
-      function renderPermissionModal() {
+      function renderPermissionModal(customTitle, customSubtitle) {
         const resKey = state.permModalResource === 'location' ? 'location' : 'camera';
         const devKey = state.permModalDevice || 'android';
         const guide = PERMISSION_GUIDES[resKey];
         const steps = guide.steps[devKey] || guide.steps.android;
 
-        permTitleEl.textContent = guide.title;
-        permSubtitleEl.textContent = guide.subtitle;
-
+        permTitleEl.textContent = customTitle || guide.title;
+        permSubtitleEl.textContent = customSubtitle || guide.subtitle;
         if (isRunningInIframe()) {
           permIframeNoticeEl.classList.remove('hidden');
         } else {
@@ -1262,10 +1267,10 @@
         });
       }
 
-      function openPermissionModal(resource) {
+      function openPermissionModal(resource, customTitle, customSubtitle) {
         state.permModalResource = resource === 'location' ? 'location' : 'camera';
         state.permModalDevice = detectDefaultDeviceTab();
-        renderPermissionModal();
+        renderPermissionModal(customTitle, customSubtitle);
         permBackdrop.classList.remove('hidden');
       }
 
@@ -2121,23 +2126,38 @@
         state.locationFetching = false;
         setLocationButton(false);
         const code = err && typeof err.code === 'number' ? err.code : 0;
+        markPermissionBlocked('location');
 
         if (code === 1) {
-          markPermissionBlocked('location');
           if (contextInfo.policyBlocked) {
             showToast('埋め込みフレーム(iframe)の制限により位置情報がブロックされています。', 3500);
           } else if (contextInfo.isIframe) {
             showToast('プレビュー枠(iframe)の制限で位置情報が拒否されました。手順ガイドを表示します。', 3500);
           } else {
-            showToast('位置情報がブロックされています。ブラウザ設定の復元手順を表示します。', 3500);
+            showToast('位置情報の権限がブロックされています。設定手順を表示します。', 3500);
           }
-          openPermissionModal('location');
+          openPermissionModal(
+            'location',
+            '位置情報の権限がブロックされています',
+            'ブラウザまたは端末の設定で位置情報の許可がオフになっています。以下の手順で「許可」に変更してから再試行してください。'
+          );
         } else if (code === 2) {
-          showToast('現在地を特定できませんでした（測位不可）。Wi-FiをONにするか窓際でお試しください。', 4500);
+          showToast('端末の位置情報(GPS)がOFFか測位できない状態です。設定ガイドを表示します。', 4000);
+          openPermissionModal(
+            'location',
+            '端末の位置情報(GPS)がOFFになっている可能性があります',
+            '現在地を特定できませんでした。端末本体の「位置情報サービス」がONになっているか、およびブラウザの位置情報権限を確認してください。'
+          );
         } else if (code === 3) {
-          showToast('位置情報の取得がタイムアウトしました。電波状況を確認して再度お試しください。', 4500);
+          showToast('測位がタイムアウトしました。端末の位置情報ON・権限設定をご確認ください。', 4000);
+          openPermissionModal(
+            'location',
+            '現在地の取得がタイムアウトしました',
+            '端末の位置情報(GPS)がOFFになっている場合や、屋内・電波状況によって測位が完了しないことがあります。以下の設定をご確認ください。'
+          );
         } else {
-          showToast(`位置情報を取得できませんでした (${err && err.message ? err.message : '不明なエラー'})`, 4500);
+          showToast(`位置情報を取得できませんでした (${err && err.message ? err.message : '不明なエラー'})`, 4000);
+          openPermissionModal('location');
         }
       }
 
