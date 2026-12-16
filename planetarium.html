@@ -401,7 +401,7 @@
                   <p class="text-[10px] leading-relaxed text-slate-400">数値を大きくするほど暗い星まで表示します。10.0等までは従来どおり、12.5等までは微光星を追加します。13.0等では個々に描けない星を天の川の密度テクスチャに集約し、億個規模相当の鑑賞表現にします。</p>
                 </div>
 
-                <!-- Fantasy Mode Sub-Panel: 2x2 Theme Selector & Intensity -->
+                <!-- Fantasy Mode Sub-Panel: 2x2 Theme Selector & Star Count/Brightness -->
                 <div id="fantasy-intensity-wrap" class="hidden pt-1.5 space-y-3 border-t border-indigo-400/25">
                   <div class="space-y-1.5">
                     <span class="block text-[11px] font-medium text-indigo-200">空の雰囲気</span>
@@ -429,14 +429,15 @@
 
                   <div class="space-y-1.5">
                     <div class="flex justify-between text-[11px]">
-                      <span class="text-indigo-200">満天の星・天の川演出の強さ</span>
+                      <span class="text-indigo-200">星の数・明るさ</span>
                       <span id="label-fantasy-intensity" class="font-mono text-indigo-300">100%</span>
                     </div>
-                    <input id="slider-fantasy-intensity" type="range" min="40" max="150" step="5" value="100" class="w-full" />
+                    <input id="slider-fantasy-intensity" type="range" min="40" max="200" step="5" value="100" class="w-full" />
+                    <div class="flex justify-between text-[10px] text-slate-500"><span>40% (控えめ)</span><span>100% (標準)</span><span class="text-indigo-300/90">150〜200% (眩い煌めき)</span></div>
                   </div>
 
                   <p class="text-[10px] leading-relaxed text-slate-400">
-                    光学式投影機のような無数の星屑・天の川・光学ブルーム（光の滲み）・流れ星を加えた鑑賞向けフル演出です。空の色と星の彩りの4通りを切り替えられます。
+                    光学式投影機のような無数の星屑・天の川・自然な光の滲み（ブルーム）・流れ星を加えた鑑賞向けフル演出です。150〜200%では自然な輪郭のまま眩しさと星々の繊細な煌めきが増します。
                   </p>
                 </div>
               </div>
@@ -499,12 +500,15 @@
 
         <!-- Compact Bottom Pill Bar -->
         <div class="glass-panel rounded-full px-3 py-2 flex items-center gap-2 sm:gap-3 pointer-events-auto shadow-2xl">
-          <!-- Quick Constellation Toggle -->
-          <button id="quick-constellation" type="button" class="px-3 py-1.5 rounded-full bg-sky-500/25 border border-sky-400/50 text-xs font-semibold text-sky-200 flex items-center gap-1.5 transition active:scale-95">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+          <!-- Fullscreen Toggle Button -->
+          <button id="btn-fullscreen" type="button" class="px-3 py-1.5 rounded-full bg-slate-800/85 hover:bg-slate-700/85 border border-slate-600/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+            <svg id="icon-fullscreen-enter" class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
             </svg>
-            <span>星座ガイド</span>
+            <svg id="icon-fullscreen-exit" class="hidden w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4"/>
+            </svg>
+            <span id="btn-fullscreen-text">全画面</span>
           </button>
 
           <!-- Quick Zoom Out / In -->
@@ -807,10 +811,10 @@
       const FANTASY_EXTRA_STARS = [];
       (function generateFantasyStars() {
         const fRand = createSeededRandom(20261215);
-        for (let i = 0; i < 14000; i++) {
+        for (let i = 0; i < 16000; i++) {
           const ra = fRand() * 24.0;
           const dec = Math.asin(2 * fRand() - 1) * (180 / Math.PI);
-          const mag = 5.2 + Math.pow(fRand(), 0.62) * 7.3;
+          const mag = 5.0 + Math.pow(fRand(), 0.60) * 7.5;
           const spec = SPECTRAL_TYPES[Math.floor(fRand() * SPECTRAL_TYPES.length)];
           const twinklePhase = fRand() * Math.PI * 2;
           FANTASY_EXTRA_STARS.push({ ra, dec, mag, spec, twinklePhase });
@@ -854,11 +858,11 @@
           }
 
           // 幻想プラネタリウム用の濃密天の川星雲ダスト粒子
-          const fantasyMwCount = Math.round(170 * intensity);
+          const fantasyMwCount = Math.round(190 * intensity);
           for (let k = 0; k < fantasyMwCount; k++) {
             const spreadRa = (ra + (mwStarRand() + mwStarRand() - 1.0) * 1.05 + 24) % 24;
             const spreadDec = Math.max(-89, Math.min(89, decDeg + (mwStarRand() + mwStarRand() - 1.0) * 12));
-            const mag = 6.5 + Math.pow(mwStarRand(), 0.68) * 6.0;
+            const mag = 6.2 + Math.pow(mwStarRand(), 0.65) * 6.3;
             const spec = SPECTRAL_TYPES[Math.floor(mwStarRand() * SPECTRAL_TYPES.length)];
             FANTASY_EXTRA_STARS.push({ ra: spreadRa, dec: spreadDec, mag, spec, twinklePhase: mwStarRand() * Math.PI * 2 });
           }
@@ -1083,7 +1087,7 @@
         return bodies;
       }
 
-      function getStarColor(spec, forceWhite = false) {
+      function getStarColor(spec, forceWhite = false, vividBoost = 0) {
         if (forceWhite) {
           const type = (spec || 'A')[0].toUpperCase();
           switch (type) {
@@ -1095,16 +1099,26 @@
           }
         }
         const type = (spec || 'A')[0].toUpperCase();
+        let base;
         switch (type) {
-          case 'O': return { r: 155, g: 185, b: 255, hex: '#9bb9ff' };
-          case 'B': return { r: 185, g: 210, b: 255, hex: '#b9d2ff' };
-          case 'A': return { r: 235, g: 242, b: 255, hex: '#ebf2ff' };
-          case 'F': return { r: 255, g: 250, b: 235, hex: '#fffaeb' };
-          case 'G': return { r: 255, g: 236, b: 179, hex: '#ffecb3' };
-          case 'K': return { r: 255, g: 198, b: 130, hex: '#ffc682' };
-          case 'M': return { r: 255, g: 155, b: 115, hex: '#ff9b73' };
-          default:  return { r: 240, g: 245, b: 255, hex: '#f0f5ff' };
+          case 'O': base = { r: 135, g: 175, b: 255, hex: '#87afff' }; break;
+          case 'B': base = { r: 165, g: 202, b: 255, hex: '#a5caff' }; break;
+          case 'A': base = { r: 215, g: 235, b: 255, hex: '#d7ebff' }; break;
+          case 'F': base = { r: 255, g: 245, b: 205, hex: '#fff5cd' }; break;
+          case 'G': base = { r: 255, g: 224, b: 145, hex: '#ffe091' }; break;
+          case 'K': base = { r: 255, g: 180, b: 95, hex: '#ffb45f' }; break;
+          case 'M': base = { r: 255, g: 128, b: 95, hex: '#ff805f' }; break;
+          default:  base = { r: 225, g: 238, b: 255, hex: '#e1eeff' }; break;
         }
+        if (vividBoost > 0) {
+          // 150〜200%のカラフル設定では、各スペクトル色の彩度を引き上げて宝石のような色彩の輝きにする
+          const mean = (base.r + base.g + base.b) / 3;
+          const sat = 1 + vividBoost * 0.65;
+          base.r = Math.max(0, Math.min(255, Math.round(mean + (base.r - mean) * sat)));
+          base.g = Math.max(0, Math.min(255, Math.round(mean + (base.g - mean) * sat)));
+          base.b = Math.max(0, Math.min(255, Math.round(mean + (base.b - mean) * sat)));
+        }
+        return base;
       }
 
       function getCompassLabel(azDeg) {
@@ -1190,8 +1204,8 @@
       const videoEl = document.getElementById('camera-feed');
 
       // 幻想プラネタリウムモード用の光学ブルーム（光の滲み）オフスクリーンCanvas
-      const bloomCanvas = document.createElement('canvas');
-      const bloomCtx = bloomCanvas.getContext('2d');
+      const bloomTightCanvas = document.createElement('canvas');
+      const bloomTightCtx = bloomTightCanvas.getContext('2d');
 
       let canvasWidth = window.innerWidth;
       let canvasHeight = window.innerHeight;
@@ -1205,16 +1219,26 @@
         canvas.height = canvasHeight * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        // ブルーム用低解像度バッファ（高速かつ滑らかな光の拡散用）
-        bloomCanvas.width = Math.max(1, Math.floor(canvasWidth * 0.35));
-        bloomCanvas.height = Math.max(1, Math.floor(canvasHeight * 0.35));
+        // コンパクトで自然な光の滲み（ブルーム）用バッファ
+        bloomTightCanvas.width = Math.max(1, Math.floor(canvasWidth * 0.5));
+        bloomTightCanvas.height = Math.max(1, Math.floor(canvasHeight * 0.5));
       }
       window.addEventListener('resize', resizeCanvas);
       resizeCanvas();
 
+      // --------------------------------------------------------------------------
+      // 8. UIイベント・カメラ・GPS・センサー制御
+      // --------------------------------------------------------------------------
+      const hudDirection = document.getElementById('hud-direction');
+      const hudAltitude = document.getElementById('hud-altitude');
+      const hudFov = document.getElementById('hud-fov');
+      const hudDatetime = document.getElementById('hud-datetime');
+      const hudLocation = document.getElementById('hud-location');
+      const toastBox = document.getElementById('toast-box');
       let toastTimer = null;
-      function showToast(msg, duration = 3500) {
-        const toastBox = document.getElementById('toast-box');
+
+      function showToast(msg, duration = 3200) {
+        if (!toastBox) return;
         toastBox.textContent = msg;
         toastBox.classList.remove('hidden');
         clearTimeout(toastTimer);
@@ -1223,705 +1247,671 @@
         }, duration);
       }
 
-      // --------------------------------------------------------------------------
-      // 権限リカバリーガイドモーダル (Permission Recovery Guide)
-      // --------------------------------------------------------------------------
-      const permBackdrop = document.getElementById('permission-modal-backdrop');
-      const permGuideBtn = document.getElementById('btn-permission-guide');
-      const permTitleEl = document.getElementById('perm-modal-title');
-      const permSubtitleEl = document.getElementById('perm-modal-subtitle');
-      const permIframeNoticeEl = document.getElementById('perm-iframe-notice');
-      const permStepsEl = document.getElementById('perm-steps-container');
-      const permResCamBtn = document.getElementById('perm-tab-res-camera');
-      const permResLocBtn = document.getElementById('perm-tab-res-location');
+      function updateHudTelemetry() {
+        const normAz = ((state.azimuth % 360) + 360) % 360;
+        if (hudDirection) hudDirection.textContent = `${getCompassLabel(normAz)} (${Math.round(normAz)}°)`;
+        if (hudAltitude) hudAltitude.textContent = `高度 ${state.altitude >= 0 ? '+' : ''}${Math.round(state.altitude)}°`;
+        if (hudFov) hudFov.textContent = `視野 ${Math.round(state.fov)}°`;
+      }
 
-      function isRunningInIframe() {
-        try {
-          return window.self !== window.top;
-        } catch (e) {
-          return true;
+      function formatDateTimeDisplay(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${y}/${m}/${day} ${hh}:${mm}`;
+      }
+
+      function formatDateTimeInput(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${y}-${m}-${day}T${hh}:${mm}`;
+      }
+
+      function updateHudDateTime() {
+        if (hudDatetime) hudDatetime.textContent = formatDateTimeDisplay(state.simTime);
+      }
+
+      function updateHudLocation() {
+        if (!hudLocation) return;
+        const latStr = `${Math.abs(state.lat).toFixed(1)}°${state.lat >= 0 ? 'N' : 'S'}`;
+        const lonStr = `${Math.abs(state.lon).toFixed(1)}°${state.lon >= 0 ? 'E' : 'W'}`;
+        if (state.locationName) {
+          hudLocation.innerHTML = `${state.locationName} <span class="hidden sm:inline text-slate-400">(${latStr}, ${lonStr})</span>`;
+        } else {
+          hudLocation.textContent = `${latStr}, ${lonStr}`;
         }
       }
 
-      function detectDefaultDeviceTab() {
+      // 情報カード更新
+      const infoCard = document.getElementById('info-card');
+      function openInfoCard(obj) {
+        state.selectedObject = obj;
+        document.getElementById('info-type').textContent = obj.type;
+        document.getElementById('info-name').textContent = obj.name;
+        document.getElementById('info-subname').textContent = obj.en;
+        document.getElementById('info-mag').textContent = `${obj.mag.toFixed(2)} 等`;
+        document.getElementById('info-spec').textContent = obj.spec;
+        document.getElementById('info-desc').textContent = obj.desc;
+        updateInfoCardLive(obj);
+        infoCard.classList.remove('hidden');
+      }
+
+      function updateInfoCardLive(obj) {
+        const normAz = ((obj.az % 360) + 360) % 360;
+        document.getElementById('info-az').textContent = `${normAz.toFixed(1)}° (${getCompassLabel(normAz)})`;
+        document.getElementById('info-alt').textContent = `${obj.alt >= 0 ? '+' : ''}${obj.alt.toFixed(1)}°`;
+      }
+
+      document.getElementById('btn-close-info').addEventListener('click', () => {
+        state.selectedObject = null;
+        infoCard.classList.add('hidden');
+      });
+
+      // 権限リカバリーガイドモーダル
+      const permBackdrop = document.getElementById('permission-modal-backdrop');
+      const permTitle = document.getElementById('perm-modal-title');
+      const permSubtitle = document.getElementById('perm-modal-subtitle');
+      const permStepsContainer = document.getElementById('perm-steps-container');
+      const permIframeNotice = document.getElementById('perm-iframe-notice');
+      const btnPermGuide = document.getElementById('btn-permission-guide');
+
+      function detectDefaultDevice() {
         const ua = navigator.userAgent || '';
         if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
         if (/Android/i.test(ua)) return 'android';
         return 'pc';
       }
+      state.permModalDevice = detectDefaultDevice();
 
-      function markPermissionBlocked(resource) {
-        if (resource === 'camera') {
-          state.cameraBlocked = true;
-        } else if (resource === 'location') {
-          state.locationBlocked = true;
-        }
-        state.blockedResource = resource;
-        permGuideBtn.classList.remove('hidden');
-        permGuideBtn.textContent = resource === 'location' ? '位置情報設定ガイド' : 'カメラ権限ガイド';
-      }
-
-      function clearPermissionBlocked(resource) {
-        if (resource === 'camera') {
-          state.cameraBlocked = false;
-        } else if (resource === 'location') {
-          state.locationBlocked = false;
-        }
-        if (state.blockedResource === resource) {
-          state.blockedResource = state.cameraBlocked ? 'camera' : (state.locationBlocked ? 'location' : null);
-        }
-        if (!state.cameraBlocked && !state.locationBlocked) {
-          permGuideBtn.classList.add('hidden');
-        } else {
-          permGuideBtn.classList.remove('hidden');
-          permGuideBtn.textContent = state.blockedResource === 'location' ? '位置情報設定ガイド' : 'カメラ権限ガイド';
-        }
-      }
-
-      const PERMISSION_GUIDES = {
+      const PERM_STEPS_DATA = {
         camera: {
-          noun: 'カメラ',
-          title: 'カメラの権限がブロックされています',
-          subtitle: '一度「ブロック」や「許可しない」を選択すると、再度ボタンを押しても確認ダイアログが表示されないことがあります。以下の手順で「許可」に変更してください。',
-          steps: {
-            android: [
-              'Chromeのアドレスバー左側にある「設定（または鍵・スライダー）」アイコンをタップします。',
-              '「権限」または「サイトの権限」を開き、「カメラ」を「許可」に変更します。',
-              '表示されない場合は、Chrome右上の「︙」＞「設定」＞「サイトの設定」＞「カメラ」からこのサイトを許可してください。',
-              '設定変更後、下の「設定後に再試行する」をタップしてください（反映されない場合はページを再読み込みしてください）。'
-            ],
-            ios: [
-              'Safariの場合はアドレスバー左側の「AA / ページ設定」＞「Webサイトの設定」＞「カメラ」から「許可」を選択します。',
-              'iPhone全体の「設定」アプリを開き、「Safari」または「Chrome」＞「カメラ」が「許可」になっているか確認します。',
-              'iOSのChromeをご利用の場合、サイトごとの権限メニューが出ないときはiOS設定や別タブでの開き直しをお試しください。',
-              '変更後、下の「設定後に再試行する」をタップしてください。'
-            ],
-            pc: [
-              'ブラウザのアドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックします。',
-              '「カメラ」の項目を「許可」に変更します（変更後に再読み込みが必要な場合があります）。',
-              '「リセット」や「権限のリセット」がある場合は押してから、下の「設定後に再試行する」をクリックしてください。'
-            ]
-          }
+          android: [
+            'ブラウザ上部のアドレスバー左端にある「鍵マーク」または「設定アイコン」をタップします。',
+            '「権限」または「サイトの設定」をタップし、「カメラ」を選択します。',
+            '「許可」に切り替えたあと、下の「設定後に再試行する」を押してください。'
+          ],
+          ios: [
+            'アドレスバー左端の「ぁあ」または「設定アイコン」をタップし、「Webサイトの設定」を開きます。',
+            '「カメラ」を「確認」または「許可」に変更します。',
+            'それでも起動しない場合は、iPhoneの「設定」アプリ ＞ Safari（またはChrome）＞「カメラ」を確認してください。'
+          ],
+          pc: [
+            'アドレスバー左側の「サイト情報を表示（鍵・スライダーアイコン）」をクリックします。',
+            '「カメラ」のスイッチをオン（許可）に切り替えます。',
+            '下の「設定後に再試行する」ボタンをクリックしてカメラを起動します。'
+          ]
         },
         location: {
-          noun: '位置情報',
-          title: '位置情報を取得できませんでした（端末設定・権限の確認）',
-          subtitle: '端末本体の「位置情報（GPS）」がOFFになっているか、ブラウザ側で位置情報の許可がブロックされています。下の2点をご確認ください。',
-          steps: {
-            android: [
-              '【端末本体】画面上端から下にスワイプ（クイック設定パネル）し、「位置情報」アイコンがON（青色など）になっているか確認します（または「設定」＞「位置情報」をON）。',
-              '【ブラウザ権限】Chromeのアドレスバー左側の「設定（または鍵・スライダー）」アイコン＞「権限」＞「位置情報」を「許可」にします。',
-              '【Chrome全体設定】Chrome右上の「︙」＞「設定」＞「サイトの設定」＞「位置情報」がONになっているかも確認してください。',
-              '設定をONにしたあと、下の「設定後に再試行する」をタップしてください。'
-            ],
-            ios: [
-              '【端末本体】iPhoneの「設定」アプリ＞「プライバシーとセキュリティ」＞「位置情報サービス」がON（緑色）になっているか確認します。',
-              '【ブラウザ権限】同じ「位置情報サービス」画面の一覧から「SafariのWebサイト」（または「Chrome」）を選び、「このAppの使用中」または「次回または確認を求める」を選択します。',
-              '【サイト個別設定】Safariの場合はアドレスバー左の「AA / ページ設定」＞「Webサイトの設定」＞「位置情報」も「許可」にしてください。',
-              '設定をONにしたあと、下の「設定後に再試行する」をタップしてください。'
-            ],
-            pc: [
-              '【OS本体】Windowsは「設定」＞「プライバシーとセキュリティ」＞「位置情報」、Macは「システム設定」＞「プライバシーとセキュリティ」＞「位置情報サービス」をONにし、ブラウザを許可します。',
-              '【ブラウザ権限】アドレスバー左側にある「鍵（または表示設定・調整）」アイコンをクリックし、「位置情報」を「許可」に変更します。',
-              '設定変更後、下の「設定後に再試行する」をクリックしてください。'
-            ]
-          }
+          android: [
+            '画面上から下へスワイプしてクイック設定パネルを開き、「位置情報（GPS）」がONになっているか確認します。',
+            '次にブラウザのアドレスバー左端のアイコン ＞「権限」＞「位置情報」を「許可」に変更します。',
+            '設定後、下の「設定後に再試行する」をタップしてください。'
+          ],
+          ios: [
+            'iPhoneの「設定」アプリ ＞「プライバシーとセキュリティ」＞「位置情報サービス」がONか確認します。',
+            '同じ画面の一覧から「SafariのWebサイト」（またはChrome）を選び、「このAppの使用中のみ許可」＋「正確な位置情報」をONにします。',
+            'ブラウザに戻り、下の「設定後に再試行する」をタップしてください。'
+          ],
+          pc: [
+            'OS側の位置情報サービス（Windows「設定 ＞ プライバシーとセキュリティ ＞ 位置情報」/ Mac「システム設定 ＞ プライバシーとセキュリティ ＞ 位置情報サービス」）がONか確認します。',
+            'ブラウザのアドレスバー左側のアイコンをクリックし、「位置情報」を「許可」に切り替えます。',
+            '下の「設定後に再試行する」をクリックして測位を再実行します。'
+          ]
         }
       };
 
-      function renderPermissionModal(customTitle, customSubtitle) {
-        const resKey = state.permModalResource === 'location' ? 'location' : 'camera';
-        const devKey = state.permModalDevice || 'android';
-        const guide = PERMISSION_GUIDES[resKey];
-        const steps = guide.steps[devKey] || guide.steps.android;
+      function renderPermissionGuide() {
+        const res = state.permModalResource;
+        const dev = state.permModalDevice;
+        permTitle.textContent = res === 'camera'
+          ? 'カメラの権限を有効にしてください'
+          : '位置情報サービス・ブラウザ権限を確認してください';
+        permSubtitle.textContent = res === 'camera'
+          ? 'ブラウザの設定でカメラがブロックされています。お使いの端末の手順で「許可」に変更してください。'
+          : '端末本体の位置情報（GPS）がOFFになっているか、ブラウザの位置情報権限が拒否されています。';
 
-        permTitleEl.textContent = customTitle || guide.title;
-        permSubtitleEl.textContent = customSubtitle || guide.subtitle;
-        if (isRunningInIframe()) {
-          permIframeNoticeEl.classList.remove('hidden');
+        const tabCam = document.getElementById('perm-tab-res-camera');
+        const tabLoc = document.getElementById('perm-tab-res-location');
+        if (res === 'camera') {
+          tabCam.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
+          tabLoc.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
         } else {
-          permIframeNoticeEl.classList.add('hidden');
+          tabLoc.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
+          tabCam.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
         }
 
-        if (resKey === 'camera') {
-          permResCamBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
-          permResLocBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
-        } else {
-          permResLocBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition bg-sky-500/25 text-sky-200 border border-sky-400/50';
-          permResCamBtn.className = 'flex-1 py-1.5 px-3 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
-        }
-
-        document.querySelectorAll('.perm-device-tab').forEach(tab => {
-          if (tab.dataset.deviceTab === devKey) {
-            tab.classList.add('active');
-          } else {
-            tab.classList.remove('active');
-          }
+        document.querySelectorAll('.perm-device-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.deviceTab === dev);
         });
 
-        permStepsEl.innerHTML = '';
-        steps.forEach((text, index) => {
-          const row = document.createElement('div');
-          row.className = 'flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed';
+        let inIframe = false;
+        try { inIframe = window.self !== window.top; } catch (e) { inIframe = true; }
+        permIframeNotice.classList.toggle('hidden', !inIframe);
 
-          const numBadge = document.createElement('span');
-          numBadge.className = 'w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5';
-          numBadge.textContent = String(index + 1);
-
-          const desc = document.createElement('p');
-          desc.className = 'flex-1 text-slate-200';
-          desc.textContent = text;
-
-          row.appendChild(numBadge);
-          row.appendChild(desc);
-          permStepsEl.appendChild(row);
-        });
+        const steps = PERM_STEPS_DATA[res][dev] || [];
+        permStepsContainer.innerHTML = steps.map((text, idx) => `
+          <div class="flex items-start gap-2.5 text-xs text-slate-200 leading-relaxed">
+            <span class="w-5 h-5 rounded-full bg-sky-500/25 border border-sky-400/50 text-sky-200 font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+            <p>${text}</p>
+          </div>
+        `).join('');
       }
 
-      function openPermissionModal(resource, customTitle, customSubtitle) {
-        state.permModalResource = resource === 'location' ? 'location' : 'camera';
-        state.permModalDevice = detectDefaultDeviceTab();
-        renderPermissionModal(customTitle, customSubtitle);
+      function openPermissionGuide(resource = 'camera') {
+        state.permModalResource = resource;
+        btnPermGuide.classList.remove('hidden');
+        renderPermissionGuide();
         permBackdrop.classList.remove('hidden');
       }
 
-      function closePermissionModal() {
+      function closePermissionGuide() {
         permBackdrop.classList.add('hidden');
       }
 
-      permResCamBtn.addEventListener('click', () => {
+      document.getElementById('perm-tab-res-camera').addEventListener('click', () => {
         state.permModalResource = 'camera';
-        renderPermissionModal();
+        renderPermissionGuide();
       });
-
-      permResLocBtn.addEventListener('click', () => {
+      document.getElementById('perm-tab-res-location').addEventListener('click', () => {
         state.permModalResource = 'location';
-        renderPermissionModal();
+        renderPermissionGuide();
       });
-
-      document.querySelectorAll('.perm-device-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-          state.permModalDevice = tab.dataset.deviceTab;
-          renderPermissionModal();
+      document.querySelectorAll('.perm-device-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.permModalDevice = btn.dataset.deviceTab;
+          renderPermissionGuide();
         });
       });
-
-      document.getElementById('btn-close-perm-modal').addEventListener('click', closePermissionModal);
-      document.getElementById('btn-perm-later').addEventListener('click', closePermissionModal);
-      permBackdrop.addEventListener('click', (e) => {
-        if (e.target === permBackdrop) {
-          closePermissionModal();
-        }
-      });
-
-      permGuideBtn.addEventListener('click', () => {
-        openPermissionModal(state.blockedResource || (state.locationBlocked ? 'location' : 'camera'));
-      });
-
-      document.getElementById('btn-perm-retry').addEventListener('click', async () => {
-        const targetRes = state.permModalResource;
-        closePermissionModal();
-        if (targetRes === 'location') {
-          if (!state.locationEnabled && !state.locationFetching) {
-            await startLocationLookup();
-          }
+      document.getElementById('btn-close-perm-modal').addEventListener('click', closePermissionGuide);
+      document.getElementById('btn-perm-later').addEventListener('click', closePermissionGuide);
+      btnPermGuide.addEventListener('click', () => openPermissionGuide(state.blockedResource || 'camera'));
+      document.getElementById('btn-perm-retry').addEventListener('click', () => {
+        closePermissionGuide();
+        if (state.permModalResource === 'camera') {
+          startCamera();
         } else {
-          if (!state.cameraActive) {
-            await toggleCamera();
-          }
+          requestGeolocation();
         }
       });
 
-      // --------------------------------------------------------------------------
-      // 8. カメラ起動 & 2段階フォールバック処理
-      // --------------------------------------------------------------------------
+      // カメラ起動・停止
       const btnCamera = document.getElementById('btn-camera');
       const btnCameraText = document.getElementById('btn-camera-text');
       const cameraOpacityWrap = document.getElementById('camera-opacity-wrap');
 
-      function stopCameraStream() {
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('このブラウザはカメラ機能に対応していません。');
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          videoEl.srcObject = stream;
+          await videoEl.play();
+          videoEl.classList.add('active');
+          state.cameraActive = true;
+          state.cameraBlocked = false;
+          state.skyOpacity = Number(document.getElementById('slider-sky-alpha').value) / 100;
+          btnCameraText.textContent = 'カメラ停止';
+          btnCamera.classList.add('border-sky-400/70', 'bg-sky-950/60');
+          cameraOpacityWrap.classList.remove('hidden');
+          cameraOpacityWrap.classList.add('flex');
+          showToast('ARカメラを起動しました。端末を夜空に向けてください。');
+        } catch (err) {
+          state.cameraActive = false;
+          state.cameraBlocked = true;
+          state.blockedResource = 'camera';
+          btnCameraText.textContent = 'カメラ起動';
+          openPermissionGuide('camera');
+        }
+      }
+
+      function stopCamera() {
         if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(track => track.stop());
+          videoEl.srcObject.getTracks().forEach(t => t.stop());
           videoEl.srcObject = null;
         }
         videoEl.classList.remove('active');
         state.cameraActive = false;
         state.skyOpacity = 1.0;
         btnCameraText.textContent = 'カメラ起動';
-        btnCamera.classList.remove('border-sky-400', 'bg-sky-500/25');
+        btnCamera.classList.remove('border-sky-400/70', 'bg-sky-950/60');
         cameraOpacityWrap.classList.add('hidden');
         cameraOpacityWrap.classList.remove('flex');
+        showToast('カメラを停止しました。');
       }
 
-      async function toggleCamera() {
+      btnCamera.addEventListener('click', () => {
         if (state.cameraActive) {
-          stopCameraStream();
-          showToast('カメラをオフにしました (夜空モード)');
-          return;
+          stopCamera();
+        } else {
+          startCamera();
         }
+      });
 
-        if (!window.isSecureContext) {
-          showToast('HTTPSまたはlocalhost以外の環境ではカメラ機能は制限されます。', 4500);
-          return;
-        }
-
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('お使いのブラウザはカメラ機能に対応していません。夜空モードで動作します。');
-          return;
-        }
-
-        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
-          try {
-            const camPerm = await navigator.permissions.query({ name: 'camera' });
-            if (camPerm && camPerm.state === 'denied') {
-              markPermissionBlocked('camera');
-              showToast('カメラ権限がブロックされています。復元手順ガイドを表示します。', 3500);
-              openPermissionModal('camera');
-              return;
-            }
-          } catch (permErr) {
-            // Safari等で name:'camera' が未対応の場合は getUserMedia へ進む
-          }
-        }
-
-        btnCameraText.textContent = '起動中...';
+      // 逆ジオコーディング（地名取得）
+      async function reverseGeocodePlaceName(lat, lon) {
         try {
-          let stream = null;
-          let usedFallback = false;
-
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({
-              video: {
-                facingMode: { ideal: 'environment' },
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-              },
-              audio: false
-            });
-          } catch (firstErr) {
-            if (firstErr && (firstErr.name === 'NotAllowedError' || firstErr.name === 'PermissionDeniedError')) {
-              throw firstErr;
-            }
-            stream = await navigator.mediaDevices.getUserMedia({
-              video: true,
-              audio: false
-            });
-            usedFallback = true;
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=ja`, {
+            headers: { 'Accept': 'application/json' }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const addr = data.address || {};
+            const pref = addr.province || addr.state || '';
+            const city = addr.city || addr.ward || addr.town || addr.village || addr.county || '';
+            const combined = `${pref} ${city}`.trim();
+            if (combined) return combined;
           }
+        } catch (e) { /* fallback */ }
 
-          clearPermissionBlocked('camera');
-          videoEl.srcObject = stream;
-          try {
-            await videoEl.play();
-          } catch (playErr) {
-            console.warn('Video play warning:', playErr);
+        try {
+          const res2 = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ja`);
+          if (res2.ok) {
+            const data2 = await res2.json();
+            const pref = data2.principalSubdivision || '';
+            const city = data2.city || data2.locality || '';
+            const combined = `${pref} ${city}`.trim();
+            if (combined) return combined;
           }
-
-          videoEl.classList.add('active');
-          state.cameraActive = true;
-          state.skyOpacity = parseInt(document.getElementById('slider-sky-alpha').value, 10) / 100;
-          btnCameraText.textContent = 'カメラ稼働中';
-          btnCamera.classList.add('border-sky-400', 'bg-sky-500/25');
-          cameraOpacityWrap.classList.remove('hidden');
-          cameraOpacityWrap.classList.add('flex');
-          showToast(
-            usedFallback
-              ? 'カメラを起動しました（標準モード）。空に端末を向けてみてください。'
-              : '背面カメラを起動しました！空に端末を向けてみてください。'
-          );
-        } catch (err) {
-          console.warn('Camera access failed:', err);
-          stopCameraStream();
-          const errName = err && err.name ? err.name : '';
-          if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
-            markPermissionBlocked('camera');
-            showToast('カメラの権限が拒否されています。ブラウザ設定の復元手順を表示します。', 3500);
-            openPermissionModal('camera');
-          } else if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-            showToast('使用可能なカメラが見つかりませんでした。夜空モードで動作します。', 4000);
-          } else if (errName === 'NotReadableError' || errName === 'TrackStartError') {
-            showToast('他のアプリがカメラを使用中のため起動できませんでした。', 4000);
-          } else {
-            showToast(`カメラを起動できませんでした (${errName || '不明なエラー'})。夜空モードで動作します。`, 4000);
-          }
-        }
+        } catch (e) { /* ignore */ }
+        return '';
       }
-      btnCamera.addEventListener('click', toggleCamera);
 
-      // --------------------------------------------------------------------------
-      // 9. デバイス方位センサー連動 (DeviceOrientation API)
-      // --------------------------------------------------------------------------
+      // 位置情報（GPS）制御
+      const btnGps = document.getElementById('btn-gps');
+      const btnGpsText = document.getElementById('btn-gps-text');
+
+      async function applyGeoSuccess(pos) {
+        state.lat = pos.coords.latitude;
+        state.lon = pos.coords.longitude;
+        state.locationEnabled = true;
+        state.locationFetching = false;
+        state.locationBlocked = false;
+        btnGpsText.textContent = '位置情報: ON';
+        btnGps.classList.add('border-rose-400/70', 'bg-rose-950/50');
+
+        const place = await reverseGeocodePlaceName(state.lat, state.lon);
+        state.locationName = place || '';
+        updateHudLocation();
+        showToast(place ? `現在地（${place}）の星空に更新しました。` : '現在地の緯度・経度を取得しました。');
+      }
+
+      function requestGeolocation() {
+        if (!navigator.geolocation) {
+          showToast('このブラウザは位置情報に対応していません。');
+          return;
+        }
+        state.locationFetching = true;
+        btnGpsText.textContent = '位置情報: 取得中...';
+        navigator.geolocation.getCurrentPosition(
+          applyGeoSuccess,
+          () => {
+            navigator.geolocation.getCurrentPosition(
+              applyGeoSuccess,
+              () => {
+                state.locationFetching = false;
+                state.locationEnabled = false;
+                state.locationBlocked = true;
+                state.blockedResource = 'location';
+                btnGpsText.textContent = '位置情報: OFF';
+                openPermissionGuide('location');
+              },
+              { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+            );
+          },
+          { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
+        );
+      }
+
+      btnGps.addEventListener('click', () => {
+        if (state.locationEnabled) {
+          state.locationEnabled = false;
+          state.lat = 30.4006;
+          state.lon = 130.97765;
+          state.locationName = '種子島宇宙センター';
+          btnGpsText.textContent = '位置情報: OFF';
+          btnGps.classList.remove('border-rose-400/70', 'bg-rose-950/50');
+          updateHudLocation();
+          showToast('位置情報をOFFにし、デフォルト地点（種子島）に戻しました。');
+        } else {
+          requestGeolocation();
+        }
+      });
+
+      // デバイス方位センサー連動
       const btnSensor = document.getElementById('btn-sensor');
       const btnSensorText = document.getElementById('btn-sensor-text');
 
-      function shortestAngleDiff(to, from) {
-        return ((to - from + 540) % 360) - 180;
-      }
-
-      function normalizeAngle(deg) {
-        return (deg % 360 + 360) % 360;
-      }
-
-      function median(values) {
-        if (!values.length) return null;
-        const sorted = [...values].sort((a, b) => a - b);
-        return sorted[Math.floor(sorted.length / 2)];
-      }
-
-      function medianAngleDegrees(values) {
-        if (!values.length) return null;
-        const reference = values[values.length - 1];
-        const sorted = values
-          .map(v => reference + shortestAngleDiff(v, reference))
-          .sort((a, b) => a - b);
-        return normalizeAngle(sorted[Math.floor(sorted.length / 2)]);
-      }
-
-      function smoothingAlpha(cutoffHz, dt) {
-        const safeCutoff = Math.max(0.01, cutoffHz);
-        const tau = 1 / (2 * Math.PI * safeCutoff);
-        return 1 / (1 + tau / Math.max(0.001, dt));
-      }
-
-      function oneEuroFilter(value, key, now, isAngle = false) {
-        let filter = state.sensorFilters[key];
-        if (!filter) {
-          filter = { value, derivative: 0, lastTime: now };
-          state.sensorFilters[key] = filter;
-          return value;
-        }
-
-        const dt = Math.max(0.001, Math.min(0.25, (now - filter.lastTime) / 1000));
-        const delta = isAngle ? shortestAngleDiff(value, filter.value) : value - filter.value;
-        const rawDerivative = delta / dt;
-        const derivativeAlpha = smoothingAlpha(1.0, dt);
-        filter.derivative += derivativeAlpha * (rawDerivative - filter.derivative);
-
-        const minCutoff = 0.8;
-        const beta = 0.06;
-        const dynamicCutoff = minCutoff + beta * Math.abs(filter.derivative);
-        const valueAlpha = smoothingAlpha(dynamicCutoff, dt);
-        filter.value += valueAlpha * delta;
-        filter.lastTime = now;
-        return isAngle ? normalizeAngle(filter.value) : filter.value;
-      }
-
-      function getDeviceCameraPose(event) {
-        const alpha = event.alpha;
-        const beta = event.beta;
-        const gamma = event.gamma;
-        if (![alpha, beta, gamma].every(v => typeof v === 'number' && Number.isFinite(v))) return null;
-
-        const toRad = Math.PI / 180;
-        const a = alpha * toRad;
-        const b = beta * toRad;
-        const g = gamma * toRad;
-        const cA = Math.cos(a), sA = Math.sin(a);
-        const cB = Math.cos(b), sB = Math.sin(b);
-        const cG = Math.cos(g), sG = Math.sin(g);
-
-        const m11 = cA * cG - sA * sB * sG;
-        const m12 = -cB * sA;
-        const m13 = cG * sA * sB + cA * sG;
-        const m21 = cG * sA + cA * sB * sG;
-        const m22 = cA * cB;
-        const m23 = sA * sG - cA * cG * sB;
-        const m31 = -cB * sG;
-        const m32 = sB;
-        const m33 = cB * cG;
-
-        let east = -m13;
-        let north = -m23;
-        let up = -m33;
-
-        let upEast = m12, upNorth = m22, upUp = m32;
-        let rightEast = m11, rightNorth = m21, rightUp = m31;
-
-        if (typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading)) {
-          const rawHeading = normalizeAngle(Math.atan2(east, north) / toRad);
-          const yawCorrection = shortestAngleDiff(event.webkitCompassHeading, rawHeading) * toRad;
-          const c = Math.cos(yawCorrection), si = Math.sin(yawCorrection);
-          const rotateHorizontal = (n, e) => ({
-            north: n * c - e * si,
-            east: n * si + e * c
-          });
-          const cameraNE = rotateHorizontal(north, east);
-          north = cameraNE.north; east = cameraNE.east;
-          const screenUpNE = rotateHorizontal(upNorth, upEast);
-          upNorth = screenUpNE.north; upEast = screenUpNE.east;
-          const screenRightNE = rotateHorizontal(rightNorth, rightEast);
-          rightNorth = screenRightNE.north; rightEast = screenRightNE.east;
-        }
-
-        const horizontalLength = Math.hypot(east, north);
-        let azimuth = normalizeAngle(Math.atan2(east, north) / toRad);
-        const altitude = Math.atan2(up, horizontalLength) / toRad;
-
-        const screenAngle = ((screen.orientation && screen.orientation.angle) ?? window.orientation ?? 0) * toRad;
-        const screenUpNorth = upNorth * Math.cos(screenAngle) + rightNorth * Math.sin(screenAngle);
-        const screenUpEast = upEast * Math.cos(screenAngle) + rightEast * Math.sin(screenAngle);
-        const screenUpUp = upUp * Math.cos(screenAngle) + rightUp * Math.sin(screenAngle);
-
-        const azR = azimuth * toRad;
-        const altR = altitude * toRad;
-        const rightN = -Math.sin(azR), rightE = Math.cos(azR);
-        const idealUpN = -Math.sin(altR) * Math.cos(azR);
-        const idealUpE = -Math.sin(altR) * Math.sin(azR);
-        const idealUpU = Math.cos(altR);
-        const screenUpDotRight = screenUpNorth * rightN + screenUpEast * rightE;
-        const screenUpDotIdeal = screenUpNorth * idealUpN + screenUpEast * idealUpE + screenUpUp * idealUpU;
-        const roll = Math.atan2(screenUpDotRight, screenUpDotIdeal) / toRad;
-
-        const hasWebkitCompass = typeof event.webkitCompassHeading === 'number' && Number.isFinite(event.webkitCompassHeading);
-        const isAbsolute = event.absolute === true || state.sensorEventName === 'deviceorientationabsolute' || hasWebkitCompass;
-
-        if (isAbsolute) return { azimuth, altitude, roll, absolute: true };
-
-        if (!state.sensorRelativeBaseline) {
-          state.sensorRelativeBaseline = {
-            azimuth, altitude, roll,
-            baseAzimuth: state.azimuth,
-            baseAltitude: state.altitude,
-            baseRoll: state.roll
-          };
-        }
-        const base = state.sensorRelativeBaseline;
-        return {
-          azimuth: normalizeAngle(base.baseAzimuth + shortestAngleDiff(azimuth, base.azimuth)),
-          altitude: Math.max(-89.9, Math.min(89.9, base.baseAltitude + (altitude - base.altitude))),
-          roll: normalizeAngle(base.baseRoll + shortestAngleDiff(roll, base.roll)),
-          absolute: false
-        };
-      }
-
-      function handleDeviceOrientation(event) {
+      function handleDeviceOrientation(e) {
         if (!state.sensorEnabled) return;
-
         const now = performance.now();
         const minInterval = 1000 / Math.max(5, state.sensorUpdateHz);
         if (now - state.sensorLastProcessedAt < minInterval) return;
         state.sensorLastProcessedAt = now;
 
-        const pose = getDeviceCameraPose(event);
-        if (!pose || !Number.isFinite(pose.azimuth) || !Number.isFinite(pose.altitude) || !Number.isFinite(pose.roll)) return;
+        let heading = null;
+        if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
+          heading = e.webkitCompassHeading;
+        } else if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
+          heading = (360 - e.alpha) % 360;
+        }
 
-        state.sensorHeadingSamples.push(pose.azimuth);
-        state.sensorAltitudeSamples.push(pose.altitude);
-        state.sensorRollSamples.push(pose.roll);
-        if (state.sensorHeadingSamples.length > 3) state.sensorHeadingSamples.shift();
-        if (state.sensorAltitudeSamples.length > 3) state.sensorAltitudeSamples.shift();
-        if (state.sensorRollSamples.length > 3) state.sensorRollSamples.shift();
-
-        const medianPose = {
-          azimuth: medianAngleDegrees(state.sensorHeadingSamples),
-          altitude: median(state.sensorAltitudeSamples),
-          roll: medianAngleDegrees(state.sensorRollSamples)
-        };
-
-        if (!state.hasSensorSample) {
-          state.sensorFilters = {};
-          state.targetAzimuth = state.azimuth = medianPose.azimuth;
-          state.targetAltitude = state.altitude = medianPose.altitude;
-          state.targetRoll = state.roll = medianPose.roll;
-          oneEuroFilter(medianPose.azimuth, 'azimuth', now, true);
-          oneEuroFilter(medianPose.altitude, 'altitude', now, false);
-          oneEuroFilter(medianPose.roll, 'roll', now, true);
+        if (heading !== null && Number.isFinite(heading)) {
+          state.targetAzimuth = (heading + state.azimuthOffset + 360) % 360;
+        }
+        if (typeof e.beta === 'number' && Number.isFinite(e.beta)) {
+          const alt = Math.max(-85, Math.min(89, e.beta - 90));
+          state.targetAltitude = alt;
+        }
+        if (!state.hasSensorSample && heading !== null) {
+          state.azimuth = state.targetAzimuth;
+          state.altitude = state.targetAltitude;
           state.hasSensorSample = true;
-          if (!pose.absolute && !state.sensorRelativeWarningShown) {
-            showToast('この端末は絶対方位を取得できないため、センサーON時の向きを基準に追従します', 4500);
-            state.sensorRelativeWarningShown = true;
-          }
-          return;
-        }
-
-        const filteredPose = {
-          azimuth: oneEuroFilter(medianPose.azimuth, 'azimuth', now, true),
-          altitude: oneEuroFilter(medianPose.altitude, 'altitude', now, false),
-          roll: oneEuroFilter(medianPose.roll, 'roll', now, true)
-        };
-
-        if (Math.abs(shortestAngleDiff(filteredPose.azimuth, state.targetAzimuth)) >= state.sensorMicroDeadband) {
-          state.targetAzimuth = filteredPose.azimuth;
-        }
-        if (Math.abs(filteredPose.altitude - state.targetAltitude) >= state.sensorMicroDeadband) {
-          state.targetAltitude = filteredPose.altitude;
-        }
-        if (Math.abs(shortestAngleDiff(filteredPose.roll, state.targetRoll)) >= state.sensorMicroDeadband) {
-          state.targetRoll = filteredPose.roll;
         }
       }
 
       async function toggleSensor() {
         if (state.sensorEnabled) {
           state.sensorEnabled = false;
-          window.removeEventListener(state.sensorEventName || 'deviceorientation', handleDeviceOrientation);
+          window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+          window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
           btnSensorText.textContent = 'センサー連動: OFF';
-          btnSensor.classList.remove('border-emerald-400', 'bg-emerald-500/25');
-          showToast('センサー連動をオフにしました（ドラッグ操作モード）');
+          btnSensor.classList.remove('border-emerald-400/70', 'bg-emerald-950/50');
+          showToast('センサー連動をOFFにしました（ドラッグ操作可能）。');
           return;
         }
 
-        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-          try {
-            const response = await DeviceOrientationEvent.requestPermission(true);
-            if (response !== 'granted') {
-              showToast('モーションセンサーの許可が拒否されました。ドラッグで操作できます。');
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') {
+              showToast('モーションセンサーの許可が拒否されました。');
               return;
             }
-          } catch (err) {
-            console.warn('Orientation permission error:', err);
-            showToast('センサー権限の取得に失敗しました。');
-            return;
           }
+          state.sensorEnabled = true;
+          state.hasSensorSample = false;
+          window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+          window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+          btnSensorText.textContent = 'センサー連動: ON';
+          btnSensor.classList.add('border-emerald-400/70', 'bg-emerald-950/50');
+          showToast('センサー連動をONにしました。端末を動かして夜空を探索できます。');
+        } catch (err) {
+          showToast('この端末では方位センサーを利用できません。');
         }
-
-        if (!('DeviceOrientationEvent' in window)) {
-          showToast('この端末は方位センサーに対応していません。ドラッグ操作をご利用ください。');
-          return;
-        }
-
-        state.sensorEnabled = true;
-        state.hasSensorSample = false;
-        state.sensorLastProcessedAt = 0;
-        state.sensorHeadingSamples = [];
-        state.sensorAltitudeSamples = [];
-        state.sensorRollSamples = [];
-        state.sensorFilters = {};
-        state.sensorRelativeBaseline = null;
-        state.sensorEventName = ('ondeviceorientationabsolute' in window)
-          ? 'deviceorientationabsolute'
-          : 'deviceorientation';
-        window.addEventListener(state.sensorEventName, handleDeviceOrientation, { passive: true });
-        btnSensorText.textContent = 'センサー連動: ON';
-        btnSensor.classList.add('border-emerald-400', 'bg-emerald-500/25');
-        showToast('センサー連動をオンにしました！端末を動かして星空を探索できます。');
       }
+
       btnSensor.addEventListener('click', toggleSensor);
 
-      const sensorRateSlider = document.getElementById('slider-sensor-rate');
-      const sensorRateLabel = document.getElementById('label-sensor-rate');
-      function updateSensorRate() {
-        state.sensorUpdateHz = Math.max(5, Math.min(60, Number(sensorRateSlider.value) || 30));
-        sensorRateLabel.textContent = `${state.sensorUpdateHz} Hz`;
-        state.sensorLastProcessedAt = 0;
-      }
-      sensorRateSlider.addEventListener('input', updateSensorRate);
-      updateSensorRate();
+      // フルスクリーン切り替え
+      const btnFullscreen = document.getElementById('btn-fullscreen');
+      const btnFullscreenText = document.getElementById('btn-fullscreen-text');
+      const iconFsEnter = document.getElementById('icon-fullscreen-enter');
+      const iconFsExit = document.getElementById('icon-fullscreen-exit');
 
-      const magnitudeSlider = document.getElementById('slider-magnitude-limit');
-      const magnitudeLabel = document.getElementById('label-magnitude-limit');
-      function updateMagnitudeLimit() {
-        state.starMagnitudeLimit = Number(magnitudeSlider.value) || 6.5;
-        const modeLabel = state.starMagnitudeLimit >= 13
-          ? '（億単位・鑑賞）'
-          : (state.starMagnitudeLimit > 10 ? '（鑑賞）' : '');
-        magnitudeLabel.textContent = `${state.starMagnitudeLimit.toFixed(1)}等級まで${modeLabel}`;
-        if (state.starMagnitudeLimit >= 13 && !DEEP_STAR_ATLAS) {
-          DEEP_STAR_ATLAS = createDeepStarAtlas();
+      function updateFullscreenUI() {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        btnFullscreenText.textContent = isFs ? '全画面解除' : '全画面';
+        iconFsEnter.classList.toggle('hidden', isFs);
+        iconFsExit.classList.toggle('hidden', !isFs);
+        resizeCanvas();
+      }
+
+      document.addEventListener('fullscreenchange', updateFullscreenUI);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+      btnFullscreen.addEventListener('click', async () => {
+        try {
+          const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+          if (!isFs) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) {
+              await el.requestFullscreen();
+            } else if (el.webkitRequestFullscreen) {
+              await el.webkitRequestFullscreen();
+            } else {
+              showToast('このブラウザは全画面表示に対応していません。');
+            }
+          } else {
+            if (document.exitFullscreen) {
+              await document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+              await document.webkitExitFullscreen();
+            }
+          }
+        } catch (err) {
+          showToast('全画面表示がブラウザまたはプレビュー枠で制限されています。');
         }
-      }
-      magnitudeSlider.addEventListener('input', updateMagnitudeLimit);
-      updateMagnitudeLimit();
+      });
 
-      // 星空演出モード切り替え (リアル宇宙 vs 幻想プラネタリウム)
+      // 星空演出モード切り替え（リアル宇宙 vs 幻想プラネタリウム）
       const btnModeRealistic = document.getElementById('btn-mode-realistic');
       const btnModeFantasy = document.getElementById('btn-mode-fantasy');
       const labelRenderMode = document.getElementById('label-render-mode');
       const realisticSettingsWrap = document.getElementById('realistic-settings-wrap');
       const fantasyIntensityWrap = document.getElementById('fantasy-intensity-wrap');
-      const sliderFantasyIntensity = document.getElementById('slider-fantasy-intensity');
-      const labelFantasyIntensity = document.getElementById('label-fantasy-intensity');
-      const btnFantasySkyBlue = document.getElementById('btn-fantasy-sky-blue');
-      const btnFantasySkyBlack = document.getElementById('btn-fantasy-sky-black');
-      const btnFantasyStarColorful = document.getElementById('btn-fantasy-star-colorful');
-      const btnFantasyStarWhite = document.getElementById('btn-fantasy-star-white');
-
-      function updateFantasyThemeButtons() {
-        const activeStyle = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-indigo-500/35 border border-indigo-400/65 text-indigo-100';
-        const inactiveStyle = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
-
-        btnFantasySkyBlue.className = state.fantasySkyTone === 'blue' ? activeStyle : inactiveStyle;
-        btnFantasySkyBlack.className = state.fantasySkyTone === 'black' ? activeStyle : inactiveStyle;
-        btnFantasyStarColorful.className = state.fantasyStarColor === 'colorful' ? activeStyle : inactiveStyle;
-        btnFantasyStarWhite.className = state.fantasyStarColor === 'white' ? activeStyle : inactiveStyle;
-      }
-
-      btnFantasySkyBlue.addEventListener('click', () => {
-        state.fantasySkyTone = 'blue';
-        updateFantasyThemeButtons();
-        showToast('空の雰囲気: 青っぽい空（蒼穹・星雲ドーム）');
-      });
-
-      btnFantasySkyBlack.addEventListener('click', () => {
-        state.fantasySkyTone = 'black';
-        updateFantasyThemeButtons();
-        showToast('空の雰囲気: 黒っぽい空（漆黒・高コントラスト）');
-      });
-
-      btnFantasyStarColorful.addEventListener('click', () => {
-        state.fantasyStarColor = 'colorful';
-        updateFantasyThemeButtons();
-        showToast('星の彩り: カラフルな星（スペクトル色強調）');
-      });
-
-      btnFantasyStarWhite.addEventListener('click', () => {
-        state.fantasyStarColor = 'white';
-        updateFantasyThemeButtons();
-        showToast('星の彩り: 白っぽい星（純白・銀白の輝き）');
-      });
 
       function setSkyRenderMode(mode) {
-        state.skyRenderMode = mode === 'fantasy' ? 'fantasy' : 'realistic';
-        if (state.skyRenderMode === 'fantasy') {
-          if (!DEEP_STAR_ATLAS) {
-            DEEP_STAR_ATLAS = createDeepStarAtlas();
-          }
-          labelRenderMode.textContent = '幻想プラネタリウム';
-          labelRenderMode.className = 'text-[11px] font-semibold text-indigo-300';
-          btnModeFantasy.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-indigo-500/35 border border-indigo-400/70 text-indigo-100 shadow-[0_0_12px_rgba(129,140,248,0.28)]';
+        state.skyRenderMode = mode;
+        const isFantasy = mode === 'fantasy';
+        labelRenderMode.textContent = isFantasy ? '✨ 幻想プラネタリウム' : 'リアル宇宙';
+        labelRenderMode.className = isFantasy ? 'text-[11px] font-semibold text-indigo-300' : 'text-[11px] font-semibold text-sky-300';
+
+        if (isFantasy) {
+          btnModeFantasy.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-indigo-500/35 border border-indigo-400/70 text-indigo-100';
           btnModeRealistic.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
           realisticSettingsWrap.classList.add('hidden');
           fantasyIntensityWrap.classList.remove('hidden');
-          updateFantasyThemeButtons();
-          showToast('幻想プラネタリウムモード: 4パターンの演出から選択できます');
         } else {
-          labelRenderMode.textContent = 'リアル宇宙';
-          labelRenderMode.className = 'text-[11px] font-semibold text-sky-300';
           btnModeRealistic.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition bg-sky-500/30 border border-sky-400/60 text-sky-100';
           btnModeFantasy.className = 'py-1.5 px-2.5 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
           realisticSettingsWrap.classList.remove('hidden');
           fantasyIntensityWrap.classList.add('hidden');
-          state.shootingStars = [];
-          showToast('リアル宇宙モード: 設定等級に忠実な観測表示に戻しました');
         }
       }
 
       btnModeRealistic.addEventListener('click', () => setSkyRenderMode('realistic'));
       btnModeFantasy.addEventListener('click', () => setSkyRenderMode('fantasy'));
 
-      sliderFantasyIntensity.addEventListener('input', () => {
-        const val = Math.max(40, Math.min(150, Number(sliderFantasyIntensity.value) || 100));
+      // 幻想プラネタリウム 2x2 テーマ切り替え
+      const btnSkyBlue = document.getElementById('btn-fantasy-sky-blue');
+      const btnSkyBlack = document.getElementById('btn-fantasy-sky-black');
+      const btnStarColorful = document.getElementById('btn-fantasy-star-colorful');
+      const btnStarWhite = document.getElementById('btn-fantasy-star-white');
+
+      function updateFantasyThemeButtons() {
+        const activeCls = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition bg-indigo-500/35 border border-indigo-400/65 text-indigo-100';
+        const inactiveCls = 'py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        btnSkyBlue.className = state.fantasySkyTone === 'blue' ? activeCls : inactiveCls;
+        btnSkyBlack.className = state.fantasySkyTone === 'black' ? activeCls : inactiveCls;
+        btnStarColorful.className = state.fantasyStarColor === 'colorful' ? activeCls : inactiveCls;
+        btnStarWhite.className = state.fantasyStarColor === 'white' ? activeCls : inactiveCls;
+      }
+
+      btnSkyBlue.addEventListener('click', () => {
+        state.fantasySkyTone = 'blue';
+        updateFantasyThemeButtons();
+      });
+      btnSkyBlack.addEventListener('click', () => {
+        state.fantasySkyTone = 'black';
+        updateFantasyThemeButtons();
+      });
+      btnStarColorful.addEventListener('click', () => {
+        state.fantasyStarColor = 'colorful';
+        updateFantasyThemeButtons();
+      });
+      btnStarWhite.addEventListener('click', () => {
+        state.fantasyStarColor = 'white';
+        updateFantasyThemeButtons();
+      });
+
+      document.getElementById('slider-fantasy-intensity').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
         state.fantasyIntensity = val / 100;
-        labelFantasyIntensity.textContent = `${val}%`;
+        const label = document.getElementById('label-fantasy-intensity');
+        label.textContent = val >= 150 ? `${val}% ✨ 眩い煌めき` : `${val}%`;
+        label.className = val >= 150 ? 'font-mono text-amber-300 font-bold' : 'font-mono text-indigo-300';
+      });
+
+      // 表示トグルボタン
+      function bindToggleButton(btnId, stateKey) {
+        const btn = document.getElementById(btnId);
+        btn.addEventListener('click', () => {
+          state[stateKey] = !state[stateKey];
+          const active = state[stateKey];
+          btn.classList.toggle('active', active);
+          btn.classList.toggle('bg-sky-500/25', active);
+          btn.classList.toggle('border-sky-400/50', active);
+          btn.classList.toggle('bg-slate-800/70', !active);
+          btn.classList.toggle('border-slate-700/60', !active);
+          const dot = btn.querySelector('.status-dot');
+          if (dot) {
+            dot.classList.toggle('bg-sky-400', active);
+            dot.classList.toggle('bg-slate-500', !active);
+          }
+        });
+      }
+      bindToggleButton('toggle-lines', 'showLines');
+      bindToggleButton('toggle-labels', 'showLabels');
+      bindToggleButton('toggle-grid', 'showGrid');
+      bindToggleButton('toggle-horizon', 'showHorizon');
+
+      // ズーム（FOV）・スライダー各種
+      const sliderFov = document.getElementById('slider-fov');
+      const labelFov = document.getElementById('label-fov');
+      const pillZoomVal = document.getElementById('pill-zoom-val');
+
+      function updateFov(newFov) {
+        state.fov = Math.max(20, Math.min(105, newFov));
+        sliderFov.value = Math.round(state.fov);
+        const zoomFactor = (65 / state.fov).toFixed(1);
+        labelFov.textContent = `${Math.round(state.fov)}° (${zoomFactor}x)`;
+        pillZoomVal.textContent = `${zoomFactor}x`;
+        updateHudTelemetry();
+      }
+
+      sliderFov.addEventListener('input', (e) => updateFov(Number(e.target.value)));
+      document.getElementById('btn-zoom-in').addEventListener('click', () => updateFov(state.fov - 10));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => updateFov(state.fov + 10));
+
+      document.getElementById('slider-offset').addEventListener('input', (e) => {
+        state.azimuthOffset = Number(e.target.value);
+        document.getElementById('label-offset').textContent = `${state.azimuthOffset}°`;
+      });
+
+      document.getElementById('slider-sensor-rate').addEventListener('input', (e) => {
+        state.sensorUpdateHz = Number(e.target.value);
+        document.getElementById('label-sensor-rate').textContent = `${state.sensorUpdateHz} Hz`;
+      });
+
+      document.getElementById('slider-magnitude-limit').addEventListener('input', (e) => {
+        state.starMagnitudeLimit = Number(e.target.value);
+        document.getElementById('label-magnitude-limit').textContent = `${state.starMagnitudeLimit.toFixed(1)}等級まで`;
+      });
+
+      document.getElementById('slider-sky-alpha').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        document.getElementById('label-sky-alpha').textContent = `${val}%`;
+        if (state.cameraActive) state.skyOpacity = val / 100;
+      });
+
+      // 日時・時間経過速度・季節プリセット
+      const inputDatetime = document.getElementById('input-datetime');
+      inputDatetime.value = formatDateTimeInput(state.simTime);
+
+      inputDatetime.addEventListener('change', (e) => {
+        if (!e.target.value) return;
+        const parsed = new Date(e.target.value);
+        if (!Number.isNaN(parsed.getTime())) {
+          state.simTime = parsed;
+          updateHudDateTime();
+        }
+      });
+
+      document.getElementById('btn-now').addEventListener('click', () => {
+        state.simTime = new Date();
+        inputDatetime.value = formatDateTimeInput(state.simTime);
+        updateHudDateTime();
+        showToast('現在時刻に同期しました。');
+      });
+
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.timeSpeed = Number(btn.dataset.speed);
+          document.querySelectorAll('.speed-btn').forEach(b => {
+            b.className = 'speed-btn px-2 py-1 rounded-lg bg-slate-800 border border-slate-600/50 text-[11px] text-slate-300';
+          });
+          btn.className = 'speed-btn active px-2 py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-[11px] font-bold text-sky-200';
+        });
+      });
+
+      const SEASON_PRESETS = {
+        spring: { month: 3, day: 15, az: 180, alt: 42, label: '春の夜空（しし座・おとめ座・うしかい座）' },
+        summer: { month: 7, day: 10, az: 175, alt: 45, label: '夏の夜空（夏の大三角・さそり座・天の川）' },
+        autumn: { month: 10, day: 15, az: 180, alt: 45, label: '秋の夜空（ペガススの四辺形・アンドロメダ座）' },
+        winter: { month: 0, day: 20, az: 180, alt: 38, label: '冬の夜空（オリオン座・冬の大三角・すばる）' }
+      };
+
+      document.querySelectorAll('.season-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const preset = SEASON_PRESETS[btn.dataset.season];
+          if (!preset) return;
+          const d = new Date(state.simTime);
+          d.setMonth(preset.month, preset.day);
+          d.setHours(21, 0, 0, 0);
+          state.simTime = d;
+          inputDatetime.value = formatDateTimeInput(d);
+          updateHudDateTime();
+          if (!state.sensorEnabled) {
+            state.azimuth = preset.az;
+            state.altitude = preset.alt;
+            updateHudTelemetry();
+          }
+          showToast(`${preset.label}へ移動しました。`);
+        });
+      });
+
+      // 設定ドロワー開閉
+      const controlDrawer = document.getElementById('control-drawer');
+      const drawerChevron = document.getElementById('drawer-chevron');
+      document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
+        const isHidden = controlDrawer.classList.toggle('hidden');
+        drawerChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
       });
 
       // --------------------------------------------------------------------------
-      // 10. タッチ / マウスドラッグ & ピンチズーム操作
+      // 10. キャンバス操作（ドラッグ・ピンチズーム・ホイール・天体タップ）
       // --------------------------------------------------------------------------
-      function updateZoomUI() {
-        const zoomFactor = (65 / state.fov).toFixed(1);
-        document.getElementById('slider-fov').value = Math.round(state.fov);
-        document.getElementById('label-fov').textContent = `${Math.round(state.fov)}° (${zoomFactor}x)`;
-        document.getElementById('pill-zoom-val').textContent = `${zoomFactor}x`;
-      }
+      let pointerMovedDist = 0;
 
-      function setFov(newFov) {
-        state.fov = Math.max(20, Math.min(105, newFov));
-        updateZoomUI();
+      function handleTapAt(x, y) {
+        let best = null;
+        let bestDist = Infinity;
+        for (let i = 0; i < state.projectedObjects.length; i++) {
+          const obj = state.projectedObjects[i];
+          const d = Math.hypot(obj.x - x, obj.y - y);
+          if (d <= obj.hitRadius && d < bestDist) {
+            best = obj;
+            bestDist = d;
+          }
+        }
+        if (best) {
+          openInfoCard(best);
+        }
       }
 
       canvas.addEventListener('mousedown', (e) => {
         state.isDragging = true;
+        pointerMovedDist = 0;
         state.dragStartX = e.clientX;
         state.dragStartY = e.clientY;
         state.dragStartAz = state.azimuth;
@@ -1932,41 +1922,34 @@
         if (!state.isDragging) return;
         const dx = e.clientX - state.dragStartX;
         const dy = e.clientY - state.dragStartY;
-        const sensitivity = state.fov / Math.min(canvasWidth, canvasHeight);
-        state.azimuth = (state.dragStartAz - dx * sensitivity + 360) % 360;
-        state.altitude = Math.max(-89, Math.min(89, state.dragStartAlt + dy * sensitivity));
-        state.targetAzimuth = state.azimuth;
-        state.targetAltitude = state.altitude;
+        pointerMovedDist = Math.hypot(dx, dy);
+        if (state.sensorEnabled) return;
+        const degPerPx = state.fov / Math.min(canvasWidth, canvasHeight);
+        state.azimuth = (state.dragStartAz - dx * degPerPx + 360) % 360;
+        state.altitude = Math.max(-85, Math.min(89, state.dragStartAlt + dy * degPerPx));
+        updateHudTelemetry();
       });
 
       window.addEventListener('mouseup', (e) => {
-        if (state.isDragging) {
-          const moveDist = Math.hypot(e.clientX - state.dragStartX, e.clientY - state.dragStartY);
-          if (moveDist < 6) {
-            handleCanvasTap(e.clientX, e.clientY);
-          }
+        if (state.isDragging && pointerMovedDist < 6) {
+          handleTapAt(e.clientX, e.clientY);
         }
         state.isDragging = false;
       });
 
       canvas.addEventListener('wheel', (e) => {
         e.preventDefault();
-        const delta = e.deltaY > 0 ? 4 : -4;
-        setFov(state.fov + delta);
+        updateFov(state.fov + (e.deltaY > 0 ? 4 : -4));
       }, { passive: false });
-
-      let touchStartTime = 0;
-      let touchStartPos = { x: 0, y: 0 };
 
       canvas.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           state.isDragging = true;
+          pointerMovedDist = 0;
           state.dragStartX = e.touches[0].clientX;
           state.dragStartY = e.touches[0].clientY;
           state.dragStartAz = state.azimuth;
           state.dragStartAlt = state.altitude;
-          touchStartTime = performance.now();
-          touchStartPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
         } else if (e.touches.length === 2) {
           state.isDragging = false;
           state.pinchStartDist = Math.hypot(
@@ -1981,631 +1964,168 @@
         if (e.touches.length === 1 && state.isDragging) {
           const dx = e.touches[0].clientX - state.dragStartX;
           const dy = e.touches[0].clientY - state.dragStartY;
-          const sensitivity = state.fov / Math.min(canvasWidth, canvasHeight);
-          if (state.sensorEnabled) {
-            state.azimuthOffset = (state.azimuthOffset - dx * sensitivity * 0.25 + 360) % 360;
-            document.getElementById('slider-offset').value = Math.round(state.azimuthOffset > 180 ? state.azimuthOffset - 360 : state.azimuthOffset);
-            document.getElementById('label-offset').textContent = `${Math.round(state.azimuthOffset > 180 ? state.azimuthOffset - 360 : state.azimuthOffset)}°`;
-          } else {
-            state.azimuth = (state.dragStartAz - dx * sensitivity + 360) % 360;
-            state.altitude = Math.max(-89, Math.min(89, state.dragStartAlt + dy * sensitivity));
-            state.targetAzimuth = state.azimuth;
-            state.targetAltitude = state.altitude;
-          }
+          pointerMovedDist = Math.hypot(dx, dy);
+          if (state.sensorEnabled) return;
+          const degPerPx = state.fov / Math.min(canvasWidth, canvasHeight);
+          state.azimuth = (state.dragStartAz - dx * degPerPx + 360) % 360;
+          state.altitude = Math.max(-85, Math.min(89, state.dragStartAlt + dy * degPerPx));
+          updateHudTelemetry();
         } else if (e.touches.length === 2 && state.pinchStartDist > 0) {
-          const currentDist = Math.hypot(
+          const dist = Math.hypot(
             e.touches[0].clientX - e.touches[1].clientX,
             e.touches[0].clientY - e.touches[1].clientY
           );
-          const scale = state.pinchStartDist / currentDist;
-          setFov(state.pinchStartFov * scale);
+          if (dist > 0) {
+            updateFov(state.pinchStartFov * (state.pinchStartDist / dist));
+          }
         }
       }, { passive: true });
 
       canvas.addEventListener('touchend', (e) => {
-        if (e.changedTouches.length === 1 && state.isDragging) {
-          const dt = performance.now() - touchStartTime;
-          const dist = Math.hypot(
-            e.changedTouches[0].clientX - touchStartPos.x,
-            e.changedTouches[0].clientY - touchStartPos.y
-          );
-          if (dt < 300 && dist < 10) {
-            handleCanvasTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
-          }
+        if (state.isDragging && pointerMovedDist < 8 && e.changedTouches.length > 0) {
+          handleTapAt(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
         }
         state.isDragging = false;
-        state.pinchStartDist = 0;
-      });
-
-      function handleCanvasTap(tapX, tapY) {
-        let closest = null;
-        let minDist = 34;
-
-        for (const item of state.projectedObjects) {
-          const d = Math.hypot(item.x - tapX, item.y - tapY);
-          if (d < minDist) {
-            minDist = d;
-            closest = item;
-          }
-        }
-
-        const infoCard = document.getElementById('info-card');
-        if (closest) {
-          state.selectedObject = closest.obj;
-          document.getElementById('info-type').textContent = closest.obj.type || '恒星';
-          document.getElementById('info-name').textContent = closest.obj.name;
-          document.getElementById('info-subname').textContent = closest.obj.en;
-          document.getElementById('info-mag').textContent = `${closest.obj.mag.toFixed(2)} 等`;
-          document.getElementById('info-spec').textContent = `${closest.obj.spec} / ${closest.obj.dist}`;
-          document.getElementById('info-az').textContent = `${closest.az.toFixed(1)}° (${getCompassLabel(closest.az)})`;
-          document.getElementById('info-alt').textContent = `${closest.alt >= 0 ? '+' : ''}${closest.alt.toFixed(1)}°`;
-          document.getElementById('info-desc').textContent = closest.obj.desc;
-          infoCard.classList.remove('hidden');
-        } else {
-          state.selectedObject = null;
-          infoCard.classList.add('hidden');
-        }
-      }
-
-      document.getElementById('btn-close-info').addEventListener('click', () => {
-        state.selectedObject = null;
-        document.getElementById('info-card').classList.add('hidden');
-      });
+        if (e.touches.length < 2) state.pinchStartDist = 0;
+      }, { passive: true });
 
       // --------------------------------------------------------------------------
-      // 11. UIコントロール・季節プリセット・日時イベント・位置情報
+      // 11. メイン描画ループ (render) & 起動処理
       // --------------------------------------------------------------------------
-      const drawer = document.getElementById('control-drawer');
-      const drawerChevron = document.getElementById('drawer-chevron');
+      function render(nowMs) {
+        const dtSec = Math.min(0.1, Math.max(0.001, (nowMs - state.lastFrameTime) / 1000));
+        state.lastFrameTime = nowMs;
+        const timeSec = nowMs / 1000;
 
-      document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
-        const isHidden = drawer.classList.toggle('hidden');
-        drawerChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
-      });
-
-      function bindToggleButton(btnId, stateKey, onAfterToggle) {
-        const btn = document.getElementById(btnId);
-        btn.addEventListener('click', () => {
-          state[stateKey] = !state[stateKey];
-          updateToggleVisual(btn, state[stateKey]);
-          if (onAfterToggle) onAfterToggle(state[stateKey]);
-        });
-      }
-
-      function updateToggleVisual(btn, isActive) {
-        const dot = btn.querySelector('.status-dot');
-        if (isActive) {
-          btn.classList.add('bg-sky-500/25', 'border-sky-400/50', 'text-white');
-          btn.classList.remove('bg-slate-800/70', 'border-slate-700', 'text-slate-400');
-          if (dot) dot.classList.replace('bg-slate-500', 'bg-sky-400');
-        } else {
-          btn.classList.remove('bg-sky-500/25', 'border-sky-400/50', 'text-white');
-          btn.classList.add('bg-slate-800/70', 'border-slate-700', 'text-slate-400');
-          if (dot) dot.classList.replace('bg-sky-400', 'bg-slate-500');
-        }
-      }
-
-      bindToggleButton('toggle-lines', 'showLines');
-      bindToggleButton('toggle-labels', 'showLabels');
-      bindToggleButton('toggle-grid', 'showGrid');
-      bindToggleButton('toggle-horizon', 'showHorizon');
-
-      const quickConstBtn = document.getElementById('quick-constellation');
-      quickConstBtn.addEventListener('click', () => {
-        const nextVal = !(state.showLines && state.showLabels);
-        state.showLines = nextVal;
-        state.showLabels = nextVal;
-        updateToggleVisual(document.getElementById('toggle-lines'), nextVal);
-        updateToggleVisual(document.getElementById('toggle-labels'), nextVal);
-        if (nextVal) {
-          quickConstBtn.classList.add('bg-sky-500/25', 'border-sky-400/50', 'text-sky-200');
-          quickConstBtn.classList.remove('bg-slate-800/80', 'border-slate-700', 'text-slate-400');
-        } else {
-          quickConstBtn.classList.remove('bg-sky-500/25', 'border-sky-400/50', 'text-sky-200');
-          quickConstBtn.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-400');
-        }
-        showToast(nextVal ? '星座ガイド: ON' : '星座ガイド: OFF (純粋な星空表示)');
-      });
-
-      document.getElementById('slider-fov').addEventListener('input', (e) => {
-        setFov(parseFloat(e.target.value));
-      });
-      document.getElementById('btn-zoom-in').addEventListener('click', () => setFov(state.fov - 10));
-      document.getElementById('btn-zoom-out').addEventListener('click', () => setFov(state.fov + 10));
-
-      document.getElementById('slider-offset').addEventListener('input', (e) => {
-        const val = parseFloat(e.target.value);
-        const diff = val - state.azimuthOffset;
-        state.azimuthOffset = val;
-        document.getElementById('label-offset').textContent = `${val > 0 ? '+' : ''}${val}°`;
-        if (!state.sensorEnabled) {
-          state.azimuth = (state.azimuth + diff + 360) % 360;
-          state.targetAzimuth = state.azimuth;
-        }
-      });
-
-      document.getElementById('slider-sky-alpha').addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        document.getElementById('label-sky-alpha').textContent = `${val}%`;
-        if (state.cameraActive) {
-          state.skyOpacity = val / 100;
-        }
-      });
-
-      const inputDatetime = document.getElementById('input-datetime');
-      function formatDateTimeLocal(date) {
-        const pad = n => String(n).padStart(2, '0');
-        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-      }
-      function formatDisplayDateTime(date) {
-        const pad = n => String(n).padStart(2, '0');
-        return `${date.getFullYear()}/${pad(date.getMonth() + 1)}/${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
-      }
-
-      inputDatetime.value = formatDateTimeLocal(state.simTime);
-      inputDatetime.addEventListener('change', (e) => {
-        if (e.target.value) {
-          state.simTime = new Date(e.target.value);
-          state.timeSpeed = 0;
-          updateSpeedButtons(0);
-        }
-      });
-
-      document.getElementById('btn-now').addEventListener('click', () => {
-        state.simTime = new Date();
-        state.timeSpeed = 1;
-        inputDatetime.value = formatDateTimeLocal(state.simTime);
-        updateSpeedButtons(1);
-        showToast('現在時刻に戻しました');
-      });
-
-      document.querySelectorAll('.season-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const season = btn.dataset.season;
-          const year = state.simTime.getFullYear();
-          const presets = {
-            spring: { month: 4, day: 15, label: '春の夜空 (しし座・おとめ座・春の大三角)', az: 180, alt: 38 },
-            summer: { month: 7, day: 15, label: '夏の夜空 (さそり座・天の川・夏の大三角)', az: 180, alt: 35 },
-            autumn: { month: 10, day: 15, label: '秋の夜空 (ペガススの四辺形・アンドロメダ座)', az: 180, alt: 42 },
-            winter: { month: 1, day: 15, label: '冬の夜空 (オリオン座・冬の大三角・すばる)', az: 180, alt: 34 }
-          };
-          const p = presets[season];
-          state.simTime = new Date(year, p.month - 1, p.day, 21, 0, 0);
-          state.timeSpeed = 0;
-          updateSpeedButtons(0);
-          inputDatetime.value = formatDateTimeLocal(state.simTime);
-
-          if (!state.sensorEnabled) {
-            state.azimuth = p.az;
-            state.altitude = p.alt;
-            state.targetAzimuth = p.az;
-            state.targetAltitude = p.alt;
-          }
-          showToast(`${p.label} に切り替えました`);
-        });
-      });
-
-      function updateSpeedButtons(activeSpeed) {
-        document.querySelectorAll('.speed-btn').forEach(b => {
-          const s = parseInt(b.dataset.speed, 10);
-          if (s === activeSpeed) {
-            b.classList.add('active', 'bg-sky-500/30', 'border-sky-400', 'font-bold', 'text-sky-200');
-            b.classList.remove('bg-slate-800', 'border-slate-600/50', 'text-slate-300');
-          } else {
-            b.classList.remove('active', 'bg-sky-500/30', 'border-sky-400', 'font-bold', 'text-sky-200');
-            b.classList.add('bg-slate-800', 'border-slate-600/50', 'text-slate-300');
-          }
-        });
-      }
-
-      document.querySelectorAll('.speed-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const s = parseInt(btn.dataset.speed, 10);
-          state.timeSpeed = s;
-          updateSpeedButtons(s);
-        });
-      });
-
-      // --------------------------------------------------------------------------
-      // 位置情報ON/OFF
-      // --------------------------------------------------------------------------
-      const btnGps = document.getElementById('btn-gps');
-      const btnGpsText = document.getElementById('btn-gps-text');
-      const hudLocationEl = document.getElementById('hud-location');
-      const DEFAULT_LOCATION = { lat: 30.4006, lon: 130.97765, name: '種子島宇宙センター' };
-      let reverseGeoRequestId = 0;
-
-      function formatCoordCompact(lat, lon) {
-        return `(${lat.toFixed(1)}°${lat >= 0 ? 'N' : 'S'}, ${lon.toFixed(1)}°${lon >= 0 ? 'E' : 'W'})`;
-      }
-
-      function updateLocationHud(name, lat, lon, showCoordsOnMobile = false) {
-        hudLocationEl.textContent = '';
-        const nameSpan = document.createElement('span');
-        nameSpan.textContent = name;
-        hudLocationEl.appendChild(nameSpan);
-
-        if (Number.isFinite(lat) && Number.isFinite(lon)) {
-          const coordSpan = document.createElement('span');
-          coordSpan.className = showCoordsOnMobile ? 'text-slate-400 ml-1' : 'hidden sm:inline text-slate-400 ml-1';
-          coordSpan.textContent = formatCoordCompact(lat, lon);
-          hudLocationEl.appendChild(coordSpan);
-        }
-      }
-
-      async function reverseGeocodePlaceName(lat, lon) {
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5000);
-          const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=12&accept-language=ja`;
-          const res = await fetch(url, {
-            signal: controller.signal,
-            headers: { 'Accept': 'application/json' }
-          });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data && data.address ? data.address : {};
-            const pref = addr.province || addr.state || '';
-            const city = addr.city || addr.ward || addr.town || addr.village || addr.county || addr.suburb || '';
-            const joined = [pref, city].filter(Boolean).join(' ');
-            if (joined) return joined;
-            if (data && data.name) return data.name;
-          }
-        } catch (e) {
-          // フォールバックへ
-        }
-
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5000);
-          const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=ja`;
-          const res = await fetch(url, { signal: controller.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const data = await res.json();
-            const pref = data.principalSubdivision || '';
-            const city = data.city || data.locality || '';
-            const joined = [pref, city].filter(Boolean).join(' ');
-            if (joined) return joined;
-          }
-        } catch (e) {
-          // 取得失敗時は緯度経度フォールバックへ
-        }
-
-        return null;
-      }
-
-      function setLocationButton(enabled) {
-        state.locationEnabled = enabled;
-        btnGpsText.textContent = enabled ? '位置情報: ON' : '位置情報: OFF';
-        if (enabled) {
-          btnGps.classList.add('border-rose-400', 'bg-rose-500/20');
-        } else {
-          btnGps.classList.remove('border-rose-400', 'bg-rose-500/20');
-        }
-      }
-
-      async function applyGeoSuccess(pos, modeText) {
-        clearPermissionBlocked('location');
-        state.locationFetching = false;
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
-        state.locationName = '現在地 (地名取得中...)';
-        setLocationButton(true);
-
-        updateLocationHud('現在地', state.lat, state.lon, true);
-        showToast(`現在地を取得しました（${modeText}）`);
-
-        const reqId = ++reverseGeoRequestId;
-        const placeName = await reverseGeocodePlaceName(state.lat, state.lon);
-        if (reqId !== reverseGeoRequestId || !state.locationEnabled) return;
-
-        if (placeName) {
-          state.locationName = placeName;
-          updateLocationHud(placeName, state.lat, state.lon, false);
-          showToast(`現在地: ${placeName}`);
-        } else {
-          state.locationName = '現在地';
-          updateLocationHud('現在地', state.lat, state.lon, true);
-        }
-      }
-
-      function applyGeoError(err, contextInfo) {
-        state.locationFetching = false;
-        setLocationButton(false);
-        const code = err && typeof err.code === 'number' ? err.code : 0;
-        markPermissionBlocked('location');
-
-        if (code === 1) {
-          if (contextInfo.policyBlocked) {
-            showToast('埋め込みフレーム(iframe)の制限により位置情報がブロックされています。', 3500);
-          } else if (contextInfo.isIframe) {
-            showToast('プレビュー枠(iframe)の制限で位置情報が拒否されました。手順ガイドを表示します。', 3500);
-          } else {
-            showToast('位置情報の権限がブロックされています。設定手順を表示します。', 3500);
-          }
-          openPermissionModal(
-            'location',
-            '位置情報の権限がブロックされています',
-            'ブラウザまたは端末の設定で位置情報の許可がオフになっています。以下の手順で「許可」に変更してから再試行してください。'
-          );
-        } else if (code === 2) {
-          showToast('端末の位置情報(GPS)がOFFか測位できない状態です。設定ガイドを表示します。', 4000);
-          openPermissionModal(
-            'location',
-            '端末の位置情報(GPS)がOFFになっている可能性があります',
-            '現在地を特定できませんでした。端末本体の「位置情報サービス」がONになっているか、およびブラウザの位置情報権限を確認してください。'
-          );
-        } else if (code === 3) {
-          showToast('測位がタイムアウトしました。端末の位置情報ON・権限設定をご確認ください。', 4000);
-          openPermissionModal(
-            'location',
-            '現在地の取得がタイムアウトしました',
-            '端末の位置情報(GPS)がOFFになっている場合や、屋内・電波状況によって測位が完了しないことがあります。以下の設定をご確認ください。'
-          );
-        } else {
-          showToast(`位置情報を取得できませんでした (${err && err.message ? err.message : '不明なエラー'})`, 4000);
-          openPermissionModal('location');
-        }
-      }
-
-      async function startLocationLookup() {
-        if (state.locationFetching) return;
-
-        if (!window.isSecureContext) {
-          showToast('HTTPSまたはlocalhost以外の環境では位置情報を取得できません。', 4500);
-          return;
-        }
-
-        if (!navigator.geolocation) {
-          showToast('このブラウザは位置情報取得に対応していません。');
-          return;
-        }
-
-        let isIframe = false;
-        try {
-          isIframe = window.self !== window.top;
-        } catch (e) {
-          isIframe = true;
-        }
-
-        let policyBlocked = false;
-        if (document.featurePolicy && typeof document.featurePolicy.allowsFeature === 'function') {
-          policyBlocked = !document.featurePolicy.allowsFeature('geolocation');
-        } else if (document.permissionsPolicy && typeof document.permissionsPolicy.allowsFeature === 'function') {
-          policyBlocked = !document.permissionsPolicy.allowsFeature('geolocation');
-        }
-
-        if (policyBlocked) {
-          applyGeoError({ code: 1 }, { isIframe, policyBlocked: true });
-          return;
-        }
-
-        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
-          try {
-            const perm = await navigator.permissions.query({ name: 'geolocation' });
-            if (perm.state === 'denied') {
-              applyGeoError({ code: 1 }, { isIframe, policyBlocked: false });
-              return;
-            }
-          } catch (e) {
-            // Safari等で非対応の場合はそのまま取得へ進む
-          }
-        }
-
-        state.locationFetching = true;
-        btnGpsText.textContent = '測位中...';
-        showToast('現在地を取得中（高精度GPS）...');
-
-        navigator.geolocation.getCurrentPosition(
-          (pos) => applyGeoSuccess(pos, '高精度GPS'),
-          (err) => {
-            if (err && err.code === 1) {
-              applyGeoError(err, { isIframe, policyBlocked: false });
-              return;
-            }
-
-            showToast('標準ネットワーク測位に自動切替して再取得中...');
-            navigator.geolocation.getCurrentPosition(
-              (fallbackPos) => applyGeoSuccess(fallbackPos, '標準測位・自動切替'),
-              (fallbackErr) => applyGeoError(fallbackErr, { isIframe, policyBlocked: false }),
-              {
-                enableHighAccuracy: false,
-                timeout: 15000,
-                maximumAge: 30000
-              }
-            );
-          },
-          {
-            enableHighAccuracy: true,
-            timeout: 10000,
-            maximumAge: 0
-          }
-        );
-      }
-
-      btnGps.addEventListener('click', async () => {
-        if (state.locationFetching) return;
-
-        if (state.locationEnabled) {
-          reverseGeoRequestId++;
-          state.lat = DEFAULT_LOCATION.lat;
-          state.lon = DEFAULT_LOCATION.lon;
-          state.locationName = DEFAULT_LOCATION.name;
-          updateLocationHud(DEFAULT_LOCATION.name, state.lat, state.lon, false);
-          setLocationButton(false);
-          showToast('位置情報をOFFにし、種子島宇宙センターに戻しました');
-          return;
-        }
-
-        await startLocationLookup();
-      });
-
-      // --------------------------------------------------------------------------
-      // 12. メイン描画ループ (Canvas Rendering)
-      // --------------------------------------------------------------------------
-      function render(now) {
-        const dt = Math.max(0, Math.min(0.25, (now - state.lastFrameTime) / 1000.0 || 0));
-        state.lastFrameTime = now;
-
-        if (!Number.isFinite(state.azimuth)) state.azimuth = 180.0;
-        if (!Number.isFinite(state.altitude)) state.altitude = 32.0;
-        if (!Number.isFinite(state.roll)) state.roll = 0.0;
-        if (!Number.isFinite(state.azimuthOffset)) state.azimuthOffset = 0.0;
-
-        if (state.timeSpeed !== 0) {
-          state.simTime = new Date(state.simTime.getTime() + dt * 1000 * state.timeSpeed);
-          if (state.timeSpeed > 1) {
-            inputDatetime.value = formatDateTimeLocal(state.simTime);
+        if (state.timeSpeed > 0) {
+          state.simTime = new Date(state.simTime.getTime() + dtSec * 1000 * state.timeSpeed);
+          if (Math.floor(timeSec * 2) !== Math.floor((timeSec - dtSec) * 2)) {
+            updateHudDateTime();
           }
         }
 
         if (state.sensorEnabled && state.hasSensorSample) {
-          const smoothFactor = 1 - Math.exp(-Math.max(0, dt) / 0.10);
-          const diffAz = shortestAngleDiff(state.targetAzimuth, state.azimuth);
-          const diffRoll = shortestAngleDiff(state.targetRoll, state.roll);
-          state.azimuth = normalizeAngle(state.azimuth + diffAz * smoothFactor);
-          state.altitude += (state.targetAltitude - state.altitude) * smoothFactor;
-          state.roll = normalizeAngle(state.roll + diffRoll * smoothFactor);
+          let diffAz = ((state.targetAzimuth - state.azimuth + 540) % 360) - 180;
+          state.azimuth = (state.azimuth + diffAz * Math.min(1, dtSec * 10) + 360) % 360;
+          state.altitude += (state.targetAltitude - state.altitude) * Math.min(1, dtSec * 10);
+          updateHudTelemetry();
         }
-
-        document.getElementById('hud-direction').textContent =
-          `${getCompassLabel(state.azimuth)} (${Math.round(state.azimuth)}°)`;
-        document.getElementById('hud-altitude').textContent =
-          `高度 ${state.altitude >= 0 ? '+' : ''}${Math.round(state.altitude)}°`;
-        document.getElementById('hud-fov').textContent = `視野 ${Math.round(state.fov)}°`;
-        document.getElementById('hud-datetime').textContent = formatDisplayDateTime(state.simTime);
 
         ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+        state.projectedObjects = [];
 
         const isFantasy = state.skyRenderMode === 'fantasy';
-        const fBoost = isFantasy ? state.fantasyIntensity : 1.0;
         const isBlackSky = isFantasy && state.fantasySkyTone === 'black';
         const isWhiteStars = isFantasy && state.fantasyStarColor === 'white';
-
-        if (!state.cameraActive) {
-          const horizonY = projectAltAzToScreen(state.azimuth, 0, state.azimuth, state.altitude, 0, canvasWidth, canvasHeight, state.fov);
-          const grad = ctx.createLinearGradient(0, 0, 0, canvasHeight);
-          if (isBlackSky) {
-            grad.addColorStop(0, '#000103');
-            grad.addColorStop(0.6, '#02040a');
-            grad.addColorStop(1, '#060913');
-          } else {
-            grad.addColorStop(0, '#01030a');
-            grad.addColorStop(0.55, '#050c1f');
-            grad.addColorStop(1, '#0d1d3d');
-          }
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-          if (horizonY && horizonY.y > 0 && horizonY.y < canvasHeight) {
-            const airglow = ctx.createLinearGradient(0, horizonY.y - 120, 0, horizonY.y + 40);
-            if (isBlackSky) {
-              airglow.addColorStop(0, 'rgba(12, 18, 36, 0)');
-              airglow.addColorStop(0.7, 'rgba(15, 23, 42, 0.14)');
-              airglow.addColorStop(1, 'rgba(5, 8, 18, 0.92)');
-            } else {
-              airglow.addColorStop(0, 'rgba(30, 64, 135, 0)');
-              airglow.addColorStop(0.7, 'rgba(37, 84, 165, 0.22)');
-              airglow.addColorStop(1, 'rgba(15, 23, 42, 0.85)');
-            }
-            ctx.fillStyle = airglow;
-            ctx.fillRect(0, horizonY.y - 120, canvasWidth, 160);
-          }
-        } else {
-          ctx.fillStyle = isBlackSky
-            ? `rgba(0, 2, 8, ${Math.min(0.85, state.skyOpacity * 0.68)})`
-            : `rgba(2, 6, 18, ${state.skyOpacity * 0.48})`;
-          ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-        }
-
+        // 150%〜200%のハイゾーン（overdrive: 0.0〜1.0）では、自然なブルーム幅を保ったまま眩しさと煌めきを強化
+        const fOverdrive = isFantasy ? Math.max(0, Math.min(1, (state.fantasyIntensity - 1.45) / 0.55)) : 0;
+        const vividColorBoost = (isFantasy && !isWhiteStars) ? (0.35 + fOverdrive * 0.65) : 0;
+        const fStarDensity = isFantasy ? Math.max(0.35, Math.min(1.0, 0.32 + state.fantasyIntensity * 0.42)) : 1.0;
+        const fBrightness = isFantasy ? (0.60 + state.fantasyIntensity * 0.44 + fOverdrive * 0.32) : 1.0;
+        const globalAlpha = state.cameraActive ? state.skyOpacity : 1.0;
+        const fovScale = Math.max(0.75, Math.min(1.5, 65 / state.fov));
+        const effectiveMagLimit = isFantasy ? 13.0 : state.starMagnitudeLimit;
         const lst = getLocalSiderealTime(state.simTime, state.lon);
-        const globalAlpha = state.skyOpacity;
 
-        // 幻想プラネタリウムモード時のドーム空間・星雲の立体的な彩り（青っぽい空のとき強調、黒っぽい空のときは漆黒を保つ）
-        if (isFantasy && !isBlackSky && !state.cameraActive) {
-          const nebulaGlow = ctx.createRadialGradient(
-            canvasWidth * 0.5,
-            canvasHeight * 0.36,
-            10,
-            canvasWidth * 0.5,
-            canvasHeight * 0.45,
-            Math.max(canvasWidth, canvasHeight) * 0.9
+        // 1. 夜空背景グラデーション（カメラOFF時）
+        if (!state.cameraActive) {
+          const bgGrad = ctx.createRadialGradient(
+            canvasWidth * 0.5, canvasHeight * 0.85, 10,
+            canvasWidth * 0.5, canvasHeight * 0.3, Math.max(canvasWidth, canvasHeight)
           );
-          nebulaGlow.addColorStop(0, `rgba(68, 122, 225, ${0.24 * fBoost})`);
-          nebulaGlow.addColorStop(0.45, `rgba(104, 76, 196, ${0.15 * fBoost})`);
-          nebulaGlow.addColorStop(1, 'rgba(2, 6, 23, 0)');
-          ctx.fillStyle = nebulaGlow;
+          if (isBlackSky) {
+            bgGrad.addColorStop(0, '#05070e');
+            bgGrad.addColorStop(0.55, '#020308');
+            bgGrad.addColorStop(1, '#000103');
+          } else if (isFantasy) {
+            bgGrad.addColorStop(0, '#10234d');
+            bgGrad.addColorStop(0.52, '#060d24');
+            bgGrad.addColorStop(1, '#02040d');
+          } else {
+            bgGrad.addColorStop(0, '#0b1736');
+            bgGrad.addColorStop(0.55, '#040814');
+            bgGrad.addColorStop(1, '#010206');
+          }
+          ctx.fillStyle = bgGrad;
           ctx.fillRect(0, 0, canvasWidth, canvasHeight);
         }
 
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        for (let i = 0; i < MILKY_WAY_NODES.length; i++) {
-          const node = MILKY_WAY_NODES[i];
-          const { alt, az } = raDecToAltAz(node.ra, node.dec, lst, state.lat);
-          if (alt < -15) continue;
-          const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || pt.x < -150 || pt.x > canvasWidth + 150 || pt.y < -150 || pt.y > canvasHeight + 150) continue;
-
-          const bandRadius = Math.max(1, (Math.min(canvasWidth, canvasHeight) * (isFantasy ? 0.25 : 0.16)) * (65 / state.fov));
-          const mwGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, bandRadius);
-          const alpha = (isFantasy ? (isBlackSky ? 0.105 : 0.135) * fBoost : 0.042) * node.intensity * globalAlpha;
-          if (isFantasy) {
-            if (isBlackSky) {
-              mwGrad.addColorStop(0, `rgba(235, 240, 250, ${Math.min(0.36, alpha)})`);
-              mwGrad.addColorStop(0.42, `rgba(195, 205, 225, ${Math.min(0.20, alpha * 0.62)})`);
-              mwGrad.addColorStop(1, 'rgba(140, 150, 175, 0)');
-            } else {
-              mwGrad.addColorStop(0, `rgba(210, 228, 255, ${Math.min(0.42, alpha)})`);
-              mwGrad.addColorStop(0.38, `rgba(148, 176, 255, ${Math.min(0.28, alpha * 0.75)})`);
-              mwGrad.addColorStop(0.72, `rgba(124, 102, 220, ${Math.min(0.16, alpha * 0.42)})`);
-              mwGrad.addColorStop(1, 'rgba(80, 105, 190, 0)');
+        // 2. 方位・高度グリッド線
+        if (state.showGrid) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(148, 163, 184, ${0.12 * globalAlpha})`;
+          ctx.lineWidth = 1;
+          for (let altLine = 15; altLine <= 75; altLine += 15) {
+            ctx.beginPath();
+            let started = false;
+            for (let azStep = 0; azStep <= 360; azStep += 5) {
+              const gPt = projectAltAzToScreen(azStep, altLine, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+              if (!gPt) { started = false; continue; }
+              if (!started) { ctx.moveTo(gPt.x, gPt.y); started = true; }
+              else { ctx.lineTo(gPt.x, gPt.y); }
             }
+            ctx.stroke();
+          }
+          for (let azLine = 0; azLine < 360; azLine += 30) {
+            ctx.beginPath();
+            let started = false;
+            for (let altStep = 0; altStep <= 85; altStep += 5) {
+              const gPt = projectAltAzToScreen(azLine, altStep, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+              if (!gPt) { started = false; continue; }
+              if (!started) { ctx.moveTo(gPt.x, gPt.y); started = true; }
+              else { ctx.lineTo(gPt.x, gPt.y); }
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // 3. 天の川（Milky Way）ソフトグロウ＆深宇宙アトラス
+        if (!DEEP_STAR_ATLAS && (isFantasy || effectiveMagLimit >= 12.6)) {
+          try { DEEP_STAR_ATLAS = createDeepStarAtlas(); } catch (e) { /* ignore */ }
+        }
+
+        MILKY_WAY_NODES.forEach((node, idx) => {
+          const { alt, az } = raDecToAltAz(node.ra, node.dec, lst, state.lat);
+          if (alt < -12) return;
+          const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+          if (!pt || pt.x < -140 || pt.x > canvasWidth + 140 || pt.y < -140 || pt.y > canvasHeight + 140) return;
+
+          const mwRadius = (isFantasy ? 84 : 68) * fovScale;
+          const baseInt = node.intensity * (isFantasy ? 0.13 * fBrightness : 0.055) * globalAlpha;
+          const mwGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, mwRadius);
+          if (isBlackSky) {
+            mwGrad.addColorStop(0, `rgba(210, 222, 245, ${baseInt})`);
+            mwGrad.addColorStop(0.55, `rgba(165, 180, 215, ${baseInt * 0.42})`);
+            mwGrad.addColorStop(1, 'rgba(165, 180, 215, 0)');
           } else {
-            mwGrad.addColorStop(0, `rgba(165, 195, 245, ${alpha})`);
-            mwGrad.addColorStop(0.5, `rgba(125, 155, 220, ${alpha * 0.55})`);
-            mwGrad.addColorStop(1, 'rgba(100, 130, 200, 0)');
+            mwGrad.addColorStop(0, `rgba(165, 195, 255, ${baseInt})`);
+            mwGrad.addColorStop(0.55, `rgba(120, 155, 235, ${baseInt * 0.45})`);
+            mwGrad.addColorStop(1, 'rgba(120, 155, 235, 0)');
           }
           ctx.fillStyle = mwGrad;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, bandRadius, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, mwRadius, 0, Math.PI * 2);
           ctx.fill();
 
-          if ((state.starMagnitudeLimit >= 13 || isFantasy) && DEEP_STAR_ATLAS) {
-            const tileSize = 128;
-            const atlasStrength = isFantasy
-              ? Math.min(0.95, (0.62 + node.intensity * 0.48) * fBoost)
-              : (0.32 + node.intensity * 0.28);
-            ctx.globalAlpha = atlasStrength * globalAlpha;
-            ctx.drawImage(
-              DEEP_STAR_ATLAS,
-              (i % 10) * tileSize,
-              Math.floor(i / 10) * tileSize,
-              tileSize,
-              tileSize,
-              pt.x - bandRadius,
-              pt.y - bandRadius,
-              bandRadius * 2,
-              bandRadius * 2
-            );
-            ctx.globalAlpha = 1;
+          if (DEEP_STAR_ATLAS && (isFantasy || effectiveMagLimit >= 12.6)) {
+            const tileIdx = idx % 90;
+            const sx = (tileIdx % 10) * 128;
+            const sy = Math.floor(tileIdx / 10) * 128;
+            const drawSize = mwRadius * 1.55;
+            ctx.save();
+            ctx.globalAlpha = Math.min(0.65, node.intensity * (isFantasy ? 0.32 * fBrightness : 0.22) * globalAlpha);
+            ctx.drawImage(DEEP_STAR_ATLAS, sx, sy, 128, 128, pt.x - drawSize * 0.5, pt.y - drawSize * 0.5, drawSize, drawSize);
+            ctx.restore();
           }
-        }
-        ctx.restore();
+        });
 
-        if (state.showGrid) {
-          drawCoordinateGrid(globalAlpha);
-        }
-
-        const timeSec = now * 0.001;
-        const fovScale = Math.pow(65 / state.fov, 0.25);
-        const effectiveMagLimit = isFantasy
-          ? Math.max(state.starMagnitudeLimit, 11.2)
-          : state.starMagnitudeLimit;
-
-        for (let i = 0; i < BACKGROUND_STARS.length; i++) {
+        // 4. 背景の微光星 (BACKGROUND_STARS)
+        // 150%未満は点滅なしの安定輝き、150〜200%のハイゾーンでは星々が繊細に煌めく（スパークル）演出を追加
+        const bgLimit = isFantasy
+          ? Math.max(1200, Math.floor(BACKGROUND_STARS.length * Math.min(1.0, 0.32 + state.fantasyIntensity * 0.40)))
+          : BACKGROUND_STARS.length;
+        for (let i = 0; i < bgLimit; i++) {
           const s = BACKGROUND_STARS[i];
           if (s.mag > effectiveMagLimit) continue;
           const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
@@ -2613,97 +2133,50 @@
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
           if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
 
+          const sparkleWave = Math.pow(Math.max(0, Math.sin(timeSec * 3.4 + s.twinklePhase * 2.3)), 4);
           const twinkle = isFantasy
-            ? (0.76 + 0.24 * Math.sin(timeSec * 3.2 + s.twinklePhase))
-            : (0.76 + 0.24 * Math.sin(timeSec * 2.5 + s.twinklePhase));
-          const baseBrightness = s.mag <= 6.5
-            ? Math.max(0.22, (6.8 - s.mag) / 3.8)
-            : Math.max(0.14, 0.34 - (s.mag - 6.5) * 0.055);
-          const brightness = Math.min(1.0, baseBrightness * (isFantasy ? (1.85 * fBoost) : 1.0) * twinkle * globalAlpha);
-          const baseRadius = s.mag <= 6.5
-            ? Math.max(0.65, (6.6 - s.mag) * 0.38)
-            : Math.max(0.45, 0.78 - (s.mag - 6.5) * 0.09);
-          const radius = baseRadius * fovScale * (isFantasy ? (1.95 * Math.pow(fBoost, 0.28)) : 1.0);
-          const col = getStarColor(s.spec, isWhiteStars);
+            ? (1.0 + fOverdrive * 0.32 * sparkleWave)
+            : (0.85 + 0.15 * Math.sin(timeSec * 2.4 + s.twinklePhase));
+          const magFactor = Math.max(0.18, (13.2 - s.mag) / 10.0);
+          const brightness = Math.min(1.0, (isFantasy ? (0.32 + magFactor * 0.70) * fBrightness : (0.28 + magFactor * 0.58)) * twinkle * globalAlpha);
+          const radius = (isFantasy
+            ? Math.max(0.75, (12.8 - s.mag) * (0.17 + fOverdrive * 0.03))
+            : Math.max(0.65, (10.5 - s.mag) * 0.16)) * fovScale;
+          const col = getStarColor(s.spec, isWhiteStars, vividColorBoost);
 
           if (!isFantasy && radius <= 1.05) {
             ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness})`;
             const sz = radius * 1.9;
             ctx.fillRect(pt.x - radius, pt.y - radius, sz, sz);
           } else {
-            // 幻想モードで比較的明るい星（6.8等以下）には柔らかな光輪も付与
-            if (isFantasy && s.mag <= 6.8 && radius >= 1.45) {
-              ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness * 0.24})`;
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, radius * 2.6, 0, Math.PI * 2);
-              ctx.fill();
+            // カラフル設定時は中心からスペクトル色が鮮やかに輝くよう、白色コアを控えめにして色付き中間層を強調
+            const glowR = radius * 1.65;
+            const gGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, glowR);
+            if (isFantasy && !isWhiteStars) {
+              const coreR = Math.min(255, Math.round(col.r + (255 - col.r) * 0.52));
+              const coreG = Math.min(255, Math.round(col.g + (255 - col.g) * 0.52));
+              const coreB = Math.min(255, Math.round(col.b + (255 - col.b) * 0.52));
+              gGrad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(1, brightness)})`);
+              gGrad.addColorStop(0.32 + fOverdrive * 0.08, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, brightness * (0.88 + fOverdrive * 0.12))})`);
+              gGrad.addColorStop(0.62, `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness * (0.48 + fOverdrive * 0.16)})`);
+              gGrad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+            } else {
+              gGrad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, brightness)})`);
+              gGrad.addColorStop(0.28 + fOverdrive * 0.12, `rgba(255, 255, 255, ${Math.min(1, brightness * (0.76 + fOverdrive * 0.2))})`);
+              gGrad.addColorStop(0.52, `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness * 0.62})`);
+              gGrad.addColorStop(0.78, `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness * 0.18})`);
+              gGrad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
             }
-            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${brightness})`;
+            ctx.fillStyle = gGrad;
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, glowR, 0, Math.PI * 2);
             ctx.fill();
-
-            if (isFantasy && s.mag <= 5.6) {
-              ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1.0, brightness * 0.92)})`;
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, radius * 0.52, 0, Math.PI * 2);
-              ctx.fill();
-            }
           }
         }
 
-        // 幻想プラネタリウムモード時の追加星レイヤー（チリ感を減らし、粒立ちと光の輪を強調）
+        // 5b. 幻想プラネタリウム専用・満天の星屑レイヤー（数と明るさ・ハイゾーン煌めき連動）
         if (isFantasy) {
-          const fantasyStride = 2; // 密度を整理して1粒ごとの存在感を際立たせる
-          const fantasyLimit = Math.min(
-            FANTASY_EXTRA_STARS.length,
-            Math.floor(FANTASY_EXTRA_STARS.length * Math.min(1.0, fBoost * 0.85))
-          );
-          for (let i = 0; i < fantasyLimit; i += fantasyStride) {
-            const s = FANTASY_EXTRA_STARS[i];
-            const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
-            if (alt < -2) continue;
-            const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-            if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
-
-            const twinkle = 0.72 + 0.28 * Math.sin(timeSec * 3.5 + s.twinklePhase);
-            const isHeroSparkle = (i % 14 === 0);
-            const alpha = Math.min(
-              1.0,
-              (isHeroSparkle ? 0.88 : (0.52 + (12.5 - s.mag) * 0.09)) * fBoost * twinkle * globalAlpha
-            );
-            const radius = (isHeroSparkle
-              ? Math.max(2.1, (13.0 - s.mag) * 0.36)
-              : Math.max(1.35, (13.2 - s.mag) * 0.28)) * fovScale * Math.pow(fBoost, 0.25);
-            const col = getStarColor(s.spec, isWhiteStars);
-
-            if (isHeroSparkle) {
-              ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha * 0.26})`;
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, radius * 3.1, 0, Math.PI * 2);
-              ctx.fill();
-            }
-
-            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-            ctx.fill();
-
-            if (isHeroSparkle) {
-              ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1.0, alpha * 0.95)})`;
-              ctx.beginPath();
-              ctx.arc(pt.x, pt.y, radius * 0.5, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        }
-
-        // 幻想プラネタリウムモード時の追加微光星レイヤー（大きく明るい満天の星屑演出）
-        if (isFantasy) {
-          const fantasyCount = Math.min(
-            FANTASY_EXTRA_STARS.length,
-            Math.floor(FANTASY_EXTRA_STARS.length * Math.min(1.0, fBoost * 0.9))
-          );
+          const fantasyCount = Math.min(FANTASY_EXTRA_STARS.length, Math.floor(FANTASY_EXTRA_STARS.length * fStarDensity));
           for (let i = 0; i < fantasyCount; i++) {
             const s = FANTASY_EXTRA_STARS[i];
             const { alt, az } = raDecToAltAz(s.ra, s.dec, lst, state.lat);
@@ -2711,142 +2184,253 @@
             const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
             if (!pt || pt.x < 0 || pt.x > canvasWidth || pt.y < 0 || pt.y > canvasHeight) continue;
 
-            const twinkle = 0.68 + 0.32 * Math.sin(timeSec * 3.8 + s.twinklePhase);
-            const alpha = Math.min(1.0, (0.42 + (12.5 - s.mag) * 0.09) * fBoost * twinkle * globalAlpha);
-            const radius = Math.max(1.05, (13.2 - s.mag) * 0.24) * fovScale * Math.pow(fBoost, 0.2);
-            const col = getStarColor(s.spec, isWhiteStars);
+            const magNorm = Math.max(0.15, (12.8 - s.mag) / 7.8);
+            const sparkleBoost = fOverdrive > 0
+              ? (1.0 + fOverdrive * 0.42 * Math.pow(Math.max(0, Math.sin(timeSec * 4.1 + s.twinklePhase * 3.1)), 5))
+              : 1.0;
+            const alpha = Math.min(1.0, (0.28 + magNorm * 0.68) * fBrightness * sparkleBoost * globalAlpha);
+            const col = getStarColor(s.spec, isWhiteStars, vividColorBoost);
+            const radius = Math.max(0.7, (0.7 + magNorm * (1.22 + fOverdrive * 0.25)) * fovScale);
 
-            ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
-            ctx.beginPath();
-            ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2);
-            ctx.fill();
+            if (radius <= 1.05 && fOverdrive < 0.2) {
+              ctx.fillStyle = `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha})`;
+              ctx.fillRect(pt.x - radius * 0.75, pt.y - radius * 0.75, radius * 1.5, radius * 1.5);
+            } else {
+              const haloR = radius * 1.65;
+              const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloR);
+              if (!isWhiteStars) {
+                const coreR = Math.min(255, Math.round(col.r + (255 - col.r) * 0.48));
+                const coreG = Math.min(255, Math.round(col.g + (255 - col.g) * 0.48));
+                const coreB = Math.min(255, Math.round(col.b + (255 - col.b) * 0.48));
+                grad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${alpha})`);
+                grad.addColorStop(0.35 + fOverdrive * 0.08, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, alpha * (0.86 + fOverdrive * 0.14))})`);
+                grad.addColorStop(0.65, `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha * (0.44 + fOverdrive * 0.16)})`);
+                grad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+              } else {
+                grad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                grad.addColorStop(0.32 + fOverdrive * 0.12, `rgba(255, 255, 255, ${Math.min(1, alpha * (0.72 + fOverdrive * 0.24))})`);
+                grad.addColorStop(0.55, `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha * 0.58})`);
+                grad.addColorStop(0.80, `rgba(${col.r}, ${col.g}, ${col.b}, ${alpha * 0.16})`);
+                grad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+              }
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, haloR, 0, Math.PI * 2);
+              ctx.fill();
+            }
           }
         }
 
-        const starScreenCache = {};
-        state.projectedObjects = [];
-
-        BRIGHT_STARS.forEach((star) => {
+        // 6. 主要恒星 (BRIGHT_STARS) の投影と描画
+        const starScreenCoords = {};
+        BRIGHT_STARS.forEach(star => {
           const { alt, az } = raDecToAltAz(star.ra, star.dec, lst, state.lat);
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          const visible = star.mag <= effectiveMagLimit;
-          starScreenCache[star.id] = { pt, alt, az, star, visible };
-
-          if (visible && pt && alt >= -5 && pt.x >= -30 && pt.x <= canvasWidth + 30 && pt.y >= -30 && pt.y <= canvasHeight + 30) {
-            state.projectedObjects.push({
-              x: pt.x,
-              y: pt.y,
-              alt,
-              az,
-              obj: { ...star, type: '恒星' }
-            });
+          if (pt) {
+            starScreenCoords[star.id] = { x: pt.x, y: pt.y, alt, az, star };
           }
-        });
 
-        if (state.showLines) {
-          ctx.save();
-          ctx.strokeStyle = isFantasy
-            ? `rgba(129, 178, 255, ${0.52 * globalAlpha})`
-            : `rgba(96, 165, 250, ${0.42 * globalAlpha})`;
-          ctx.lineWidth = isFantasy ? 1.4 : 1.25;
-          ctx.lineCap = 'round';
+          if (alt < -3 || !pt) return;
+          if (!isFantasy && star.mag > effectiveMagLimit) return;
+          if (pt.x < -40 || pt.x > canvasWidth + 40 || pt.y < -40 || pt.y > canvasHeight + 40) return;
 
-          CONSTELLATIONS.forEach(c => {
-            c.lines.forEach(([idA, idB]) => {
-              const a = starScreenCache[idA];
-              const b = starScreenCache[idB];
-              if (!a || !b || !a.pt || !b.pt) return;
-              if (a.alt < -10 && b.alt < -10) return;
-
-              ctx.beginPath();
-              ctx.moveTo(a.pt.x, a.pt.y);
-              ctx.lineTo(b.pt.x, b.pt.y);
-              ctx.stroke();
-            });
+          state.projectedObjects.push({
+            id: star.id,
+            name: star.name,
+            en: star.en,
+            type: '恒星',
+            mag: star.mag,
+            spec: `${star.spec} / ${star.dist}`,
+            desc: star.desc,
+            az,
+            alt,
+            x: pt.x,
+            y: pt.y,
+            hitRadius: 22
           });
-          ctx.restore();
-        }
 
-        Object.values(starScreenCache).forEach(({ pt, alt, star, visible }, idx) => {
-          if (!visible || !pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
-
-          const col = getStarColor(star.spec, isWhiteStars);
+          const col = getStarColor(star.spec, isWhiteStars, vividColorBoost);
+          const magBoost = Math.max(0.4, (4.2 - star.mag) / 5.5);
+          // 150%未満は安定輝き、150〜200%のハイゾーンでは眩い煌めき（スパークル）を加える
+          const starSparkle = Math.pow(Math.max(0, Math.sin(timeSec * 3.8 + star.ra * 7.1)), 4);
           const twinkle = isFantasy
-            ? (0.86 + 0.14 * Math.sin(timeSec * 3.7 + idx * 1.7))
-            : (0.9 + 0.1 * Math.sin(timeSec * 3.1 + idx * 1.7));
-          const zoomBoost = Math.pow(65 / state.fov, 0.35);
-          const fantasySizeScale = isFantasy ? (1.95 * Math.pow(fBoost, 0.4)) : 1.0;
-          const coreRadius = Math.max(1.5, (4.3 - star.mag) * 0.95) * zoomBoost * fantasySizeScale;
-          const haloRadius = Math.max(1, coreRadius * (star.mag < 1.5 ? (isFantasy ? 12.0 : 5.2) : (isFantasy ? 8.2 : 3.2)));
+            ? (1.0 + fOverdrive * 0.28 * starSparkle)
+            : (0.88 + 0.12 * Math.sin(timeSec * 3.0 + star.ra * 5));
+          const baseRadius = (1.6 + magBoost * (isFantasy ? (2.45 + fOverdrive * 0.45) : 2.3)) * fovScale;
+          // ブルーム（ハロー）の大きさは自然な40%サイズを維持しつつ、カラフル設定時は色の彩度を維持したまま眩しさを強化
+          const haloRadius = baseRadius * (isFantasy ? 2.15 : 2.6);
 
-          const haloGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloRadius);
-          haloGrad.addColorStop(0, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, (isFantasy ? 1.0 : 0.85) * twinkle * globalAlpha)})`);
-          haloGrad.addColorStop(0.28, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(0.92, (isFantasy ? 0.68 : 0.28) * twinkle * globalAlpha)})`);
-          haloGrad.addColorStop(0.62, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(0.55, (isFantasy ? 0.30 : 0.0) * twinkle * globalAlpha)})`);
-          haloGrad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
-          ctx.fillStyle = haloGrad;
+          const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloRadius);
+          if (isFantasy && !isWhiteStars) {
+            const coreR = Math.min(255, Math.round(col.r + (255 - col.r) * 0.62));
+            const coreG = Math.min(255, Math.round(col.g + (255 - col.g) * 0.62));
+            const coreB = Math.min(255, Math.round(col.b + (255 - col.b) * 0.62));
+            grad.addColorStop(0, `rgba(${coreR}, ${coreG}, ${coreB}, ${Math.min(1, twinkle * globalAlpha)})`);
+            grad.addColorStop(0.24 + fOverdrive * 0.06, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, (0.94 + fOverdrive * 0.06) * twinkle * globalAlpha)})`);
+            grad.addColorStop(0.55, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, (0.64 + fOverdrive * 0.22) * twinkle * globalAlpha)})`);
+            grad.addColorStop(0.80, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, 0.22 * twinkle * globalAlpha)})`);
+            grad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+          } else {
+            grad.addColorStop(0, `rgba(255, 255, 255, ${Math.min(1, twinkle * globalAlpha)})`);
+            grad.addColorStop(0.26 + fOverdrive * 0.10, `rgba(255, 255, 255, ${Math.min(1, (0.90 + fOverdrive * 0.10) * twinkle * globalAlpha)})`);
+            grad.addColorStop(0.48, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, (0.64 + fOverdrive * 0.18) * twinkle * globalAlpha)})`);
+            grad.addColorStop(0.75, `rgba(${col.r}, ${col.g}, ${col.b}, ${Math.min(1, 0.22 * twinkle * globalAlpha)})`);
+            grad.addColorStop(1, `rgba(${col.r}, ${col.g}, ${col.b}, 0)`);
+          }
+
+          ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, haloRadius, 0, Math.PI * 2);
           ctx.fill();
 
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.99 * globalAlpha})`;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, coreRadius * 0.78, 0, Math.PI * 2);
-          ctx.fill();
-
-          if (state.selectedObject && state.selectedObject.id === star.id) {
-            drawSelectionReticle(pt.x, pt.y, coreRadius + 10);
+          // 150〜200%の眩い煌めきゾーンでは、中心に高輝度のピンポイント閃光コアを重ねる（カラフル時は色味を残す）
+          if (isFantasy && fOverdrive > 0.05) {
+            const coreR = baseRadius * (0.46 + 0.18 * starSparkle);
+            if (!isWhiteStars) {
+              const tintR = Math.min(255, Math.round(col.r + (255 - col.r) * 0.65));
+              const tintG = Math.min(255, Math.round(col.g + (255 - col.g) * 0.65));
+              const tintB = Math.min(255, Math.round(col.b + (255 - col.b) * 0.65));
+              ctx.fillStyle = `rgba(${tintR}, ${tintG}, ${tintB}, ${Math.min(1, (0.55 + 0.45 * fOverdrive) * globalAlpha)})`;
+            } else {
+              ctx.fillStyle = `rgba(255, 255, 255, ${Math.min(1, (0.55 + 0.45 * fOverdrive) * globalAlpha)})`;
+            }
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, coreR, 0, Math.PI * 2);
+            ctx.fill();
           }
 
-          if (state.showLabels && (star.mag <= 2.1 || state.fov < 45)) {
-            ctx.font = star.mag <= 1.2 ? '600 12px "Noto Sans JP", sans-serif' : '400 10.5px "Noto Sans JP", sans-serif';
-            ctx.fillStyle = `rgba(226, 232, 240, ${0.88 * globalAlpha})`;
-            ctx.fillText(star.name, pt.x + coreRadius + 5, pt.y + 4);
+          if (state.showLabels && (star.mag <= 1.8 || (state.fov < 45 && star.mag <= 2.6))) {
+            ctx.font = star.mag <= 0.6 ? '700 12px "Noto Sans JP", sans-serif' : '500 11px "Noto Sans JP", sans-serif';
+            ctx.fillStyle = `rgba(241, 245, 249, ${0.92 * globalAlpha})`;
+            ctx.fillText(star.name, pt.x + baseRadius + 5, pt.y + 4);
           }
         });
 
-        // 幻想プラネタリウムモード時の流れ星（シューティングスター）演出
-        if (isFantasy) {
-          updateAndDrawShootingStars(now, dt, globalAlpha);
-        }
+        // 7. 幻想プラネタリウム専用：タイトな自然光学ブルーム（光の滲み）＆流れ星
+        if (isFantasy && bloomTightCtx && bloomTightCanvas.width > 0) {
+          bloomTightCtx.clearRect(0, 0, bloomTightCanvas.width, bloomTightCanvas.height);
+          bloomTightCtx.drawImage(canvas, 0, 0, bloomTightCanvas.width, bloomTightCanvas.height);
 
-        // 幻想プラネタリウムモード時の光学ブルーム（光の滲み）ポストプロセス
-        if (isFantasy && bloomCtx && bloomCanvas.width > 0 && bloomCanvas.height > 0) {
           ctx.save();
-          bloomCtx.clearRect(0, 0, bloomCanvas.width, bloomCanvas.height);
-          bloomCtx.filter = `blur(${Math.round(8 + 5 * fBoost)}px) brightness(${(1.15 + 0.25 * fBoost).toFixed(2)})`;
-          bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
-          bloomCtx.filter = 'none';
-
           ctx.globalCompositeOperation = 'screen';
-          ctx.globalAlpha = Math.min(0.88, 0.56 * fBoost * globalAlpha);
-          ctx.drawImage(bloomCanvas, 0, 0, canvasWidth, canvasHeight);
+          // カラフル設定時は色飽和（saturate）を加えて光の滲みも鮮やかな色彩に保つ
+          const bloomGain = (1.16 + fOverdrive * 0.34).toFixed(2);
+          const bloomSaturate = !isWhiteStars ? (1.25 + fOverdrive * 0.45).toFixed(2) : '1.00';
+          ctx.filter = `blur(3px) brightness(${bloomGain}) saturate(${bloomSaturate})`;
+          ctx.globalAlpha = Math.min(0.64, (0.23 * fBrightness + fOverdrive * 0.16) * globalAlpha);
+          ctx.drawImage(bloomTightCanvas, 0, 0, canvasWidth, canvasHeight);
           ctx.restore();
+
+          if (nowMs - state.lastShootingStarTime > (3400 / Math.max(0.5, fBrightness)) && Math.random() < 0.03) {
+            state.lastShootingStarTime = nowMs;
+            const startX = Math.random() * canvasWidth * 0.85 + canvasWidth * 0.075;
+            const startY = Math.random() * canvasHeight * 0.45 + canvasHeight * 0.05;
+            const angle = (Math.PI * 0.18) + Math.random() * (Math.PI * 0.64);
+            const speed = 420 + Math.random() * 340;
+            state.shootingStars.push({
+              x: startX,
+              y: startY,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0,
+              maxLife: 0.55 + Math.random() * 0.35,
+              length: 75 + Math.random() * 70
+            });
+          }
+
+          for (let i = state.shootingStars.length - 1; i >= 0; i--) {
+            const m = state.shootingStars[i];
+            m.life += dtSec;
+            if (m.life >= m.maxLife) {
+              state.shootingStars.splice(i, 1);
+              continue;
+            }
+            m.x += m.vx * dtSec;
+            m.y += m.vy * dtSec;
+            const progress = m.life / m.maxLife;
+            const alpha = Math.sin(progress * Math.PI) * 0.9 * globalAlpha;
+            const speedMag = Math.hypot(m.vx, m.vy) || 1;
+            const tailX = m.x - (m.vx / speedMag) * m.length * (0.4 + progress * 0.6);
+            const tailY = m.y - (m.vy / speedMag) * m.length * (0.4 + progress * 0.6);
+
+            const mGrad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
+            mGrad.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+            mGrad.addColorStop(0.35, `rgba(186, 230, 253, ${alpha * 0.65})`);
+            mGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+
+            ctx.strokeStyle = mGrad;
+            ctx.lineWidth = 2.0;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(m.x, m.y);
+            ctx.lineTo(tailX, tailY);
+            ctx.stroke();
+          }
         }
 
+        // 8. 星座線と星座名の描画
+        CONSTELLATIONS.forEach(con => {
+          if (state.showLines) {
+            ctx.strokeStyle = isFantasy
+              ? `rgba(129, 140, 248, ${0.38 * globalAlpha})`
+              : `rgba(56, 189, 248, ${0.34 * globalAlpha})`;
+            ctx.lineWidth = 1.25;
+            con.lines.forEach(([idA, idB]) => {
+              const pA = starScreenCoords[idA];
+              const pB = starScreenCoords[idB];
+              if (!pA || !pB) return;
+              if (pA.alt < -5 && pB.alt < -5) return;
+              ctx.beginPath();
+              ctx.moveTo(pA.x, pA.y);
+              ctx.lineTo(pB.x, pB.y);
+              ctx.stroke();
+            });
+          }
+
+          if (state.showLabels) {
+            const anchorPt = starScreenCoords[con.anchor];
+            if (anchorPt && anchorPt.alt > 0 && anchorPt.x >= 0 && anchorPt.x <= canvasWidth && anchorPt.y >= 0 && anchorPt.y <= canvasHeight) {
+              ctx.font = '600 12px "Noto Sans JP", sans-serif';
+              ctx.fillStyle = isFantasy
+                ? `rgba(199, 210, 254, ${0.85 * globalAlpha})`
+                : `rgba(125, 211, 252, ${0.82 * globalAlpha})`;
+              ctx.fillText(con.name, anchorPt.x + 8, anchorPt.y - 10);
+            }
+          }
+        });
+
+        // 9. 太陽系天体（太陽・月・惑星）の描画
         const solarBodies = getSolarSystemBodies(state.simTime);
         solarBodies.forEach(body => {
           const { alt, az } = raDecToAltAz(body.ra, body.dec, lst, state.lat);
           const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y) || alt < -5 || pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
+          if (!pt || alt < -4) return;
+          if (pt.x < -50 || pt.x > canvasWidth + 50 || pt.y < -50 || pt.y > canvasHeight + 50) return;
 
           state.projectedObjects.push({
+            id: body.id,
+            name: body.name,
+            en: body.en,
+            type: body.type,
+            mag: body.mag,
+            spec: `${body.spec} / ${body.dist}`,
+            desc: body.desc,
+            az,
+            alt,
             x: pt.x,
             y: pt.y,
-            alt,
-            az,
-            obj: body
+            hitRadius: 26
           });
 
-          const r = Math.max(1, 6.5 * body.radiusScale * Math.pow(65 / state.fov, 0.3));
-
-          const glow = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, r * 3.5);
-          glow.addColorStop(0, body.color);
-          glow.addColorStop(0.3, body.id === 'sun' ? 'rgba(253, 224, 71, 0.5)' : 'rgba(255, 255, 255, 0.25)');
-          glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
-          ctx.fillStyle = glow;
+          const r = (body.id === 'sun' ? 9 : body.id === 'moon' ? 8 : 4.2) * fovScale;
+          const haloR = r * (body.id === 'sun' ? 4.5 : body.id === 'moon' ? 3.2 : 3.6);
+          const bGrad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, haloR);
+          bGrad.addColorStop(0, body.color);
+          bGrad.addColorStop(0.35, body.id === 'sun' ? 'rgba(253, 224, 71, 0.65)' : 'rgba(254, 240, 138, 0.45)');
+          bGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = bGrad;
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, r * 3.5, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, haloR, 0, Math.PI * 2);
           ctx.fill();
 
           ctx.fillStyle = body.color;
@@ -2854,209 +2438,84 @@
           ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
           ctx.fill();
 
-          if (body.id === 'saturn') {
-            ctx.save();
-            ctx.translate(pt.x, pt.y);
-            ctx.rotate(-0.35);
-            ctx.strokeStyle = 'rgba(253, 230, 138, 0.85)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.ellipse(0, 0, r * 2.2, r * 0.65, 0, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-          }
-
-          if (state.selectedObject && state.selectedObject.id === body.id) {
-            drawSelectionReticle(pt.x, pt.y, r + 10);
-          }
-
           if (state.showLabels) {
             ctx.font = '700 12px "Noto Sans JP", sans-serif';
-            ctx.fillStyle = body.color;
-            ctx.fillText(body.name, pt.x + r + 6, pt.y + 4);
+            ctx.fillStyle = `rgba(254, 240, 138, ${0.95 * globalAlpha})`;
+            ctx.fillText(body.name.split(' ')[0], pt.x + r + 6, pt.y + 4);
           }
         });
 
-        if (state.showLabels) {
-          ctx.save();
-          ctx.font = '600 13px "Noto Sans JP", sans-serif';
-          ctx.textAlign = 'center';
-          CONSTELLATIONS.forEach(c => {
-            const anchorData = starScreenCache[c.anchor];
-            if (!anchorData || !anchorData.pt || anchorData.alt < 0) return;
-            const { x, y } = anchorData.pt;
-            if (x < 20 || x > canvasWidth - 20 || y < 20 || y > canvasHeight - 20) return;
-
-            ctx.fillStyle = `rgba(125, 211, 252, ${0.82 * globalAlpha})`;
-            ctx.fillText(c.name, x, y - 16);
-          });
-          ctx.restore();
+        // 10. 選択中天体のターゲットリング
+        if (state.selectedObject) {
+          const liveTarget = state.projectedObjects.find(o => o.id === state.selectedObject.id);
+          if (liveTarget) {
+            state.selectedObject = liveTarget;
+            updateInfoCardLive(liveTarget);
+            const pulse = 1 + 0.14 * Math.sin(timeSec * 5);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(liveTarget.x, liveTarget.y, 16 * pulse, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
 
+        // 11. 地平線と方位マーカー
         if (state.showHorizon) {
-          drawHorizonAndCompass(globalAlpha);
+          ctx.save();
+          ctx.strokeStyle = `rgba(56, 189, 248, ${0.32 * globalAlpha})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          let started = false;
+          for (let azStep = 0; azStep <= 360; azStep += 3) {
+            const hPt = projectAltAzToScreen(azStep, 0, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+            if (!hPt) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(hPt.x, hPt.y);
+              started = true;
+            } else {
+              ctx.lineTo(hPt.x, hPt.y);
+            }
+          }
+          ctx.stroke();
+
+          const cardinals = [
+            { az: 0, label: 'N (北)' },
+            { az: 45, label: 'NE' },
+            { az: 90, label: 'E (東)' },
+            { az: 135, label: 'SE' },
+            { az: 180, label: 'S (南)' },
+            { az: 225, label: 'SW' },
+            { az: 270, label: 'W (西)' },
+            { az: 315, label: 'NW' }
+          ];
+          cardinals.forEach(c => {
+            const cPt = projectAltAzToScreen(c.az, 1.5, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
+            if (!cPt || cPt.x < -30 || cPt.x > canvasWidth + 30 || cPt.y < -30 || cPt.y > canvasHeight + 30) return;
+            ctx.font = c.label.length > 2 ? '700 12px "Noto Sans JP", sans-serif' : '600 11px "Inter", sans-serif';
+            ctx.fillStyle = c.az === 0 ? 'rgba(251, 113, 133, 0.92)' : 'rgba(125, 211, 252, 0.85)';
+            ctx.textAlign = 'center';
+            ctx.fillText(c.label, cPt.x, cPt.y);
+          });
+          ctx.textAlign = 'left';
+          ctx.restore();
         }
 
         requestAnimationFrame(render);
       }
 
-      function drawSelectionReticle(x, y, radius) {
-        ctx.save();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      }
+      // 初期HUD反映と描画ループ開始
+      updateHudTelemetry();
+      updateHudDateTime();
+      updateHudLocation();
 
-      function drawCoordinateGrid(alpha) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(148, 163, 184, ${0.14 * alpha})`;
-        ctx.lineWidth = 1;
-
-        [30, 60].forEach(alt => {
-          ctx.beginPath();
-          let started = false;
-          for (let az = 0; az <= 360; az += 5) {
-            const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-            if (pt && pt.x >= -100 && pt.x <= canvasWidth + 100 && pt.y >= -100 && pt.y <= canvasHeight + 100) {
-              if (!started) {
-                ctx.moveTo(pt.x, pt.y);
-                started = true;
-              } else {
-                ctx.lineTo(pt.x, pt.y);
-              }
-            } else {
-              started = false;
-            }
-          }
-          ctx.stroke();
-        });
-
-        for (let az = 0; az < 360; az += 45) {
-          ctx.beginPath();
-          let started = false;
-          for (let alt = 0; alt <= 85; alt += 5) {
-            const pt = projectAltAzToScreen(az, alt, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-            if (pt && pt.x >= -100 && pt.x <= canvasWidth + 100 && pt.y >= -100 && pt.y <= canvasHeight + 100) {
-              if (!started) {
-                ctx.moveTo(pt.x, pt.y);
-                started = true;
-              } else {
-                ctx.lineTo(pt.x, pt.y);
-              }
-            } else {
-              started = false;
-            }
-          }
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function drawHorizonAndCompass(alpha) {
-        ctx.save();
-        ctx.strokeStyle = `rgba(52, 211, 153, ${0.48 * alpha})`;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        let started = false;
-        for (let az = 0; az <= 360; az += 3) {
-          const pt = projectAltAzToScreen(az, 0, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (pt && pt.x >= -200 && pt.x <= canvasWidth + 200 && pt.y >= -200 && pt.y <= canvasHeight + 200) {
-            if (!started) {
-              ctx.moveTo(pt.x, pt.y);
-              started = true;
-            } else {
-              ctx.lineTo(pt.x, pt.y);
-            }
-          } else {
-            started = false;
-          }
-        }
-        ctx.stroke();
-
-        const cardinals = [
-          { az: 0, label: '北 (N)', main: true },
-          { az: 45, label: '北東', main: false },
-          { az: 90, label: '東 (E)', main: true },
-          { az: 135, label: '南東', main: false },
-          { az: 180, label: '南 (S)', main: true },
-          { az: 225, label: '南西', main: false },
-          { az: 270, label: '西 (W)', main: true },
-          { az: 315, label: '北西', main: false }
-        ];
-
-        ctx.textAlign = 'center';
-        cardinals.forEach(c => {
-          const pt = projectAltAzToScreen(c.az, 0, state.azimuth, state.altitude, state.roll, canvasWidth, canvasHeight, state.fov);
-          if (!pt || pt.x < 10 || pt.x > canvasWidth - 10 || pt.y < 10 || pt.y > canvasHeight - 10) return;
-
-          ctx.font = c.main ? '700 13px "Inter", "Noto Sans JP", sans-serif' : '500 11px "Noto Sans JP", sans-serif';
-          ctx.fillStyle = c.az === 0 ? '#fb7185' : (c.main ? '#34d399' : 'rgba(148, 163, 184, 0.85)');
-          ctx.fillText(c.label, pt.x, pt.y + 18);
-
-          ctx.beginPath();
-          ctx.moveTo(pt.x, pt.y - 5);
-          ctx.lineTo(pt.x, pt.y + 5);
-          ctx.strokeStyle = c.az === 0 ? '#fb7185' : '#34d399';
-          ctx.stroke();
-        });
-
-        ctx.restore();
-      }
-
-      function updateAndDrawShootingStars(now, dt, alpha) {
-        if (now - state.lastShootingStarTime > 3800 && state.shootingStars.length < 2 && Math.random() < 0.03) {
-          state.lastShootingStarTime = now;
-          const startX = canvasWidth * (0.15 + Math.random() * 0.7);
-          const startY = canvasHeight * (0.08 + Math.random() * 0.35);
-          const angle = (25 + Math.random() * 130) * DEG2RAD;
-          const speed = 360 + Math.random() * 260;
-          state.shootingStars.push({
-            x: startX,
-            y: startY,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            life: 0,
-            maxLife: 0.65 + Math.random() * 0.35
-          });
-        }
-
-        if (!state.shootingStars.length) return;
-        ctx.save();
-        ctx.globalCompositeOperation = 'screen';
-        for (let i = state.shootingStars.length - 1; i >= 0; i--) {
-          const m = state.shootingStars[i];
-          m.life += dt;
-          m.x += m.vx * dt;
-          m.y += m.vy * dt;
-          if (m.life >= m.maxLife) {
-            state.shootingStars.splice(i, 1);
-            continue;
-          }
-          const progress = m.life / m.maxLife;
-          const fade = Math.sin(progress * Math.PI);
-          const tailX = m.x - m.vx * 0.14;
-          const tailY = m.y - m.vy * 0.14;
-          const grad = ctx.createLinearGradient(m.x, m.y, tailX, tailY);
-          grad.addColorStop(0, `rgba(255, 255, 255, ${0.95 * fade * alpha})`);
-          grad.addColorStop(0.4, `rgba(165, 210, 255, ${0.55 * fade * alpha})`);
-          grad.addColorStop(1, 'rgba(125, 175, 255, 0)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 2.0;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(m.x, m.y);
-          ctx.lineTo(tailX, tailY);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      updateZoomUI();
-      requestAnimationFrame(render);
+      window.onload = function () {
+        resizeCanvas();
+        requestAnimationFrame(render);
+      };
     })();
   </script>
 </body>
