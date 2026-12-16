@@ -131,24 +131,24 @@
     <canvas id="sky-canvas"></canvas>
 
     <!-- Top Status HUD -->
-    <header class="fixed top-0 left-0 right-0 z-20 pt-safe px-3 sm:px-5 pointer-events-none">
+    <header id="top-hud" class="fixed top-0 left-0 right-0 z-20 pt-safe px-3 sm:px-5 pointer-events-none transition-opacity duration-300">
       <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
         <!-- App Title & Telemetry -->
-        <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
-          <div class="flex items-center gap-2">
+        <div class="glass-panel rounded-2xl px-3 sm:px-3.5 py-2 flex items-center gap-2 sm:gap-3 pointer-events-auto max-w-full">
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shadow-[0_0_8px_#38bdf8]"></span>
-            <h1 class="text-sm sm:text-base font-bold tracking-wide text-white">ARプラネタリウム</h1>
+            <h1 class="text-xs sm:text-base font-bold tracking-wide text-white whitespace-nowrap">ARプラネタリウム</h1>
           </div>
-          <div class="h-4 w-px bg-slate-600/60"></div>
-          <div class="flex items-center gap-2.5 text-xs sm:text-sm font-mono text-sky-200">
-            <span id="hud-direction" class="font-bold text-amber-300">南 (180°)</span>
-            <span id="hud-altitude" class="text-slate-300">高度 +35°</span>
-            <span id="hud-fov" class="hidden sm:inline text-slate-400">視野 65°</span>
+          <div class="h-4 w-px bg-slate-600/60 shrink-0"></div>
+          <div class="flex items-center gap-2 sm:gap-2.5 text-[11px] sm:text-sm font-mono text-sky-200 whitespace-nowrap tabular-nums">
+            <span id="hud-direction" class="font-bold text-amber-300 whitespace-nowrap">南 (180°)</span>
+            <span id="hud-altitude" class="text-slate-300 whitespace-nowrap">高度 +35°</span>
+            <span id="hud-fov" class="hidden sm:inline text-slate-400 whitespace-nowrap">視野 65°</span>
           </div>
         </div>
 
         <!-- Primary Action Buttons (Camera & Sensor) -->
-        <div class="flex items-center gap-2 pointer-events-auto">
+        <div id="top-action-buttons" class="flex items-center gap-2 pointer-events-auto">
           <button id="btn-camera" type="button" class="glass-panel hover:bg-slate-800/80 active:scale-95 transition px-3 py-2 rounded-2xl text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-100 border border-slate-500/30">
             <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
@@ -176,7 +176,7 @@
       </div>
 
       <!-- Current Simulated Date/Time & Location Pill -->
-      <div class="max-w-6xl mx-auto mt-2 flex items-center justify-between gap-2 pointer-events-none">
+      <div id="top-sub-hud" class="max-w-6xl mx-auto mt-2 flex items-center justify-between gap-2 pointer-events-none">
         <div class="glass-panel rounded-xl px-3 py-1 text-[11px] sm:text-xs text-slate-300 flex items-center gap-2 pointer-events-auto">
           <span id="hud-datetime">2026/11/19 21:00</span>
           <span class="text-slate-500">|</span>
@@ -499,9 +499,21 @@
         </div>
 
         <!-- Compact Bottom Pill Bar -->
-        <div class="glass-panel rounded-full px-3 py-2 flex items-center gap-2 sm:gap-3 pointer-events-auto shadow-2xl">
+        <div class="glass-panel rounded-full px-2.5 sm:px-3 py-2 flex items-center gap-1.5 sm:gap-3 pointer-events-auto shadow-2xl">
+          <!-- Immersion / Minimal UI Mode Toggle Button -->
+          <button id="btn-minimal-ui" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-800/85 hover:bg-slate-700/85 border border-slate-600/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap">
+            <svg id="icon-minimal-hide" class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+            </svg>
+            <svg id="icon-minimal-show" class="hidden w-4 h-4 text-indigo-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+            <span id="btn-minimal-ui-text">鑑賞モード</span>
+          </button>
+
           <!-- Fullscreen Toggle Button -->
-          <button id="btn-fullscreen" type="button" class="px-3 py-1.5 rounded-full bg-slate-800/85 hover:bg-slate-700/85 border border-slate-600/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition active:scale-95">
+          <button id="btn-fullscreen" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-800/85 hover:bg-slate-700/85 border border-slate-600/60 text-xs font-semibold text-slate-200 flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap">
             <svg id="icon-fullscreen-enter" class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4"/>
             </svg>
@@ -513,13 +525,13 @@
 
           <!-- Quick Zoom Out / In -->
           <div class="flex items-center bg-slate-900/70 rounded-full border border-slate-700/60 p-0.5">
-            <button id="btn-zoom-out" type="button" aria-label="縮小" class="w-8 h-8 rounded-full hover:bg-slate-700/70 flex items-center justify-center text-slate-200 font-bold text-base transition active:scale-90">−</button>
-            <span id="pill-zoom-val" class="px-2 text-xs font-mono text-slate-300">1.0x</span>
-            <button id="btn-zoom-in" type="button" aria-label="拡大" class="w-8 h-8 rounded-full hover:bg-slate-700/70 flex items-center justify-center text-slate-200 font-bold text-base transition active:scale-90">＋</button>
+            <button id="btn-zoom-out" type="button" aria-label="縮小" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full hover:bg-slate-700/70 flex items-center justify-center text-slate-200 font-bold text-base transition active:scale-90">−</button>
+            <span id="pill-zoom-val" class="px-1.5 sm:px-2 text-xs font-mono text-slate-300 tabular-nums">1.0x</span>
+            <button id="btn-zoom-in" type="button" aria-label="拡大" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full hover:bg-slate-700/70 flex items-center justify-center text-slate-200 font-bold text-base transition active:scale-90">＋</button>
           </div>
 
           <!-- Toggle Drawer Button -->
-          <button id="btn-toggle-drawer" type="button" class="px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-white flex items-center gap-1.5 transition active:scale-95">
+          <button id="btn-toggle-drawer" type="button" class="px-3 sm:px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-white flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap">
             <svg id="drawer-chevron" class="w-4 h-4 text-sky-400 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
             </svg>
@@ -583,6 +595,9 @@
         // カメラ状態
         cameraActive: false,
         skyOpacity: 1.0,
+
+        // UI非表示（鑑賞集中）モード
+        minimalUiMode: false,
 
         // 視野角 (FOV in degrees: 20°〜105°)
         fov: 65.0,
@@ -1431,54 +1446,27 @@
       document.getElementById('btn-perm-later').addEventListener('click', closePermissionGuide);
       btnPermGuide.addEventListener('click', () => openPermissionGuide(state.blockedResource || 'camera'));
       document.getElementById('btn-perm-retry').addEventListener('click', () => {
+        const res = state.permModalResource;
         closePermissionGuide();
-        if (state.permModalResource === 'camera') {
+        if (res === 'camera') {
           startCamera();
         } else {
-          requestGeolocation();
+          requestGpsLocation();
         }
       });
 
-      // カメラ起動・停止
+      // カメラ起動・停止制御
       const btnCamera = document.getElementById('btn-camera');
       const btnCameraText = document.getElementById('btn-camera-text');
       const cameraOpacityWrap = document.getElementById('camera-opacity-wrap');
-
-      async function startCamera() {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('このブラウザはカメラ機能に対応していません。');
-          return;
-        }
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: { ideal: 'environment' } },
-            audio: false
-          });
-          videoEl.srcObject = stream;
-          await videoEl.play();
-          videoEl.classList.add('active');
-          state.cameraActive = true;
-          state.cameraBlocked = false;
-          state.skyOpacity = Number(document.getElementById('slider-sky-alpha').value) / 100;
-          btnCameraText.textContent = 'カメラ停止';
-          btnCamera.classList.add('border-sky-400/70', 'bg-sky-950/60');
-          cameraOpacityWrap.classList.remove('hidden');
-          cameraOpacityWrap.classList.add('flex');
-          showToast('ARカメラを起動しました。端末を夜空に向けてください。');
-        } catch (err) {
-          state.cameraActive = false;
-          state.cameraBlocked = true;
-          state.blockedResource = 'camera';
-          btnCameraText.textContent = 'カメラ起動';
-          openPermissionGuide('camera');
-        }
-      }
+      let mediaStream = null;
 
       function stopCamera() {
-        if (videoEl.srcObject) {
-          videoEl.srcObject.getTracks().forEach(t => t.stop());
-          videoEl.srcObject = null;
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+          mediaStream = null;
         }
+        videoEl.srcObject = null;
         videoEl.classList.remove('active');
         state.cameraActive = false;
         state.skyOpacity = 1.0;
@@ -1486,35 +1474,84 @@
         btnCamera.classList.remove('border-sky-400/70', 'bg-sky-950/60');
         cameraOpacityWrap.classList.add('hidden');
         cameraOpacityWrap.classList.remove('flex');
-        showToast('カメラを停止しました。');
+      }
+
+      async function startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('このブラウザまたは環境ではカメラを利用できません。');
+          return;
+        }
+        try {
+          if (navigator.permissions && navigator.permissions.query) {
+            try {
+              const permStatus = await navigator.permissions.query({ name: 'camera' });
+              if (permStatus.state === 'denied') {
+                state.cameraBlocked = true;
+                state.blockedResource = 'camera';
+                openPermissionGuide('camera');
+                return;
+              }
+            } catch (e) { /* ignore unsupported permission query */ }
+          }
+
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' } },
+            audio: false
+          });
+          videoEl.srcObject = mediaStream;
+          await videoEl.play();
+          state.cameraActive = true;
+          state.cameraBlocked = false;
+          const alphaSlider = document.getElementById('slider-sky-alpha');
+          state.skyOpacity = alphaSlider ? Number(alphaSlider.value) / 100 : 0.72;
+          videoEl.classList.add('active');
+          btnCameraText.textContent = 'カメラ停止';
+          btnCamera.classList.add('border-sky-400/70', 'bg-sky-950/60');
+          cameraOpacityWrap.classList.remove('hidden');
+          cameraOpacityWrap.classList.add('flex');
+          showToast('ARカメラを起動しました。実際の夜空に星座を重ねて観察できます。');
+        } catch (err) {
+          stopCamera();
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            state.cameraBlocked = true;
+            state.blockedResource = 'camera';
+            openPermissionGuide('camera');
+          } else {
+            showToast('カメラの起動に失敗しました。接続や他アプリの使用状況をご確認ください。');
+          }
+        }
       }
 
       btnCamera.addEventListener('click', () => {
         if (state.cameraActive) {
           stopCamera();
+          showToast('カメラを停止しました。');
         } else {
           startCamera();
         }
       });
 
-      // 逆ジオコーディング（地名取得）
+      // 位置情報（GPS）＆逆ジオコーディング地名取得
+      const btnGps = document.getElementById('btn-gps');
+      const btnGpsText = document.getElementById('btn-gps-text');
+
       async function reverseGeocodePlaceName(lat, lon) {
         try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=ja`, {
-            headers: { 'Accept': 'application/json' }
-          });
-          if (res.ok) {
-            const data = await res.json();
-            const addr = data.address || {};
+          const url1 = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=ja`;
+          const res1 = await fetch(url1, { headers: { 'Accept': 'application/json' } });
+          if (res1.ok) {
+            const data1 = await res1.json();
+            const addr = data1.address || {};
             const pref = addr.province || addr.state || '';
             const city = addr.city || addr.ward || addr.town || addr.village || addr.county || '';
             const combined = `${pref} ${city}`.trim();
             if (combined) return combined;
           }
-        } catch (e) { /* fallback */ }
+        } catch (e) { /* fallback to secondary API */ }
 
         try {
-          const res2 = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=ja`);
+          const url2 = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=ja`;
+          const res2 = await fetch(url2);
           if (res2.ok) {
             const data2 = await res2.json();
             const pref = data2.principalSubdivision || '';
@@ -1523,52 +1560,61 @@
             if (combined) return combined;
           }
         } catch (e) { /* ignore */ }
+
         return '';
       }
 
-      // 位置情報（GPS）制御
-      const btnGps = document.getElementById('btn-gps');
-      const btnGpsText = document.getElementById('btn-gps-text');
-
-      async function applyGeoSuccess(pos) {
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
+      async function applyGeoSuccess(lat, lon) {
+        state.lat = lat;
+        state.lon = lon;
         state.locationEnabled = true;
         state.locationFetching = false;
         state.locationBlocked = false;
+        state.locationName = '現在地を取得中...';
         btnGpsText.textContent = '位置情報: ON';
         btnGps.classList.add('border-rose-400/70', 'bg-rose-950/50');
-
-        const place = await reverseGeocodePlaceName(state.lat, state.lon);
-        state.locationName = place || '';
         updateHudLocation();
-        showToast(place ? `現在地（${place}）の星空に更新しました。` : '現在地の緯度・経度を取得しました。');
+
+        const placeName = await reverseGeocodePlaceName(lat, lon);
+        state.locationName = placeName || '';
+        updateHudLocation();
+        showToast(placeName ? `現在地（${placeName}）の星空に合わせました。` : '現在地の緯度経度を取得し、星空を同期しました。');
       }
 
-      function requestGeolocation() {
+      async function requestGpsLocation() {
         if (!navigator.geolocation) {
-          showToast('このブラウザは位置情報に対応していません。');
+          showToast('このブラウザは位置情報取得に対応していません。');
           return;
         }
+        if (state.locationFetching) return;
+
+        if (navigator.permissions && navigator.permissions.query) {
+          try {
+            const permStatus = await navigator.permissions.query({ name: 'geolocation' });
+            if (permStatus.state === 'denied') {
+              state.locationBlocked = true;
+              state.blockedResource = 'location';
+              openPermissionGuide('location');
+              return;
+            }
+          } catch (e) { /* ignore */ }
+        }
+
         state.locationFetching = true;
-        btnGpsText.textContent = '位置情報: 取得中...';
+        btnGpsText.textContent = '位置取得中...';
+
         navigator.geolocation.getCurrentPosition(
-          applyGeoSuccess,
-          () => {
-            navigator.geolocation.getCurrentPosition(
-              applyGeoSuccess,
-              () => {
-                state.locationFetching = false;
-                state.locationEnabled = false;
-                state.locationBlocked = true;
-                state.blockedResource = 'location';
-                btnGpsText.textContent = '位置情報: OFF';
-                openPermissionGuide('location');
-              },
-              { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
-            );
+          (pos) => {
+            applyGeoSuccess(pos.coords.latitude, pos.coords.longitude);
           },
-          { enableHighAccuracy: true, timeout: 7000, maximumAge: 60000 }
+          (err) => {
+            state.locationFetching = false;
+            btnGpsText.textContent = state.locationEnabled ? '位置情報: ON' : '位置情報: OFF';
+            state.locationBlocked = true;
+            state.blockedResource = 'location';
+            openPermissionGuide('location');
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
         );
       }
 
@@ -1581,41 +1627,167 @@
           btnGpsText.textContent = '位置情報: OFF';
           btnGps.classList.remove('border-rose-400/70', 'bg-rose-950/50');
           updateHudLocation();
-          showToast('位置情報をOFFにし、デフォルト地点（種子島）に戻しました。');
+          showToast('デフォルト地点（種子島宇宙センター）に戻しました。');
         } else {
-          requestGeolocation();
+          requestGpsLocation();
         }
       });
 
-      // デバイス方位センサー連動
+      // デバイス方位センサー連動（3Dクォータニオン/回転行列ベースのジンバルロック・跳ね返り防止処理）
       const btnSensor = document.getElementById('btn-sensor');
       const btnSensorText = document.getElementById('btn-sensor-text');
 
+      function getScreenOrientationAngle() {
+        if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+          return window.screen.orientation.angle;
+        }
+        if (typeof window.orientation === 'number') {
+          return window.orientation;
+        }
+        return 0;
+      }
+
+      // 端末のオイラー角(alpha, beta, gamma)と画面向きから、カメラ視線ベクトルの真の方位角・高度角を算出
+      // これにより端末を天頂付近まで傾けた際の beta/alpha 反転（ジンバルロックによる急激なカクつき）を防止する
+      function computeCelestialViewFromEuler(alphaDeg, betaDeg, gammaDeg, webkitHeading) {
+        const a = (alphaDeg || 0) * DEG2RAD;
+        const b = (betaDeg || 0) * DEG2RAD;
+        const g = (gammaDeg || 0) * DEG2RAD;
+
+        const cA = Math.cos(a), sA = Math.sin(a);
+        const cB = Math.cos(b), sB = Math.sin(b);
+        const cG = Math.cos(g), sG = Math.sin(g);
+
+        // W3C DeviceOrientation Z-X'-Y'' 回転行列 R
+        // 端末背面カメラ視線ベクトル (0, 0, -1) の世界座標 (East, North, Up) への射影:
+        // R * [0, 0, -1]^T = [ -R13, -R23, -R33 ]
+        const r13 = cA * sG + sA * sB * cG;
+        const r23 = sA * sG - cA * sB * cG;
+        const r33 = cB * cG;
+
+        // 画面の回転（縦持ち・横持ち）補正
+        const screenAngle = getScreenOrientationAngle() * DEG2RAD;
+        // 端末上辺ベクトル (0, 1, 0) と右辺ベクトル (1, 0, 0) から画面向きの微調整は視線ベクトル自体には影響しないが、
+        // iOS Safari の webkitCompassHeading が利用可能な場合は、水平面投影方位をコンパス基準に補正する
+        let vx = -r13; // East
+        let vy = -r23; // North
+        let vz = -r33; // Up
+
+        // 高度角 (-85° ~ +89°)
+        const altRad = Math.asin(Math.max(-1, Math.min(1, vz)));
+        const altDeg = Math.max(-85, Math.min(89, altRad * RAD2DEG));
+
+        // 方位角 (北=0°, 東=90°, 南=180°, 西=270°)
+        let azDeg = (Math.atan2(vx, vy) * RAD2DEG + 360) % 360;
+
+        // iOS等で webkitCompassHeading が取得でき、かつ天頂付近(高度75°以上)でない場合はコンパス真北と同期
+        if (typeof webkitHeading === 'number' && Number.isFinite(webkitHeading) && Math.abs(altDeg) < 75) {
+          azDeg = (webkitHeading + 360) % 360;
+        } else if (Math.abs(screenAngle) > 0.01 && typeof webkitHeading !== 'number') {
+          azDeg = (azDeg + getScreenOrientationAngle() + 360) % 360;
+        }
+
+        return { az: azDeg, alt: altDeg };
+      }
+
       function handleDeviceOrientation(e) {
         if (!state.sensorEnabled) return;
+        // absoluteイベント優先：absoluteが一度でも来たら通常の相対deviceorientationは無視して競合によるカクつきを防ぐ
+        if (e.type === 'deviceorientationabsolute') {
+          state.sensorEventName = 'deviceorientationabsolute';
+        } else if (state.sensorEventName === 'deviceorientationabsolute' && typeof e.webkitCompassHeading !== 'number') {
+          return;
+        }
+
         const now = performance.now();
         const minInterval = 1000 / Math.max(5, state.sensorUpdateHz);
         if (now - state.sensorLastProcessedAt < minInterval) return;
         state.sensorLastProcessedAt = now;
 
-        let heading = null;
-        if (typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading)) {
-          heading = e.webkitCompassHeading;
-        } else if (typeof e.alpha === 'number' && Number.isFinite(e.alpha)) {
-          heading = (360 - e.alpha) % 360;
+        const hasAlpha = typeof e.alpha === 'number' && Number.isFinite(e.alpha);
+        const hasBeta = typeof e.beta === 'number' && Number.isFinite(e.beta);
+        const hasGamma = typeof e.gamma === 'number' && Number.isFinite(e.gamma);
+        const hasCompass = typeof e.webkitCompassHeading === 'number' && Number.isFinite(e.webkitCompassHeading);
+
+        if (!hasAlpha && !hasBeta && !hasCompass) return;
+
+        let rawAz = state.targetAzimuth;
+        let rawAlt = state.targetAltitude;
+
+        if (hasAlpha && hasBeta && hasGamma) {
+          const view = computeCelestialViewFromEuler(
+            e.alpha,
+            e.beta,
+            e.gamma,
+            hasCompass ? e.webkitCompassHeading : undefined
+          );
+          rawAz = (view.az + state.azimuthOffset + 360) % 360;
+          rawAlt = view.alt;
+        } else {
+          if (hasCompass) {
+            rawAz = (e.webkitCompassHeading + state.azimuthOffset + 360) % 360;
+          } else if (hasAlpha) {
+            rawAz = ((360 - e.alpha) + state.azimuthOffset + 360) % 360;
+          }
+          if (hasBeta) {
+            rawAlt = Math.max(-85, Math.min(89, e.beta - 90));
+          }
         }
 
-        if (heading !== null && Number.isFinite(heading)) {
-          state.targetAzimuth = (heading + state.azimuthOffset + 360) % 360;
-        }
-        if (typeof e.beta === 'number' && Number.isFinite(e.beta)) {
-          const alt = Math.max(-85, Math.min(89, e.beta - 90));
-          state.targetAltitude = alt;
-        }
-        if (!state.hasSensorSample && heading !== null) {
-          state.azimuth = state.targetAzimuth;
-          state.altitude = state.targetAltitude;
+        if (!state.hasSensorSample) {
+          state.azimuth = rawAz;
+          state.altitude = rawAlt;
+          state.targetAzimuth = rawAz;
+          state.targetAltitude = rawAlt;
+          state.sensorHeadingSamples = [rawAz];
+          state.sensorAltitudeSamples = [rawAlt];
           state.hasSensorSample = true;
+          return;
+        }
+
+        // 外れ値スパイク抑制（1フレームで突然60°以上飛ぶセンサーノイズを緩和）
+        const deltaAz = ((rawAz - state.targetAzimuth + 540) % 360) - 180;
+        const deltaAlt = rawAlt - state.targetAltitude;
+        const spikeDamp = (Math.abs(deltaAz) > 45 || Math.abs(deltaAlt) > 35) ? 0.25 : 1.0;
+
+        // 読み取り頻度設定(5〜60Hz)に応じた移動平均ウィンドウで手ブレと高周波ノイズを平滑化
+        // 安定サイド(5Hz側)ほど広いウィンドウでしっかり手ブレを抑え、高速サイド(60Hz側)は素早く追従
+        const rateNorm = (state.sensorUpdateHz - 5) / 55; // 0.0 (安定) ~ 1.0 (高速)
+        const maxWindow = Math.round(7 - rateNorm * 4); // 7サンプル(安定) ~ 3サンプル(高速)
+
+        const smoothedInputAz = (state.targetAzimuth + deltaAz * spikeDamp + 360) % 360;
+        const smoothedInputAlt = state.targetAltitude + deltaAlt * spikeDamp;
+
+        state.sensorHeadingSamples.push(smoothedInputAz);
+        state.sensorAltitudeSamples.push(smoothedInputAlt);
+        while (state.sensorHeadingSamples.length > maxWindow) state.sensorHeadingSamples.shift();
+        while (state.sensorAltitudeSamples.length > maxWindow) state.sensorAltitudeSamples.shift();
+
+        // 円環平均（359°と1°の境界でも跳ねないベクトル平均）
+        let sumSin = 0, sumCos = 0;
+        for (let i = 0; i < state.sensorHeadingSamples.length; i++) {
+          const rad = state.sensorHeadingSamples[i] * DEG2RAD;
+          sumSin += Math.sin(rad);
+          sumCos += Math.cos(rad);
+        }
+        const avgAz = (Math.atan2(sumSin, sumCos) * RAD2DEG + 360) % 360;
+
+        let sumAlt = 0;
+        for (let i = 0; i < state.sensorAltitudeSamples.length; i++) {
+          sumAlt += state.sensorAltitudeSamples[i];
+        }
+        const avgAlt = sumAlt / state.sensorAltitudeSamples.length;
+
+        // 微小手ブレのデッドバンド
+        const finalDiffAz = ((avgAz - state.targetAzimuth + 540) % 360) - 180;
+        const finalDiffAlt = avgAlt - state.targetAltitude;
+        const deadband = 0.08 + (1 - rateNorm) * 0.14;
+
+        if (Math.abs(finalDiffAz) > deadband) {
+          state.targetAzimuth = avgAz;
+        }
+        if (Math.abs(finalDiffAlt) > deadband) {
+          state.targetAltitude = avgAlt;
         }
       }
 
@@ -1640,6 +1812,9 @@
           }
           state.sensorEnabled = true;
           state.hasSensorSample = false;
+          state.sensorEventName = 'deviceorientation';
+          state.sensorHeadingSamples = [];
+          state.sensorAltitudeSamples = [];
           window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
           window.addEventListener('deviceorientation', handleDeviceOrientation, true);
           btnSensorText.textContent = 'センサー連動: ON';
@@ -1651,6 +1826,32 @@
       }
 
       btnSensor.addEventListener('click', toggleSensor);
+
+      // 鑑賞集中（UI最小化）モード切り替え
+      const btnMinimalUi = document.getElementById('btn-minimal-ui');
+      const btnMinimalUiText = document.getElementById('btn-minimal-ui-text');
+      const iconMinimalHide = document.getElementById('icon-minimal-hide');
+      const iconMinimalShow = document.getElementById('icon-minimal-show');
+      const topHud = document.getElementById('top-hud');
+
+      function setMinimalUiMode(enabled) {
+        state.minimalUiMode = enabled;
+        topHud.classList.toggle('hidden', enabled);
+        iconMinimalHide.classList.toggle('hidden', enabled);
+        iconMinimalShow.classList.toggle('hidden', !enabled);
+        btnMinimalUiText.textContent = enabled ? 'UI表示' : '鑑賞モード';
+        btnMinimalUi.classList.toggle('border-indigo-400/70', enabled);
+        btnMinimalUi.classList.toggle('bg-indigo-950/75', enabled);
+        if (enabled) {
+          controlDrawer.classList.add('hidden');
+          drawerChevron.style.transform = 'rotate(0deg)';
+          infoCard.classList.add('hidden');
+        }
+      }
+
+      btnMinimalUi.addEventListener('click', () => {
+        setMinimalUiMode(!state.minimalUiMode);
+      });
 
       // フルスクリーン切り替え
       const btnFullscreen = document.getElementById('btn-fullscreen');
@@ -2005,9 +2206,14 @@
         }
 
         if (state.sensorEnabled && state.hasSensorSample) {
+          // 読み取り頻度設定に応じた適応的ダンピング補間（60fpsで極限まで滑らかに追従）
+          const rateNorm = (state.sensorUpdateHz - 5) / 55; // 0.0 (安定重視) ~ 1.0 (高速追従)
+          const smoothSpeed = 4.5 + rateNorm * 9.5; // 4.5 (ゆったり安定) ~ 14.0 (キビキビ追従)
+          const alphaLerp = 1 - Math.exp(-smoothSpeed * dtSec);
+
           let diffAz = ((state.targetAzimuth - state.azimuth + 540) % 360) - 180;
-          state.azimuth = (state.azimuth + diffAz * Math.min(1, dtSec * 10) + 360) % 360;
-          state.altitude += (state.targetAltitude - state.altitude) * Math.min(1, dtSec * 10);
+          state.azimuth = (state.azimuth + diffAz * alphaLerp + 360) % 360;
+          state.altitude += (state.targetAltitude - state.altitude) * alphaLerp;
           updateHudTelemetry();
         }
 
