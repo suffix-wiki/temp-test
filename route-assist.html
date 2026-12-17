@@ -817,13 +817,17 @@
           <!-- グループA: 編集モード -->
           <div class="bg-slate-950/85 border border-slate-800 rounded-lg p-1 space-y-1">
             <div class="text-[8px] font-bold text-slate-400 px-0.5">編集モード</div>
-            <div class="grid grid-cols-2 gap-0.5">
+            <div class="grid grid-cols-3 gap-0.5">
               <button id="route-edit-tool-draw-btn" type="button"
-                class="py-1 px-1 rounded-md bg-sky-500/20 border border-sky-400 text-sky-200 text-[9px] font-extrabold transition">
+                class="py-1 px-0.5 rounded-md bg-sky-500/20 border border-sky-400 text-sky-200 text-[9px] font-extrabold transition">
                 ✏️ 描き
               </button>
+              <button id="route-edit-tool-erase-btn" type="button"
+                class="py-1 px-0.5 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition">
+                🧹 消す
+              </button>
               <button id="route-edit-tool-pan-btn" type="button"
-                class="py-1 px-1 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition">
+                class="py-1 px-0.5 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition">
                 ✋ 移動
               </button>
             </div>
@@ -906,6 +910,18 @@
         class="hidden btn-exec-emerald w-full px-2 py-1.5 rounded-xl text-[10px] font-extrabold shadow flex items-center justify-center gap-1 transition">
         <span>✏️ ルート編集</span>
       </button>
+
+      <!-- 地図ズームイン・ズームアウト（＋ / －）ボタン -->
+      <div class="grid grid-cols-2 gap-1 w-full">
+        <button id="map-zoom-in-btn" type="button" title="地図を拡大（ズームイン）"
+          class="glass-pill bg-slate-900/90 hover:bg-slate-800 border-slate-700 py-1.5 rounded-xl text-xs font-extrabold text-slate-100 shadow flex items-center justify-center active:scale-95 transition">
+          ＋
+        </button>
+        <button id="map-zoom-out-btn" type="button" title="地図を縮小（ズームアウト）"
+          class="glass-pill bg-slate-900/90 hover:bg-slate-800 border-slate-700 py-1.5 rounded-xl text-xs font-extrabold text-slate-100 shadow flex items-center justify-center active:scale-95 transition">
+          －
+        </button>
+      </div>
     </div>
   </section>
 
@@ -1141,6 +1157,8 @@
       availableJaVoices: [],
       lastSpokenPhrase: '',
       lastSpokenAt: 0,
+      activeRotationPromptSide: null, // 'left' | 'right' | null（ヒステリシス用）
+      lastRotationPromptChangeAt: 0,
       routeCoords: [],
       routeSteps: [],
       alternativeRoutes: [],
@@ -1270,6 +1288,7 @@
       routeEditCancelCloseBtn: document.getElementById('route-edit-cancel-close-btn'),
       routeEditBody: document.getElementById('route-edit-body'),
       routeEditToolDrawBtn: document.getElementById('route-edit-tool-draw-btn'),
+      routeEditToolEraseBtn: document.getElementById('route-edit-tool-erase-btn'),
       routeEditToolPanBtn: document.getElementById('route-edit-tool-pan-btn'),
       mapModeMoveBtn: document.getElementById('map-mode-move-btn'),
       mapModeDestBtn: document.getElementById('map-mode-dest-btn'),
@@ -1284,9 +1303,8 @@
       mapTileSwitchBtn: document.getElementById('map-tile-switch-btn'),
       mapTileLabel: document.getElementById('map-tile-label'),
       mapRouteEditToggleBtn: document.getElementById('map-route-edit-toggle-btn'),
-
-      // モーダル群
-      onboardingGuideModal: document.getElementById('onboarding-guide-modal'),
+      mapZoomInBtn: document.getElementById('map-zoom-in-btn'),
+      mapZoomOutBtn: document.getElementById('map-zoom-out-btn'),
       closeGuideXBtn: document.getElementById('close-guide-x-btn'),
       guideTabSwitcher: document.getElementById('guide-tab-switcher'),
       guideTabBasicBtn: document.getElementById('guide-tab-basic-btn'),
@@ -1442,6 +1460,15 @@
     }
 
     // ==================== 3. 音声ルート案内（性別プリセット・トーン・日本語ボイス選択対応） ====================
+    function classifyVoiceGender(voiceName) {
+      const name = String(voiceName || '');
+      const femaleRe = /kyoko|haruka|ayumi|nanami|sayaka|mizuki|o-ren|shiori|mayu|aoi|akari|rina|yui|hanako|female|woman|girl|Google\s*日本語|ja-jp-x-(?:jac|jad|sfg)/i;
+      const maleRe = /otoya|ichiro|keita|takumi|kenji|daichi|hattori|naoki|shohei|taro|kenta|yuto|male|man|boy|ja-jp-x-(?:jab|jaf)/i;
+      if (maleRe.test(name)) return 'male';
+      if (femaleRe.test(name)) return 'female';
+      return 'unknown';
+    }
+
     function refreshAvailableJapaneseVoices() {
       if (!('speechSynthesis' in window)) return;
       try {
@@ -1449,16 +1476,66 @@
         const jaVoices = allVoices.filter((v) => v.lang && v.lang.toLowerCase().includes('ja'));
         state.availableJaVoices = jaVoices;
 
-        if (jaVoices.length > 0 && els.voiceSelectDropdown) {
-          const prevVal = state.selectedVoiceURI || els.voiceSelectDropdown.value;
-          els.voiceSelectDropdown.innerHTML = '<option value="">端末の推奨日本語音声（自動選択）</option>';
-          jaVoices.forEach((v) => {
+        if (!els.voiceSelectDropdown) return;
+
+        // 選択中の性別プリセットに合致する音声を抽出（Android等の不明名も別グループで選べるように配慮）
+        const preset = state.voiceGenderPreset || 'auto';
+        const exactMatches = preset === 'auto'
+          ? jaVoices
+          : jaVoices.filter((v) => classifyVoiceGender(v.name) === preset);
+        const fallbackUnknowns = preset === 'auto'
+          ? []
+          : jaVoices.filter((v) => classifyVoiceGender(v.name) === 'unknown');
+
+        const prevVal = state.selectedVoiceURI || els.voiceSelectDropdown.value;
+        els.voiceSelectDropdown.innerHTML = '';
+
+        const defaultOpt = document.createElement('option');
+        defaultOpt.value = '';
+        if (preset === 'auto') {
+          defaultOpt.textContent = jaVoices.length > 0
+            ? `端末の推奨日本語音声（全${jaVoices.length}件から自動）`
+            : '日本語音声なし（標準設定）';
+        } else {
+          const label = preset === 'female' ? '女性' : '男性';
+          defaultOpt.textContent = exactMatches.length > 0
+            ? `${label}ボイス自動選択（該当${exactMatches.length}件）`
+            : `${label}専用ボイスなし（既存音声＋トーン調整で再現）`;
+        }
+        els.voiceSelectDropdown.appendChild(defaultOpt);
+
+        exactMatches.forEach((v) => {
+          const g = classifyVoiceGender(v.name);
+          const tag = g === 'female' ? '👩' : g === 'male' ? '👨' : '🔊';
+          const opt = document.createElement('option');
+          opt.value = v.voiceURI;
+          opt.textContent = `${tag} ${v.name}`;
+          els.voiceSelectDropdown.appendChild(opt);
+        });
+
+        if (fallbackUnknowns.length > 0) {
+          const sepGroup = document.createElement('optgroup');
+          sepGroup.label = 'その他の日本語音声（トーン調整併用）';
+          fallbackUnknowns.forEach((v) => {
             const opt = document.createElement('option');
             opt.value = v.voiceURI;
-            opt.textContent = `${v.name} (${v.lang})`;
-            els.voiceSelectDropdown.appendChild(opt);
+            opt.textContent = `🔊 ${v.name}`;
+            sepGroup.appendChild(opt);
           });
+          els.voiceSelectDropdown.appendChild(sepGroup);
+        }
+
+        // 絞り込み後に以前の選択が残っていなければリセット
+        const allSelectable = [...exactMatches, ...fallbackUnknowns];
+        if (prevVal && allSelectable.some((v) => v.voiceURI === prevVal)) {
           els.voiceSelectDropdown.value = prevVal;
+          state.selectedVoiceURI = prevVal;
+        } else {
+          els.voiceSelectDropdown.value = '';
+          state.selectedVoiceURI = '';
+        }
+
+        if (jaVoices.length > 0) {
           els.voiceSelectDropdown.classList.remove('hidden');
         }
       } catch (_) {}
@@ -1473,14 +1550,13 @@
         if (exact) return exact;
       }
 
-      const femaleKeywords = /kyoko|haruka|ayumi|nanami|sayaka|mizuki|o-ren|female|woman|Google 日本語/i;
-      const maleKeywords = /otoya|ichiro|keita|takumi|kenji|daichi|male|man/i;
-
       if (state.voiceGenderPreset === 'female') {
-        return voices.find((v) => femaleKeywords.test(v.name)) || voices[0];
+        const exactFemale = voices.find((v) => classifyVoiceGender(v.name) === 'female');
+        return exactFemale || voices[0]; // 専用がなければトーン調整で女性風にするため先頭を使用
       }
       if (state.voiceGenderPreset === 'male') {
-        return voices.find((v) => maleKeywords.test(v.name)) || voices[voices.length - 1] || voices[0];
+        const exactMale = voices.find((v) => classifyVoiceGender(v.name) === 'male');
+        return exactMale || voices[0]; // 専用がなければトーン調整で男性風にするため先頭を使用
       }
       return voices[0];
     }
@@ -1499,7 +1575,9 @@
         utter.pitch = Math.max(0.5, Math.min(2.0, state.voicePitch));
 
         const chosenVoice = pickBestSpeechVoice();
-        if (chosenVoice) utter.voice = chosenVoice;
+        if (chosenVoice) {
+          utter.voice = chosenVoice;
+        }
 
         state.lastSpokenPhrase = text;
         state.lastSpokenAt = now;
@@ -1988,6 +2066,12 @@
     let routeMainLine = null;
     let routeWalkedLine = null;
     let editSketchLine = null;
+    let erasedGapStartMarker = null;
+    let erasedGapEndMarker = null;
+    let pendingGapIndices = null;
+    let pendingTailErase = false;
+    let pendingHeadErase = false;
+    let activeRouteLayerGroup = null;
 
     function updateFollowButtonUI() {
       if (state.isMapFollowing) {
@@ -2075,21 +2159,98 @@
 
     function updateRoutePolylineOnMap() {
       if (!map) return;
-      [routeOutlineLine, routeMainLine, routeWalkedLine].forEach((layer) => {
+      if (activeRouteLayerGroup) {
+        try { map.removeLayer(activeRouteLayerGroup); } catch (_) {}
+        activeRouteLayerGroup = null;
+      }
+      [routeOutlineLine, routeMainLine, routeWalkedLine, erasedGapStartMarker, erasedGapEndMarker].forEach((layer) => {
         if (layer) { try { map.removeLayer(layer); } catch (_) {} }
       });
       routeOutlineLine = null;
       routeMainLine = null;
       routeWalkedLine = null;
+      erasedGapStartMarker = null;
+      erasedGapEndMarker = null;
 
       if (!state.routeCoords || state.routeCoords.length < 2) return;
+
+      activeRouteLayerGroup = L.layerGroup().addTo(map);
+      const mainColor = state.isCustomScratchRoute ? '#f59e0b' : '#38bdf8';
+      const outlineColor = state.isCustomScratchRoute ? '#451a03' : '#082f49';
+
+      // 部分消去された空白区間がある場合は残存ルートを描画し、赤い切断端点（＆ゴール維持）を表示
+      if (pendingGapIndices && pendingGapIndices.startIdx < pendingGapIndices.endIdx) {
+        const beforeSeg = state.routeCoords.slice(0, pendingGapIndices.startIdx + 1);
+        const afterSeg = state.routeCoords.slice(pendingGapIndices.endIdx);
+        [beforeSeg, afterSeg].forEach((seg) => {
+          if (seg.length >= 2) {
+            L.polyline(seg, {
+              color: outlineColor,
+              weight: 10,
+              opacity: 0.85,
+              lineCap: 'round',
+              lineJoin: 'round'
+            }).addTo(activeRouteLayerGroup);
+            L.polyline(seg, {
+              color: mainColor,
+              weight: 6,
+              opacity: 0.96,
+              lineCap: 'round',
+              lineJoin: 'round'
+            }).addTo(activeRouteLayerGroup);
+          }
+        });
+        const gapStartPt = state.routeCoords[pendingGapIndices.startIdx];
+        const gapEndPt = state.routeCoords[pendingGapIndices.endIdx];
+        erasedGapStartMarker = L.circleMarker(gapStartPt, {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#f43f5e',
+          fillOpacity: 1
+        }).addTo(activeRouteLayerGroup);
+        erasedGapEndMarker = L.circleMarker(gapEndPt, {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#f43f5e',
+          fillOpacity: 1
+        }).addTo(activeRouteLayerGroup);
+        return;
+      }
+
+      if (pendingTailErase || pendingHeadErase) {
+        L.polyline(state.routeCoords, {
+          color: outlineColor,
+          weight: 10,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(activeRouteLayerGroup);
+        L.polyline(state.routeCoords, {
+          color: mainColor,
+          weight: 6,
+          opacity: 0.96,
+          lineCap: 'round',
+          lineJoin: 'round'
+        }).addTo(activeRouteLayerGroup);
+
+        const openTip = pendingTailErase
+          ? state.routeCoords[state.routeCoords.length - 1]
+          : state.routeCoords[0];
+        erasedGapStartMarker = L.circleMarker(openTip, {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#f43f5e',
+          fillOpacity: 1
+        }).addTo(activeRouteLayerGroup);
+        return;
+      }
 
       const splitIdx = Math.max(0, Math.min(state.routeCoords.length - 1, state.nearestRouteIndex || 0));
       const walkedCoords = state.routeCoords.slice(0, splitIdx + 1);
       const remainingCoords = state.routeCoords.slice(splitIdx);
-
-      const mainColor = state.isCustomScratchRoute ? '#f59e0b' : '#38bdf8';
-      const outlineColor = state.isCustomScratchRoute ? '#451a03' : '#082f49';
 
       if (walkedCoords.length >= 2) {
         routeWalkedLine = L.polyline(walkedCoords, {
@@ -2097,7 +2258,7 @@
           weight: 5,
           opacity: 0.65,
           dashArray: '6, 6'
-        }).addTo(map);
+        }).addTo(activeRouteLayerGroup);
       }
 
       if (remainingCoords.length >= 2) {
@@ -2107,7 +2268,7 @@
           opacity: 0.85,
           lineCap: 'round',
           lineJoin: 'round'
-        }).addTo(map);
+        }).addTo(activeRouteLayerGroup);
 
         routeMainLine = L.polyline(remainingCoords, {
           color: mainColor,
@@ -2115,7 +2276,7 @@
           opacity: 0.96,
           lineCap: 'round',
           lineJoin: 'round'
-        }).addTo(map);
+        }).addTo(activeRouteLayerGroup);
       }
     }
 
@@ -2228,19 +2389,31 @@
 
     function setRouteEditTool(tool) {
       state.routeEditTool = tool;
-      const activeCls = 'py-1 px-1 rounded-md bg-sky-500/20 border border-sky-400 text-sky-200 text-[9px] font-extrabold transition';
-      const normalCls = 'py-1 px-1 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition';
+      const activeCls = 'py-1 px-0.5 rounded-md bg-sky-500/20 border border-sky-400 text-sky-200 text-[9px] font-extrabold transition';
+      const normalCls = 'py-1 px-0.5 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition';
+      const modeActiveCls = 'py-1 px-1 rounded-md bg-sky-500/20 border border-sky-400 text-sky-200 text-[9px] font-extrabold transition';
+      const modeNormalCls = 'py-1 px-1 rounded-md bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 text-[9px] font-bold transition';
 
       els.routeEditToolDrawBtn.className = tool === 'draw' ? activeCls : normalCls;
+      els.routeEditToolEraseBtn.className = tool === 'erase' ? activeCls : normalCls;
       els.routeEditToolPanBtn.className = tool === 'pan' ? activeCls : normalCls;
-      els.mapModeMoveBtn.className = tool === 'set-origin' ? activeCls : normalCls;
-      els.mapModeDestBtn.className = tool === 'set-dest' ? activeCls : normalCls;
+      els.mapModeMoveBtn.className = tool === 'set-origin' ? modeActiveCls : modeNormalCls;
+      els.mapModeDestBtn.className = tool === 'set-dest' ? modeActiveCls : modeNormalCls;
 
       if (map) {
-        if (state.isRouteEditing && tool === 'draw') {
+        const container = map.getContainer();
+        if (state.isRouteEditing && (tool === 'draw' || tool === 'erase')) {
           map.dragging.disable();
+          if (map.touchZoom) map.touchZoom.disable();
+          if (map.doubleClickZoom) map.doubleClickZoom.disable();
+          container.style.touchAction = 'none';
+          container.style.cursor = 'crosshair';
         } else {
           map.dragging.enable();
+          if (map.touchZoom) map.touchZoom.enable();
+          if (map.doubleClickZoom) map.doubleClickZoom.enable();
+          container.style.touchAction = '';
+          container.style.cursor = '';
         }
       }
     }
@@ -2284,8 +2457,18 @@
         }
         state.isRouteEditing = false;
         state.editCancelSnapshot = null;
+        pendingGapIndices = null;
+        pendingTailErase = false;
+        pendingHeadErase = false;
         els.routeEditToolbar.classList.add('hidden');
-        if (map) map.dragging.enable();
+        if (map) {
+          map.dragging.enable();
+          if (map.touchZoom) map.touchZoom.enable();
+          if (map.doubleClickZoom) map.doubleClickZoom.enable();
+          const container = map.getContainer();
+          container.style.touchAction = '';
+          container.style.cursor = '';
+        }
       }
     }
 
@@ -2302,6 +2485,9 @@
         return;
       }
       pushRouteEditHistory();
+      pendingGapIndices = null;
+      pendingTailErase = false;
+      pendingHeadErase = false;
       state.isCustomScratchRoute = false;
       state.routeCoords = state.initialAutoRouteSnapshot.coords.map((c) => [...c]);
       state.routeSteps = JSON.parse(JSON.stringify(state.initialAutoRouteSnapshot.steps));
@@ -2324,12 +2510,18 @@
       }
       if (sampled.length < 2) return rawCoords;
 
-      const profile = state.routeProfile === 'driving' ? 'driving' : 'foot';
+      const isFoot = state.routeProfile !== 'driving';
+      const osrmBase = isFoot
+        ? 'https://routing.openstreetmap.de/routed-foot/match/v1/foot'
+        : 'https://router.project-osrm.org/match/v1/driving';
+      const nearestBase = isFoot
+        ? 'https://routing.openstreetmap.de/routed-foot/nearest/v1/foot'
+        : 'https://router.project-osrm.org/nearest/v1/driving';
       const coordStr = sampled.map((c) => `${c[1].toFixed(6)},${c[0].toFixed(6)}`).join(';');
       const radiuses = sampled.map(() => '25').join(';');
 
       try {
-        const res = await fetch(`https://router.project-osrm.org/match/v1/${profile}/${coordStr}?overview=full&geometries=geojson&radiuses=${radiuses}`);
+        const res = await fetch(`${osrmBase}/${coordStr}?overview=full&geometries=geojson&radiuses=${radiuses}`);
         if (res.ok) {
           const data = await res.json();
           if (data && data.matchings && data.matchings.length > 0) {
@@ -2359,7 +2551,7 @@
         const snappedPts = await Promise.all(
           sampled.map(async (pt) => {
             try {
-              const nr = await fetch(`https://router.project-osrm.org/nearest/v1/${profile}/${pt[1].toFixed(6)},${pt[0].toFixed(6)}?number=1`);
+              const nr = await fetch(`${nearestBase}/${pt[1].toFixed(6)},${pt[0].toFixed(6)}?number=1`);
               if (nr.ok) {
                 const nd = await nr.json();
                 if (nd && nd.waypoints && nd.waypoints[0] && nd.waypoints[0].location) {
@@ -2379,7 +2571,7 @@
       }
     }
 
-    function rebuildRouteMetadataFromCoords(coords, destLabel = 'カスタムルート目的地') {
+    function rebuildRouteMetadataFromCoords(coords, destLabel = 'カスタムルート目的地', preserveExistingEndpoints = false) {
       if (!coords || coords.length < 2) return;
       state.routeCoords = coords;
       state.nearestRouteIndex = 0;
@@ -2388,12 +2580,12 @@
       const endPt = coords[coords.length - 1];
       if (!state.destPos) {
         state.destPos = { lat: endPt[0], lng: endPt[1], name: destLabel };
-      } else {
+      } else if (!preserveExistingEndpoints) {
         state.destPos.lat = endPt[0];
         state.destPos.lng = endPt[1];
       }
 
-      if (!getActiveOriginPos()) {
+      if (!getActiveOriginPos() && !preserveExistingEndpoints) {
         state.customOriginPos = { lat: coords[0][0], lng: coords[0][1], name: 'カスタム出発地' };
         updateOriginInputDisplay();
       }
@@ -2453,9 +2645,52 @@
       }
 
       if (!state.routeCoords || state.routeCoords.length < 2) {
+        pendingGapIndices = null;
+        pendingTailErase = false;
+        pendingHeadErase = false;
         state.isCustomScratchRoute = true;
-        rebuildRouteMetadataFromCoords(finalSketch, 'カスタムルート目的地');
+        rebuildRouteMetadataFromCoords(finalSketch, 'カスタムルート目的地', false);
         showToast('新しいカスタムルートを作成しました', 'success');
+        return;
+      }
+
+      // 1) ゴール側区間が消去されていた場合：赤い切断端点から本来のゴール（state.destPos）へ自動接続
+      if (pendingTailErase && state.destPos) {
+        const mergedCoords = [
+          ...state.routeCoords,
+          ...finalSketch,
+          [state.destPos.lat, state.destPos.lng]
+        ];
+        pendingTailErase = false;
+        rebuildRouteMetadataFromCoords(mergedCoords, state.destPos.name, true);
+        showToast('ゴールまでの新しい経路を接続しました', 'success');
+        return;
+      }
+
+      // 2) 出発地側区間が消去されていた場合：出発地から赤い切断端点へ自動接続
+      if (pendingHeadErase) {
+        const origin = getActiveOriginPos();
+        const mergedCoords = [
+          ...(origin ? [[origin.lat, origin.lng]] : []),
+          ...finalSketch,
+          ...state.routeCoords
+        ];
+        pendingHeadErase = false;
+        rebuildRouteMetadataFromCoords(mergedCoords, state.destPos ? state.destPos.name : 'カスタム目的地', true);
+        showToast('出発地からの新しい経路を接続しました', 'success');
+        return;
+      }
+
+      // 3) 中間の部分消去区間（pendingGapIndices）がある場合：その切断端点同士を補完接続（ゴールは維持）
+      if (pendingGapIndices && pendingGapIndices.startIdx < pendingGapIndices.endIdx) {
+        const mergedCoords = [
+          ...state.routeCoords.slice(0, pendingGapIndices.startIdx + 1),
+          ...finalSketch,
+          ...state.routeCoords.slice(pendingGapIndices.endIdx)
+        ];
+        pendingGapIndices = null;
+        rebuildRouteMetadataFromCoords(mergedCoords, state.destPos ? state.destPos.name : 'カスタム目的地', true);
+        showToast('消去した区間を新しいルートで補完しました', 'success');
         return;
       }
 
@@ -2480,14 +2715,115 @@
           ...finalSketch,
           ...state.routeCoords.slice(bestEndIdx)
         ];
+        rebuildRouteMetadataFromCoords(mergedCoords, state.destPos ? state.destPos.name : 'カスタム目的地', true);
         showToast('選択した区間をカスタムルートに差し替えました', 'success');
       } else {
         state.isCustomScratchRoute = true;
         mergedCoords = finalSketch;
+        rebuildRouteMetadataFromCoords(mergedCoords, state.destPos ? state.destPos.name : 'カスタム目的地', false);
         showToast('新しいルート線に置き換えました', 'success');
       }
+    }
 
-      rebuildRouteMetadataFromCoords(mergedCoords, state.destPos ? state.destPos.name : 'カスタム目的地');
+    // 点Pから線分ABまでの最短距離（メートル）を算出（頂点間が長い直線でも指のなぞりを正確に検出）
+    function calcDistanceToSegmentMeters(pLat, pLng, aLat, aLng, bLat, bLng) {
+      const cosLat = Math.cos(toRad((aLat + bLat) * 0.5));
+      const px = pLng * cosLat;
+      const py = pLat;
+      const ax = aLng * cosLat;
+      const ay = aLat;
+      const bx = bLng * cosLat;
+      const by = bLat;
+      const abx = bx - ax;
+      const aby = by - ay;
+      const abLenSq = abx * abx + aby * aby;
+      let t = 0;
+      if (abLenSq > 0) {
+        t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / abLenSq));
+      }
+      const projLat = aLat + (bLat - aLat) * t;
+      const projLng = aLng + (bLng - aLng) * t;
+      return calcDistance(pLat, pLng, projLat, projLng);
+    }
+
+    function commitErasedSketch(eraseCoords) {
+      if (!eraseCoords || eraseCoords.length === 0 || !state.routeCoords || state.routeCoords.length < 2) {
+        showToast('消去対象のルートがありません', 'warning');
+        return;
+      }
+
+      // 現在の地図ズームレベルから指先の太さ（画面上約26px）を実距離に換算（極端に緩すぎずスマホ指操作に最適化）
+      let eraseRadiusMeters = 28;
+      if (map) {
+        const z = map.getZoom();
+        const centerLat = map.getCenter().lat;
+        const metersPerPx = (156543.03392 * Math.cos(toRad(centerLat))) / Math.pow(2, z);
+        eraseRadiusMeters = Math.max(14, Math.min(65, metersPerPx * 26));
+      }
+
+      // 各ルート線分（頂点 i 〜 i+1）と消しゴム軌跡の距離を判定（長大直線でも途中で確実にヒット）
+      const hitIndices = new Set();
+      for (let i = 0; i < state.routeCoords.length - 1; i++) {
+        const a = state.routeCoords[i];
+        const b = state.routeCoords[i + 1];
+        const isSegHit = eraseCoords.some(
+          (ePt) => calcDistanceToSegmentMeters(ePt[0], ePt[1], a[0], a[1], b[0], b[1]) <= eraseRadiusMeters
+        );
+        if (isSegHit) {
+          hitIndices.add(i);
+          hitIndices.add(i + 1);
+        }
+      }
+
+      if (hitIndices.size === 0) {
+        showToast('消したいルート線の上をなぞってください', 'info');
+        return;
+      }
+
+      const sortedHits = Array.from(hitIndices).sort((a, b) => a - b);
+      const minMatchedIdx = sortedHits[0];
+      const maxMatchedIdx = sortedHits[sortedHits.length - 1];
+
+      pushRouteEditHistory();
+      pendingGapIndices = null;
+      pendingTailErase = false;
+      pendingHeadErase = false;
+
+      // 1) ゴール付近まで消去した場合：ゴール（state.destPos）は絶対に維持したまま、手前ルートだけ残して補完待機
+      if (maxMatchedIdx >= state.routeCoords.length - 2 && minMatchedIdx > 1) {
+        const trimmed = state.routeCoords.slice(0, minMatchedIdx);
+        if (trimmed.length >= 2) {
+          state.routeCoords = trimmed;
+          pendingTailErase = true;
+          updateRoutePolylineOnMap();
+          setRouteEditTool('draw');
+          showToast('ゴール手前の経路を消去しました（ゴールは維持されています）。「✏️ 描き」でゴールまで繋いでください', 'success');
+          return;
+        }
+      }
+
+      // 2) 出発地付近から消去した場合：出発地・ゴールは維持したまま、後半ルートを残して補完待機
+      if (minMatchedIdx <= 1 && maxMatchedIdx < state.routeCoords.length - 2) {
+        const trimmed = state.routeCoords.slice(maxMatchedIdx + 1);
+        if (trimmed.length >= 2) {
+          state.routeCoords = trimmed;
+          pendingHeadErase = true;
+          updateRoutePolylineOnMap();
+          setRouteEditTool('draw');
+          showToast('出発地側の経路を消去しました（出発地・ゴールは維持）。「✏️ 描き」で繋いでください', 'success');
+          return;
+        }
+      }
+
+      // 3) 中間の回り道区間を消去した場合：ゴールと出発地を維持し、切断端点（赤い丸）の間を補完待機
+      const gapStart = Math.max(0, minMatchedIdx - 1);
+      const gapEnd = Math.min(state.routeCoords.length - 1, maxMatchedIdx + 1);
+      if (gapStart < gapEnd) {
+        pendingGapIndices = { startIdx: gapStart, endIdx: gapEnd };
+        updateRoutePolylineOnMap();
+        setRouteEditTool('draw');
+        showToast('回り道区間を消去しました（ゴールは維持）。「✏️ 描き」で赤い端点の間をなぞって補完してください', 'success');
+      }
     }
 
     function setupRouteEditMapInteractions() {
@@ -2503,15 +2839,20 @@
       };
 
       const startSketch = (e) => {
-        if (!state.isRouteEditing || state.routeEditTool !== 'draw') return;
+        if (!state.isRouteEditing || (state.routeEditTool !== 'draw' && state.routeEditTool !== 'erase')) return;
         if (e.target && (e.target.closest('#route-edit-toolbar') || e.target.closest('#map-top-right-controls'))) return;
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+        if (map) map.dragging.disable();
         isDrawingSketch = true;
         const ll = getLatLngFromEvent(e);
         currentSketchCoords = [[ll.lat, ll.lng]];
         if (editSketchLine) { try { map.removeLayer(editSketchLine); } catch (_) {} }
+        const isErase = state.routeEditTool === 'erase';
         editSketchLine = L.polyline(currentSketchCoords, {
-          color: '#fbbf24',
-          weight: 5,
+          color: isErase ? '#fb7185' : '#fbbf24',
+          weight: isErase ? 10 : 5,
+          opacity: isErase ? 0.85 : 0.95,
           dashArray: '6, 6'
         }).addTo(map);
       };
@@ -2519,32 +2860,36 @@
       const moveSketch = (e) => {
         if (!isDrawingSketch) return;
         if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
         const ll = getLatLngFromEvent(e);
         const last = currentSketchCoords[currentSketchCoords.length - 1];
-        if (!last || calcDistance(last[0], last[1], ll.lat, ll.lng) >= 4) {
+        if (!last || calcDistance(last[0], last[1], ll.lat, ll.lng) >= 2.5) {
           currentSketchCoords.push([ll.lat, ll.lng]);
           if (editSketchLine) editSketchLine.setLatLngs(currentSketchCoords);
         }
       };
 
-      const endSketch = async () => {
+      const endSketch = async (e) => {
         if (!isDrawingSketch) return;
+        if (e && e.stopPropagation) e.stopPropagation();
         isDrawingSketch = false;
         if (editSketchLine) { try { map.removeLayer(editSketchLine); } catch (_) {} editSketchLine = null; }
         const sketchCopy = currentSketchCoords.slice();
         currentSketchCoords = [];
-        if (sketchCopy.length >= 2) {
+        if (state.routeEditTool === 'erase') {
+          commitErasedSketch(sketchCopy);
+        } else if (sketchCopy.length >= 2) {
           await commitDrawnSketch(sketchCopy);
         }
       };
 
-      mapContainer.addEventListener('mousedown', startSketch);
-      window.addEventListener('mousemove', moveSketch);
-      window.addEventListener('mouseup', endSketch);
+      mapContainer.addEventListener('mousedown', startSketch, true);
+      window.addEventListener('mousemove', moveSketch, true);
+      window.addEventListener('mouseup', endSketch, true);
 
-      mapContainer.addEventListener('touchstart', startSketch, { passive: false });
-      mapContainer.addEventListener('touchmove', moveSketch, { passive: false });
-      mapContainer.addEventListener('touchend', endSketch);
+      mapContainer.addEventListener('touchstart', startSketch, { passive: false, capture: true });
+      window.addEventListener('touchmove', moveSketch, { passive: false, capture: true });
+      window.addEventListener('touchend', endSketch, true);
 
       map.on('click', (e) => {
         if (!state.isRouteEditing) return;
@@ -3031,7 +3376,13 @@
       const end = state.destPos;
       if (!start || !end) return;
       state.routeStartAnchorPos = { lat: start.lat, lng: start.lng };
-      const profile = state.routeProfile === 'driving' ? 'driving' : 'foot';
+      const isFoot = state.routeProfile !== 'driving';
+      const profile = isFoot ? 'foot' : 'driving';
+      // 徒歩時は歩道・歩行者専用道路を優先する routed-foot サーバーを使用（失敗時はOSRMへ自動フォールバック）
+      const primaryBase = isFoot
+        ? `https://routing.openstreetmap.de/routed-foot/route/v1/foot`
+        : `https://router.project-osrm.org/route/v1/driving`;
+      const fallbackBase = `https://router.project-osrm.org/route/v1/${profile}`;
 
       const dLat = end.lat - start.lat;
       const dLng = end.lng - start.lng;
@@ -3049,32 +3400,42 @@
       const wpLateRight = `${(start.lng + dLng * 0.68 - uLng).toFixed(6)},${(start.lat + dLat * 0.68 - uLat).toFixed(6)}`;
 
       const baseCoords = `${start.lng.toFixed(6)},${start.lat.toFixed(6)};${end.lng.toFixed(6)},${end.lat.toFixed(6)}`;
-      const queries = [
-        `https://router.project-osrm.org/route/v1/${profile}/${baseCoords}?overview=full&geometries=geojson&steps=true&alternatives=3`,
-        `https://router.project-osrm.org/route/v1/${profile}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpEarlyLeft};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
-        `https://router.project-osrm.org/route/v1/${profile}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpEarlyRight};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
-        `https://router.project-osrm.org/route/v1/${profile}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpLateLeft};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
-        `https://router.project-osrm.org/route/v1/${profile}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpLateRight};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`
+      const buildQueryPaths = (base) => [
+        `${base}/${baseCoords}?overview=full&geometries=geojson&steps=true&alternatives=3`,
+        `${base}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpEarlyLeft};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
+        `${base}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpEarlyRight};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
+        `${base}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpLateLeft};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`,
+        `${base}/${start.lng.toFixed(6)},${start.lat.toFixed(6)};${wpLateRight};${end.lng.toFixed(6)},${end.lat.toFixed(6)}?overview=full&geometries=geojson&steps=true`
       ];
 
-      const results = await Promise.allSettled(queries.map((u) => fetch(u).then((r) => r.ok ? r.json() : null)));
+      let results = await Promise.allSettled(buildQueryPaths(primaryBase).map((u) => fetch(u).then((r) => r.ok ? r.json() : null)));
       const rawCandidates = [];
 
-      results.forEach((res) => {
-        if (res.status === 'fulfilled' && res.value && Array.isArray(res.value.routes)) {
-          res.value.routes.forEach((rt) => {
-            if (rt.geometry && Array.isArray(rt.geometry.coordinates) && rt.geometry.coordinates.length >= 2) {
-              const coords = rt.geometry.coordinates.map((pt) => [pt[1], pt[0]]);
-              rawCandidates.push({
-                distance: rt.distance || 0,
-                duration: rt.duration || 0,
-                coords,
-                steps: parseOsrmRouteSteps(rt, end.name)
-              });
-            }
-          });
-        }
-      });
+      const collectRoutes = (resList) => {
+        resList.forEach((res) => {
+          if (res.status === 'fulfilled' && res.value && Array.isArray(res.value.routes)) {
+            res.value.routes.forEach((rt) => {
+              if (rt.geometry && Array.isArray(rt.geometry.coordinates) && rt.geometry.coordinates.length >= 2) {
+                const coords = rt.geometry.coordinates.map((pt) => [pt[1], pt[0]]);
+                rawCandidates.push({
+                  distance: rt.distance || 0,
+                  duration: rt.duration || 0,
+                  coords,
+                  steps: parseOsrmRouteSteps(rt, end.name)
+                });
+              }
+            });
+          }
+        });
+      };
+
+      collectRoutes(results);
+
+      // routed-foot で取得できなかった場合のみ従来のOSRMへ自動フォールバック
+      if (rawCandidates.length === 0 && isFoot) {
+        results = await Promise.allSettled(buildQueryPaths(fallbackBase).map((u) => fetch(u).then((r) => r.ok ? r.json() : null)));
+        collectRoutes(results);
+      }
 
       if (rawCandidates.length === 0) {
         const fallbackCoords = [[start.lat, start.lng], [end.lat, end.lng]];
@@ -3159,8 +3520,8 @@
         : { lat: state.destPos.lat, lng: state.destPos.lng };
       state.currentArTarget = nextTurnPt;
 
-      // 今すぐ進むべき道路上の前方ポイント（約20m先）
-      const lookaheadDist = state.routeProfile === 'driving' ? 32 : 18;
+      // 今すぐ進むべき道路上の前方ポイント（徒歩時も28m先に広げてGPS揺れによる方位のフラつきを抑制）
+      const lookaheadDist = state.routeProfile === 'driving' ? 38 : 28;
       const immediatePathPt = getRouteLookaheadPoint(origin, lookaheadDist) || nextTurnPt;
 
       const distToNextTurn = calcDistance(origin.lat, origin.lng, nextTurnPt.lat, nextTurnPt.lng);
@@ -3290,7 +3651,7 @@
         els.arTurnCalloutText.textContent = `まもなく 右折（${formatDistance(distToNextTurn)}）`;
         els.arWaypointDist.textContent = `まもなく右折（あと ${formatDistance(distToNextTurn)}）`;
         els.arRelativeAngle.textContent = `(${relDirText})`;
-        state.targetArrowAngle = Math.max(-25, Math.min(25, roadRelAngle));
+        state.targetArrowAngle = 0;
       } else if (isApproachingTurn && isStepLeft) {
         // 曲がり角接近時のみ左折AR矢印へ切り替え
         els.arTurnLeftSvg.classList.remove('hidden');
@@ -3299,30 +3660,48 @@
         els.arTurnCalloutText.textContent = `まもなく 左折（${formatDistance(distToNextTurn)}）`;
         els.arWaypointDist.textContent = `まもなく左折（あと ${formatDistance(distToNextTurn)}）`;
         els.arRelativeAngle.textContent = `(${relDirText})`;
-        state.targetArrowAngle = Math.max(-25, Math.min(25, roadRelAngle));
+        state.targetArrowAngle = 0;
       } else {
-        // 普段の移動中（曲がり角まで距離がある時）：常に「今すぐ進むべき道の方角」を直進矢印で真っ直ぐ分かりやすく表示
+        // 通常走行・歩行中は直進AR矢印で今すぐ進むべき道の方角をストレートに表示
         els.arMainArrowSvg.classList.remove('hidden');
-        const nextActionHint = (activeStep && activeStep.type !== 'arrive' && activeStep.type !== 'depart')
-          ? `この先${bannerDirText}まで ${formatDistance(distToNextTurn)}`
-          : `目的地まで ${formatDistance(distToFinalDest)}`;
-        els.arWaypointDist.textContent = `道なり進行（${nextActionHint}）`;
+        els.arWaypointDist.textContent = `道なり直進（次の曲がり角まで ${formatDistance(distToNextTurn)}）`;
         els.arRelativeAngle.textContent = `(${relDirText})`;
-        state.targetArrowAngle = roadRelAngle;
+        state.targetArrowAngle = Math.max(-75, Math.min(75, roadRelAngle));
       }
 
-      // 距離連動の回転促し判定（今進むべき道から大きく向きが逸れた時のみ表示）
-      const distBonusDeg = Math.min(18, Math.max(0, (distToNextTurn - 25) * 0.10));
-      const effectivePromptThreshold = state.rotationPromptBaseDeg + distBonusDeg;
+      // 距離連動の回転促し判定（ヒステリシス＋最低維持時間で「右→左」のフラつきを防止）
+      const distBonusDeg = Math.min(20, Math.max(0, (distToNextTurn - 25) * 0.12));
+      const enterThreshold = state.rotationPromptBaseDeg + distBonusDeg;
+      const exitThreshold = Math.max(10, enterThreshold - 14);
+      const nowMs = Date.now();
+      const holdMs = 1200;
 
-      if (!isApproachingTurn && absRoadRel < 145 && absRoadRel > effectivePromptThreshold) {
-        if (roadRelAngle < 0) {
-          els.offscreenLeft.classList.remove('hidden');
-          els.offscreenRight.classList.add('hidden');
+      if (!isApproachingTurn && absRoadRel < 145) {
+        const desiredSide = roadRelAngle < 0 ? 'left' : 'right';
+        if (state.activeRotationPromptSide === null) {
+          if (absRoadRel > enterThreshold && (nowMs - state.lastRotationPromptChangeAt) >= 400) {
+            state.activeRotationPromptSide = desiredSide;
+            state.lastRotationPromptChangeAt = nowMs;
+          }
         } else {
-          els.offscreenRight.classList.remove('hidden');
-          els.offscreenLeft.classList.add('hidden');
+          if (absRoadRel <= exitThreshold && (nowMs - state.lastRotationPromptChangeAt) >= holdMs) {
+            state.activeRotationPromptSide = null;
+            state.lastRotationPromptChangeAt = nowMs;
+          } else if (desiredSide !== state.activeRotationPromptSide && absRoadRel > enterThreshold + 12 && (nowMs - state.lastRotationPromptChangeAt) >= holdMs) {
+            state.activeRotationPromptSide = desiredSide;
+            state.lastRotationPromptChangeAt = nowMs;
+          }
         }
+      } else {
+        state.activeRotationPromptSide = null;
+      }
+
+      if (state.activeRotationPromptSide === 'left') {
+        els.offscreenLeft.classList.remove('hidden');
+        els.offscreenRight.classList.add('hidden');
+      } else if (state.activeRotationPromptSide === 'right') {
+        els.offscreenRight.classList.remove('hidden');
+        els.offscreenLeft.classList.add('hidden');
       } else {
         els.offscreenLeft.classList.add('hidden');
         els.offscreenRight.classList.add('hidden');
@@ -3640,6 +4019,7 @@
           if (preset === 'female') state.voicePitch = 1.15;
           else if (preset === 'male') state.voicePitch = 0.80;
           else state.voicePitch = 1.00;
+          refreshAvailableJapaneseVoices();
           updateVoiceSettingsUI();
         });
       });
@@ -3794,6 +4174,24 @@
         showToast(`道路補正を${state.roadSnapEnabled ? 'ON' : 'OFF'}にしました`, 'info');
       });
       els.routeEditDoneBtn.addEventListener('click', () => {
+        if (pendingTailErase && state.destPos) {
+          const bridged = [...state.routeCoords, [state.destPos.lat, state.destPos.lng]];
+          pendingTailErase = false;
+          rebuildRouteMetadataFromCoords(bridged, state.destPos.name, true);
+        } else if (pendingHeadErase) {
+          const origin = getActiveOriginPos();
+          const bridged = [...(origin ? [[origin.lat, origin.lng]] : []), ...state.routeCoords];
+          pendingHeadErase = false;
+          rebuildRouteMetadataFromCoords(bridged, state.destPos ? state.destPos.name : 'カスタム目的地', true);
+        } else if (pendingGapIndices && pendingGapIndices.startIdx < pendingGapIndices.endIdx) {
+          // 未補完の空白区間がある状態で確定した場合は直線で自動接続（ゴールは維持）
+          const bridged = [
+            ...state.routeCoords.slice(0, pendingGapIndices.startIdx + 1),
+            ...state.routeCoords.slice(pendingGapIndices.endIdx)
+          ];
+          pendingGapIndices = null;
+          rebuildRouteMetadataFromCoords(bridged, state.destPos ? state.destPos.name : 'カスタム目的地', true);
+        }
         setRouteEditModeActive(false, false);
         showToast('ルート編集を確定しました', 'success');
       });
@@ -3803,7 +4201,12 @@
       });
       els.routeEditToolDrawBtn.addEventListener('click', () => {
         setRouteEditTool('draw');
-        showToast('地図をなぞってルートを描画・差し替えできます', 'info');
+        const hasOpenGap = Boolean(pendingGapIndices || pendingTailErase || pendingHeadErase);
+        showToast(hasOpenGap ? '赤い端点から希望のルートをなぞって補完してください' : '地図をなぞってルートを描画・差し替えできます', 'info');
+      });
+      els.routeEditToolEraseBtn.addEventListener('click', () => {
+        setRouteEditTool('erase');
+        showToast('消したいルート線の上をなぞると一部を消去できます', 'info');
       });
       els.routeEditToolPanBtn.addEventListener('click', () => {
         setRouteEditTool('pan');
@@ -3823,12 +4226,18 @@
           showToast('これ以上戻せません', 'info');
           return;
         }
+        pendingGapIndices = null;
+        pendingTailErase = false;
+        pendingHeadErase = false;
         const prev = state.editHistoryStack.pop();
-        rebuildRouteMetadataFromCoords(prev, 'カスタム編集ルート');
+        rebuildRouteMetadataFromCoords(prev, state.destPos ? state.destPos.name : 'カスタム編集ルート', true);
         showToast('直前の編集を取り消しました', 'info');
       });
       els.routeEditClearBtn.addEventListener('click', () => {
         pushRouteEditHistory();
+        pendingGapIndices = null;
+        pendingTailErase = false;
+        pendingHeadErase = false;
         state.routeCoords = [];
         state.routeSteps = [];
         state.isCustomScratchRoute = true;
@@ -3864,7 +4273,7 @@
       });
       els.enableSensorBtn.addEventListener('click', requestCompassPermission);
 
-      // 地図追従・タイル切替
+      // 地図追従・タイル切替・ズームイン/アウト（＋ / －）
       els.mapFollowBtn.addEventListener('click', () => {
         state.isMapFollowing = !state.isMapFollowing;
         updateFollowButtonUI();
@@ -3874,6 +4283,12 @@
         }
       });
       els.mapTileSwitchBtn.addEventListener('click', () => setMapTileSource(mapModeIndex + 1, false));
+      els.mapZoomInBtn.addEventListener('click', () => {
+        if (map) map.zoomIn();
+      });
+      els.mapZoomOutBtn.addEventListener('click', () => {
+        if (map) map.zoomOut();
+      });
 
       window.addEventListener('resize', applySplitLayout);
     }
