@@ -466,10 +466,10 @@
     </div>
 
     <!-- 1 & 2 & 3 セットカード: 出発地 ＋ 目的地 ＋ 移動手段 ＋ ルート検索実行ボタン -->
-    <form id="route-pair-search-form" class="ui-card space-y-2.5">
+    <form id="route-pair-search-form" class="ui-card space-y-4">
       <!-- 1. 出発地 -->
-      <div>
-        <div class="flex items-center justify-between mb-1">
+      <div class="pb-3 border-b border-slate-800/80">
+        <div class="flex items-center justify-between mb-1.5">
           <label for="origin-search-input" class="ui-section-title">
             <span class="ui-step-badge">1</span>
             <span>出発地</span>
@@ -493,17 +493,24 @@
             候補検索
           </button>
         </div>
-        <ul id="origin-results-list" class="hidden mt-1 divide-y divide-slate-800 bg-slate-950 border border-slate-700 rounded-xl overflow-hidden max-h-36 overflow-y-auto shadow-lg"></ul>
+        <div id="origin-results-wrapper" class="hidden mt-2">
+          <button id="origin-results-toggle-btn" type="button"
+            class="w-full px-2.5 py-1 rounded-t-xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 flex items-center justify-between transition">
+            <span id="origin-results-toggle-label">出発地の候補一覧</span>
+            <span id="origin-results-toggle-icon" class="text-sky-300">▲ 折りたたむ</span>
+          </button>
+          <ul id="origin-results-list" class="divide-y divide-slate-800 bg-slate-950 border-x border-b border-slate-700 rounded-b-xl overflow-hidden max-h-36 overflow-y-auto shadow-lg"></ul>
+        </div>
       </div>
 
       <!-- 2. 目的地 -->
-      <div>
-        <div class="flex items-center justify-between mb-1">
+      <div class="pb-3 border-b border-slate-800/80">
+        <div class="flex items-center justify-between mb-1.5">
           <label for="dest-search-input" class="ui-section-title">
             <span class="ui-step-badge">2</span>
             <span>目的地</span>
           </label>
-          <span class="text-[10px] text-slate-400">入力確定後に「候補検索」またはEnter</span>
+          <span class="text-[10px] text-slate-400">確定後に「候補検索」またはEnter</span>
         </div>
         <div class="flex items-center gap-1.5">
           <div class="relative flex-1 min-w-0">
@@ -519,12 +526,19 @@
             候補検索
           </button>
         </div>
-        <ul id="search-results-list" class="hidden mt-1 divide-y divide-slate-800 bg-slate-950 border border-slate-700 rounded-xl overflow-hidden max-h-40 overflow-y-auto shadow-lg"></ul>
+        <div id="dest-results-wrapper" class="hidden mt-2">
+          <button id="dest-results-toggle-btn" type="button"
+            class="w-full px-2.5 py-1 rounded-t-xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300 flex items-center justify-between transition">
+            <span id="dest-results-toggle-label">目的地の候補一覧</span>
+            <span id="dest-results-toggle-icon" class="text-sky-300">▲ 折りたたむ</span>
+          </button>
+          <ul id="search-results-list" class="divide-y divide-slate-800 bg-slate-950 border-x border-b border-slate-700 rounded-b-xl overflow-hidden max-h-40 overflow-y-auto shadow-lg"></ul>
+        </div>
       </div>
 
       <!-- 3. 移動手段プロファイル -->
-      <div>
-        <div class="ui-section-title mb-1">
+      <div class="pt-0.5">
+        <div class="ui-section-title mb-2">
           <span class="ui-step-badge">3</span>
           <span>移動手段</span>
         </div>
@@ -1150,7 +1164,7 @@
       rerouteThresholdMeters: 80,
       offRouteStreakCount: 0,
       isRerouting: false,
-      isRouteEditFeatureEnabled: false,
+      isRouteEditFeatureEnabled: true,
       isRouteSaveFeatureEnabled: false,
       isRouteEditing: false,
       isEditToolbarCollapsed: false,
@@ -1248,11 +1262,17 @@
       originSearchInput: document.getElementById('origin-search-input'),
       originCandidateSearchBtn: document.getElementById('origin-candidate-search-btn'),
       clearOriginInputBtn: document.getElementById('clear-origin-input-btn'),
+      originResultsWrapper: document.getElementById('origin-results-wrapper'),
+      originResultsToggleBtn: document.getElementById('origin-results-toggle-btn'),
+      originResultsToggleIcon: document.getElementById('origin-results-toggle-icon'),
       originResultsList: document.getElementById('origin-results-list'),
       recenterGpsBtn: document.getElementById('recenter-gps-btn'),
       destSearchInput: document.getElementById('dest-search-input'),
       destCandidateSearchBtn: document.getElementById('dest-candidate-search-btn'),
       clearSearchInputBtn: document.getElementById('clear-search-input-btn'),
+      destResultsWrapper: document.getElementById('dest-results-wrapper'),
+      destResultsToggleBtn: document.getElementById('dest-results-toggle-btn'),
+      destResultsToggleIcon: document.getElementById('dest-results-toggle-icon'),
       searchResultsList: document.getElementById('search-results-list'),
       customRouteDrawerSection: document.getElementById('custom-route-drawer-section'),
       saveFavoriteRouteForm: document.getElementById('save-favorite-route-form'),
@@ -3052,7 +3072,12 @@
           };
           updateOriginInputDisplay();
           updateUserMarkerOnMap();
-          showToast('地図上のタップ位置を出発地に設定しました', 'success');
+          if (state.destPos) {
+            showToast('出発地を変更しました。ルートを再検索します...', 'info');
+            fetchAndBuildRoute(false);
+          } else {
+            showToast('地図上のタップ位置を出発地に設定しました', 'success');
+          }
         } else if (state.routeEditTool === 'set-dest') {
           state.destPos = {
             lat: e.latlng.lat,
@@ -3062,7 +3087,12 @@
           els.destSearchInput.value = state.destPos.name;
           els.clearSearchInputBtn.classList.remove('hidden');
           updateDestMarkerOnMap();
-          showToast('地図上のタップ位置を目的地に設定しました', 'success');
+          if (getActiveOriginPos()) {
+            showToast('目的地を変更しました。ルートを再検索します...', 'info');
+            fetchAndBuildRoute(false);
+          } else {
+            showToast('地図上のタップ位置を目的地に設定しました', 'success');
+          }
         }
       });
     }
@@ -3517,36 +3547,42 @@
           })
           .catch(() => []),
 
-        // (E) OpenStreetMap Overpass API（現在地周辺35km以内の建物・店舗・複合施設・別名・英語名を直接照会）
+        // (E) OpenStreetMap Overpass API（現在地周辺35km以内の建物・店舗・複合施設・別名・英語名を直接照会・4秒タイムアウトで高速化）
         (qEscapedForOverpass.length >= 2
-          ? fetch('https://overpass-api.de/api/interpreter', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-              body: `data=${encodeURIComponent(
-                `[out:json][timeout:7];(node["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});way["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});relation["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});node["alt_name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});way["alt_name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon}););out center 10;`
-              )}`
-            })
-              .then((r) => (r.ok ? r.json() : null))
-              .then((data) =>
-                (data && Array.isArray(data.elements) ? data.elements : []).map((el) => {
-                  const lat = el.lat !== undefined ? el.lat : (el.center && el.center.lat);
-                  const lng = el.lon !== undefined ? el.lon : (el.center && el.center.lon);
-                  const tags = el.tags || {};
-                  if (!isFinite(lat) || !isFinite(lng) || !tags.name) return null;
-                  const addr = [tags['addr:province'], tags['addr:city'], tags['addr:suburb'], tags['addr:full']].filter(Boolean).join('') || '周辺建物・施設';
-                  return {
-                    name: tags.name,
-                    address: addr,
-                    category: tags.building || tags.amenity || tags.shop || '建物',
-                    lat,
-                    lng,
-                    distMeters: calcDistance(origin.lat, origin.lng, lat, lng),
-                    score: tags.name === query ? 94 : 78,
-                    reliability: 88
-                  };
-                })
-              )
-              .catch(() => [])
+          ? (() => {
+              const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+              const timer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+              return fetch('https://overpass-api.de/api/interpreter', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                signal: ctrl ? ctrl.signal : undefined,
+                body: `data=${encodeURIComponent(
+                  `[out:json][timeout:4];(node["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});way["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});relation["name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});node["alt_name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon});way["alt_name"~"${qEscapedForOverpass}",i](around:35000,${biasLat},${biasLon}););out center 10;`
+                )}`
+              })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) =>
+                  (data && Array.isArray(data.elements) ? data.elements : []).map((el) => {
+                    const lat = el.lat !== undefined ? el.lat : (el.center && el.center.lat);
+                    const lng = el.lon !== undefined ? el.lon : (el.center && el.center.lon);
+                    const tags = el.tags || {};
+                    if (!isFinite(lat) || !isFinite(lng) || !tags.name) return null;
+                    const addr = [tags['addr:province'], tags['addr:city'], tags['addr:suburb'], tags['addr:full']].filter(Boolean).join('') || '周辺建物・施設';
+                    return {
+                      name: tags.name,
+                      address: addr,
+                      category: tags.building || tags.amenity || tags.shop || '建物',
+                      lat,
+                      lng,
+                      distMeters: calcDistance(origin.lat, origin.lng, lat, lng),
+                      score: tags.name === query ? 94 : 78,
+                      reliability: 88
+                    };
+                  })
+                )
+                .catch(() => [])
+                .finally(() => { if (timer) clearTimeout(timer); });
+            })()
           : Promise.resolve([])),
 
         // (F) Wikidata エンティティ検索（Wikipedia未掲載の建物・企業・施設・別名の座標P625を取得）
@@ -3747,17 +3783,65 @@
     }
 
     // ==================== 11. 候補ドロップダウン描画 & セット検索実行 ====================
-    function renderCandidateDropdown(listEl, candidates, onSelect) {
-      listEl.innerHTML = '';
-      if (!candidates || candidates.length === 0) {
+    function setCandidatePanelVisibility(wrapperEl, listEl, iconEl, showWrapper, collapsed = false) {
+      if (!wrapperEl || !listEl) return;
+      if (!showWrapper) {
+        wrapperEl.classList.add('hidden');
         listEl.classList.add('hidden');
         return;
       }
+      wrapperEl.classList.remove('hidden');
+      if (collapsed) {
+        listEl.classList.add('hidden');
+        if (iconEl) iconEl.textContent = '▼ 展開する';
+      } else {
+        listEl.classList.remove('hidden');
+        if (iconEl) iconEl.textContent = '▲ 折りたたむ';
+      }
+    }
+
+    function showCandidateLoading(listEl, query) {
+      const isOrigin = listEl === els.originResultsList;
+      const wrapperEl = isOrigin ? els.originResultsWrapper : els.destResultsWrapper;
+      const iconEl = isOrigin ? els.originResultsToggleIcon : els.destResultsToggleIcon;
+      listEl.innerHTML = `
+        <li class="px-3 py-3 flex items-center justify-center gap-2 text-xs font-bold text-sky-300">
+          <span class="w-3.5 h-3.5 rounded-full border-2 border-sky-400 border-t-transparent animate-spin shrink-0"></span>
+          <span class="truncate">「${escapeHtml(query)}」を検索中...</span>
+        </li>
+      `;
+      setCandidatePanelVisibility(wrapperEl, listEl, iconEl, true, false);
+    }
+
+    function renderCandidateDropdown(listEl, candidates, onSelect, selectedCand = null) {
+      const isOrigin = listEl === els.originResultsList;
+      const wrapperEl = isOrigin ? els.originResultsWrapper : els.destResultsWrapper;
+      const iconEl = isOrigin ? els.originResultsToggleIcon : els.destResultsToggleIcon;
+      listEl.innerHTML = '';
+      if (!candidates || candidates.length === 0) {
+        listEl.innerHTML = `
+          <li class="px-3 py-2.5 text-center text-[11px] font-bold text-slate-400">
+            該当する候補が見つかりませんでした
+          </li>
+        `;
+        setCandidatePanelVisibility(wrapperEl, listEl, iconEl, true, false);
+        return;
+      }
       candidates.forEach((cand) => {
+        const isSelected = Boolean(
+          selectedCand &&
+          Math.abs(cand.lat - selectedCand.lat) < 0.00001 &&
+          Math.abs(cand.lng - selectedCand.lng) < 0.00001
+        );
         const li = document.createElement('li');
-        li.className = 'px-3 py-2 hover:bg-slate-900 cursor-pointer flex items-center justify-between gap-2 transition';
+        li.className = isSelected
+          ? 'px-3 py-2 bg-sky-500/20 border-l-4 border-sky-400 cursor-pointer flex items-center justify-between gap-2 transition'
+          : 'px-3 py-2 hover:bg-slate-900 cursor-pointer flex items-center justify-between gap-2 transition';
         const verifiedBadge = cand.sourceCount >= 2
           ? `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0">複数確認</span>`
+          : '';
+        const selectedBadge = isSelected
+          ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/60 shrink-0">✓ 選択中</span>`
           : '';
         const catLabel = formatCategoryLabel(cand.category);
         li.innerHTML = `
@@ -3765,6 +3849,7 @@
             <div class="flex items-center gap-1.5">
               <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 shrink-0">${escapeHtml(catLabel)}</span>
               ${verifiedBadge}
+              ${selectedBadge}
               <span class="text-xs font-bold text-white truncate">${escapeHtml(cand.name)}</span>
             </div>
             <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(cand.address || '')}</div>
@@ -3772,25 +3857,32 @@
           <span class="text-[10px] font-bold text-slate-300 shrink-0">${formatDistance(cand.distMeters)}</span>
         `;
         li.addEventListener('click', () => {
-          listEl.classList.add('hidden');
           onSelect(cand);
+          // どの候補を選んだか一目で分かるようリストは閉じずにハイライト維持
+          renderCandidateDropdown(listEl, candidates, onSelect, cand);
         });
         listEl.appendChild(li);
       });
-      listEl.classList.remove('hidden');
+      setCandidatePanelVisibility(wrapperEl, listEl, iconEl, true, false);
     }
 
     async function searchOriginAutocomplete(query) {
+      showCandidateLoading(els.originResultsList, query);
       const candidates = await fetchMultiSourceCandidates(query);
       renderCandidateDropdown(els.originResultsList, candidates, (cand) => {
         state.customOriginPos = { lat: cand.lat, lng: cand.lng, name: cand.name };
         updateOriginInputDisplay();
         updateUserMarkerOnMap();
-        if (map) map.setView([cand.lat, cand.lng], 16, { animate: true });
-      });
+        if (map) {
+          state.isMapFollowing = false;
+          updateFollowButtonUI();
+          map.setView([cand.lat, cand.lng], 16, { animate: true });
+        }
+      }, state.customOriginPos);
     }
 
     async function searchDestinationAutocomplete(query) {
+      showCandidateLoading(els.searchResultsList, query);
       const candidates = await fetchMultiSourceCandidates(query);
       renderCandidateDropdown(els.searchResultsList, candidates, (cand) => {
         state.destPos = { lat: cand.lat, lng: cand.lng, name: cand.name };
@@ -3802,7 +3894,7 @@
           updateFollowButtonUI();
           map.setView([cand.lat, cand.lng], 16, { animate: true });
         }
-      });
+      }, state.destPos);
     }
 
     async function executePairRouteSearch() {
@@ -3842,8 +3934,8 @@
         els.destSearchInput.value = destCands[0].name;
       }
 
-      els.originResultsList.classList.add('hidden');
-      els.searchResultsList.classList.add('hidden');
+      setCandidatePanelVisibility(els.originResultsWrapper, els.originResultsList, els.originResultsToggleIcon, false);
+      setCandidatePanelVisibility(els.destResultsWrapper, els.searchResultsList, els.destResultsToggleIcon, false);
       els.controlDrawer.classList.add('hidden');
 
       updateUserMarkerOnMap();
@@ -4643,7 +4735,7 @@
       els.originSearchInput.addEventListener('input', () => {
         syncOriginClearButtonVisibility();
         if (els.originSearchInput.value.trim().length === 0) {
-          els.originResultsList.classList.add('hidden');
+          setCandidatePanelVisibility(els.originResultsWrapper, els.originResultsList, els.originResultsToggleIcon, false);
         }
       });
       els.originSearchInput.addEventListener('keydown', (e) => {
@@ -4653,11 +4745,15 @@
         }
       });
       els.originCandidateSearchBtn.addEventListener('click', triggerOriginCandidateSearch);
+      els.originResultsToggleBtn.addEventListener('click', () => {
+        const isCollapsed = els.originResultsList.classList.contains('hidden');
+        setCandidatePanelVisibility(els.originResultsWrapper, els.originResultsList, els.originResultsToggleIcon, true, !isCollapsed);
+      });
       els.clearOriginInputBtn.addEventListener('click', () => {
         els.originSearchInput.value = '';
         state.customOriginPos = null;
         syncOriginClearButtonVisibility();
-        els.originResultsList.classList.add('hidden');
+        setCandidatePanelVisibility(els.originResultsWrapper, els.originResultsList, els.originResultsToggleIcon, false);
         els.originSearchInput.focus();
       });
 
@@ -4688,7 +4784,7 @@
         if (val.length > 0) els.clearSearchInputBtn.classList.remove('hidden');
         else {
           els.clearSearchInputBtn.classList.add('hidden');
-          els.searchResultsList.classList.add('hidden');
+          setCandidatePanelVisibility(els.destResultsWrapper, els.searchResultsList, els.destResultsToggleIcon, false);
         }
       });
       els.destSearchInput.addEventListener('keydown', (e) => {
@@ -4698,10 +4794,14 @@
         }
       });
       els.destCandidateSearchBtn.addEventListener('click', triggerDestCandidateSearch);
+      els.destResultsToggleBtn.addEventListener('click', () => {
+        const isCollapsed = els.searchResultsList.classList.contains('hidden');
+        setCandidatePanelVisibility(els.destResultsWrapper, els.searchResultsList, els.destResultsToggleIcon, true, !isCollapsed);
+      });
       els.clearSearchInputBtn.addEventListener('click', () => {
         els.destSearchInput.value = '';
         els.clearSearchInputBtn.classList.add('hidden');
-        els.searchResultsList.classList.add('hidden');
+        setCandidatePanelVisibility(els.destResultsWrapper, els.searchResultsList, els.destResultsToggleIcon, false);
         els.destSearchInput.focus();
       });
 
@@ -4711,6 +4811,8 @@
 
       // カスタムルート手動編集（折りたたみ・描き/移動・地点設定・道路補正・履歴・確定/キャンセル）
       els.mapRouteEditToggleBtn.addEventListener('click', () => {
+        setCandidatePanelVisibility(els.originResultsWrapper, els.originResultsList, els.originResultsToggleIcon, false);
+        setCandidatePanelVisibility(els.destResultsWrapper, els.searchResultsList, els.destResultsToggleIcon, false);
         setRouteEditModeActive(!state.isRouteEditing, false);
       });
       els.routeEditCollapseBtn.addEventListener('click', () => {
