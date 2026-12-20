@@ -59,6 +59,21 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
     }
 
+    .drawer-drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .drawer-drag-handle:active {
+      cursor: grabbing;
+    }
+    .floating-drawer.drawer-collapsed {
+      max-height: none !important;
+      overflow: hidden !important;
+    }
+    .floating-drawer.drawer-collapsed > :not(.drawer-header) {
+      display: none !important;
+    }
+
     /* 実行系コマンドの統一スタイル（背景の透け具合・枠線・文字色を完全統一） */
     .btn-exec-emerald {
       background-color: rgba(6, 78, 59, 0.82);
@@ -478,14 +493,21 @@
 
   <!-- ==================== 「検索」ドロワー ==================== -->
   <aside id="control-drawer"
-    class="hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-3 md:right-auto md:w-[410px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[50dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
-    <div class="sticky top-0 z-10 flex items-center justify-between pb-2 border-b border-slate-800 bg-slate-950/95">
-      <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide">ルート検索・経路管理</h3>
-      <button id="close-drawer-btn" type="button" aria-label="検索を閉じる" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+    class="floating-drawer hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-3 md:right-auto md:w-[410px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[50dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
+    <div class="drawer-header drawer-drag-handle sticky top-0 z-10 flex items-center justify-between gap-2 pb-2 border-b border-slate-800 bg-slate-950/95">
+      <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex-1">ルート検索・経路管理</h3>
+      <div class="flex items-center gap-1">
+        <button class="drawer-collapse-btn p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" type="button" aria-label="パネルを折りたたむ" aria-expanded="true" title="折りたたむ">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+        <button id="close-drawer-btn" type="button" aria-label="検索を閉じる" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- 1 & 2 & 3 セットカード: 出発地 ＋ 目的地 ＋ 移動手段 ＋ ルート検索実行ボタン -->
@@ -505,7 +527,8 @@
         <div class="flex items-center gap-1.5">
           <div class="relative flex-1 min-w-0">
             <input id="origin-search-input" type="text" autocomplete="off" placeholder="出発地の駅・施設・住所を入力"
-              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl pl-3 pr-7 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl pl-3 pr-14 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+            <button class="voice-input-btn absolute right-7 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-200 p-1 rounded-lg" type="button" data-voice-target="origin-search-input" aria-label="出発地を音声入力" title="音声入力">🎙</button>
             <button id="clear-origin-input-btn" type="button" title="出発地入力をクリア"
               class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">
               ✕
@@ -538,7 +561,8 @@
         <div class="flex items-center gap-1.5">
           <div class="relative flex-1 min-w-0">
             <input id="dest-search-input" type="text" autocomplete="off" placeholder="例: 東京駅、スカイツリー、100-0005..."
-              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl pl-3 pr-7 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+              class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl pl-3 pr-14 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+            <button class="voice-input-btn absolute right-7 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-200 p-1 rounded-lg" type="button" data-voice-target="dest-search-input" aria-label="目的地を音声入力" title="音声入力">🎙</button>
             <button id="clear-search-input-btn" type="button" title="目的地入力をクリア"
               class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-bold">
               ✕
@@ -596,8 +620,11 @@
       </div>
 
       <form id="save-favorite-route-form" class="flex items-center gap-1.5">
-        <input id="favorite-route-name-input" type="text" placeholder="現在のルート名 (例: 散歩コースA)"
-          class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+        <div class="relative flex-1 min-w-0">
+          <input id="favorite-route-name-input" type="text" placeholder="現在のルート名 (例: 散歩コースA)"
+            class="w-full bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-xl pl-2.5 pr-9 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none transition" />
+          <button class="voice-input-btn absolute right-1 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-200 p-1 rounded-lg" type="button" data-voice-target="favorite-route-name-input" aria-label="ルート名を音声入力" title="音声入力">🎙</button>
+        </div>
         <button type="submit"
           class="btn-exec-emerald px-3.5 py-1.5 rounded-xl font-extrabold text-xs shrink-0 transition">
           保存
@@ -613,14 +640,21 @@
 
   <!-- ==================== 「設定」ドロワー（AR画面ON/OFFを1番に統合） ==================== -->
   <aside id="settings-drawer"
-    class="hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[400px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
-    <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-      <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide">アプリ設定・画面表示・音声</h3>
-      <button id="close-settings-btn" type="button" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-      </button>
+    class="floating-drawer hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[400px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
+    <div class="drawer-header drawer-drag-handle flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+      <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex-1">アプリ設定・画面表示・音声</h3>
+      <div class="flex items-center gap-1">
+        <button class="drawer-collapse-btn p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" type="button" aria-label="パネルを折りたたむ" aria-expanded="true" title="折りたたむ">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 15l6-6 6 6" />
+          </svg>
+        </button>
+        <button id="close-settings-btn" type="button" aria-label="設定を閉じる" class="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <!-- 1. 画面表示・デバイスのON/OFF -->
@@ -1200,7 +1234,6 @@
       movementCourseAt: 0,
       movementCourseDistance: 0,
       customOriginPos: null,
-      lastHighAccPos: null,
       destPos: null,
       heading: 0,
       useDeviceSensor: false,
@@ -2322,10 +2355,6 @@
       }
       state.currentPos = { lat, lng, accuracy, speed, isRealGps };
 
-      if (isRealGps && typeof accuracy === 'number' && accuracy > 0 && accuracy <= 25) {
-        state.lastHighAccPos = { lat, lng, accuracy };
-      }
-
       updateHeaderStatusSummary();
       updateOriginInputDisplay();
 
@@ -2351,8 +2380,6 @@
       updateGpsToggleUI();
 
       const { latitude, longitude, accuracy, heading, speed } = pos.coords;
-      if (!forceCenter && state.lastHighAccPos && typeof accuracy === 'number' && accuracy > 120) return;
-
       if (!state.useDeviceSensor && typeof heading === 'number' && !isNaN(heading)) {
         updateHeading(heading, false);
       }
@@ -2409,7 +2436,7 @@
         geoWatchId = navigator.geolocation.watchPosition(
           (pos) => handleGpsSuccess(pos, false, false),
           (err) => handleGpsError(err, false),
-          { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
         );
       };
 
@@ -2531,7 +2558,7 @@
       }
 
       if (state.isMapFollowing && !state.isRouteEditing) {
-        map.panTo([pos.lat, pos.lng], { animate: true });
+        map.panTo([pos.lat, pos.lng], { animate: false });
       }
     }
 
@@ -4685,6 +4712,30 @@
       return Math.max(12, Math.min(40, 12 + rawSpeed * 2.2));
     }
 
+    function getRouteDistanceToPoint(origin, target) {
+      const coords = state.routeCoords;
+      if (!coords || coords.length < 2) {
+        return calcDistance(origin.lat, origin.lng, target.lat, target.lng);
+      }
+
+      const currentIndex = Math.min(Math.max(0, state.nearestRouteIndex || 0), coords.length - 1);
+      let targetIndex = currentIndex;
+      let targetOffset = Infinity;
+      for (let i = currentIndex; i < coords.length; i++) {
+        const distance = calcDistance(target.lat, target.lng, coords[i][0], coords[i][1]);
+        if (distance < targetOffset) {
+          targetOffset = distance;
+          targetIndex = i;
+        }
+      }
+
+      let distance = calcDistance(origin.lat, origin.lng, coords[currentIndex][0], coords[currentIndex][1]);
+      for (let i = currentIndex; i < targetIndex; i++) {
+        distance += calcDistance(coords[i][0], coords[i][1], coords[i + 1][0], coords[i + 1][1]);
+      }
+      return distance + targetOffset;
+    }
+
     function updateArNavigationHud() {
       const origin = getNavigationPosition();
       const hasRoute = Boolean(origin && state.destPos && state.routeCoords && state.routeCoords.length >= 2);
@@ -4709,25 +4760,16 @@
       // 次の曲がり角（ステップ）＆今すぐ進むべき直近ルート前方ポイント
       const steps = state.routeSteps || [];
       const activeStep = steps[Math.min(state.currentStepIndex, Math.max(0, steps.length - 1))] || null;
-      const nextTurnPt = activeStep
+      const hasUpcomingTurn = Boolean(activeStep && activeStep.type !== 'arrive' && activeStep.type !== 'depart');
+      const nextTurnPt = hasUpcomingTurn
         ? { lat: activeStep.lat, lng: activeStep.lng }
         : { lat: state.destPos.lat, lng: state.destPos.lng };
       state.currentArTarget = nextTurnPt;
 
-      const distToNextTurn = calcDistance(origin.lat, origin.lng, nextTurnPt.lat, nextTurnPt.lng);
+      const distToNextTurn = getRouteDistanceToPoint(origin, nextTurnPt);
       const distToFinalDest = calcDistance(origin.lat, origin.lng, state.destPos.lat, state.destPos.lng);
 
-      // 残りルート総距離の概算
-      let remainingRouteDist = distToNextTurn;
-      for (let i = Math.max(0, state.nearestRouteIndex); i < state.routeCoords.length - 1; i++) {
-        remainingRouteDist += calcDistance(
-          state.routeCoords[i][0],
-          state.routeCoords[i][1],
-          state.routeCoords[i + 1][0],
-          state.routeCoords[i + 1][1]
-        );
-      }
-      remainingRouteDist = Math.max(distToFinalDest, remainingRouteDist * 0.85);
+      const remainingRouteDist = getRouteDistanceToPoint(origin, state.destPos);
 
       const speedMps = state.routeProfile === 'driving' ? 9.5 : 1.33;
       const etaMinutes = Math.max(1, Math.round(remainingRouteDist / speedMps / 60));
@@ -4787,13 +4829,11 @@
       // 2) 次の曲がり角の方向・接近判定（カーナビ準拠：曲がり角が近づいた時のみ屈折矢印へ切替）
       const turnApproachThreshold = state.routeProfile === 'driving' ? 65 : 35;
       const isApproachingTurn = Boolean(
-        activeStep &&
-        activeStep.type !== 'depart' &&
-        activeStep.type !== 'arrive' &&
+        hasUpcomingTurn &&
         distToNextTurn <= turnApproachThreshold
       );
 
-      const mod = activeStep ? (activeStep.modifier || 'straight') : 'straight';
+      const mod = hasUpcomingTurn ? (activeStep.modifier || 'straight') : 'straight';
       const isStepUturn = mod.includes('uturn');
       // 上部道案内バナー（次のアクション予告：カーナビの上部ガイドと同じ役割）
       let bannerDirText = '直進';
@@ -4817,7 +4857,9 @@
 
       els.nextStepDist.textContent = formatDistance(distToNextTurn);
       els.nextStepDirLabel.textContent = bannerDirText;
-      els.nextStepText.textContent = activeStep ? activeStep.instruction : `「${state.destPos.name}」へ向かって進みます`;
+      els.nextStepText.textContent = hasUpcomingTurn
+        ? activeStep.instruction
+        : `目的地「${state.destPos.name}」まで直進します`;
       els.turnIconSvg.style.transform = `rotate(${bannerRotateDeg}deg)`;
 
       // 4種類のAR矢印切替
@@ -5088,6 +5130,133 @@
     }
 
     // ==================== 14. イベントバインド ====================
+    function setupFloatingDrawer(drawer) {
+      const header = drawer.querySelector('.drawer-header');
+      const collapseBtn = drawer.querySelector('.drawer-collapse-btn');
+      if (!header || !collapseBtn) return;
+
+      collapseBtn.addEventListener('click', () => {
+        const collapsed = drawer.classList.toggle('drawer-collapsed');
+        collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+        collapseBtn.setAttribute('aria-label', collapsed ? 'パネルを展開する' : 'パネルを折りたたむ');
+        collapseBtn.title = collapsed ? '展開する' : '折りたたむ';
+        const icon = collapseBtn.querySelector('svg');
+        if (icon) icon.classList.toggle('rotate-180', collapsed);
+      });
+
+      let pointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let startLeft = 0;
+      let startTop = 0;
+      header.addEventListener('pointerdown', (event) => {
+        if (event.button !== 0 || event.target.closest('button, input, select, a')) return;
+        const rect = drawer.getBoundingClientRect();
+        pointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        startLeft = rect.left;
+        startTop = rect.top;
+        drawer.style.left = `${rect.left}px`;
+        drawer.style.top = `${rect.top}px`;
+        drawer.style.right = 'auto';
+        drawer.style.bottom = 'auto';
+        drawer.style.transform = 'none';
+        header.setPointerCapture(pointerId);
+        event.preventDefault();
+      });
+
+      header.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== pointerId) return;
+        const maxLeft = Math.max(0, window.innerWidth - drawer.offsetWidth);
+        const maxTop = Math.max(0, window.innerHeight - drawer.offsetHeight);
+        const left = Math.min(maxLeft, Math.max(0, startLeft + event.clientX - startX));
+        const top = Math.min(maxTop, Math.max(0, startTop + event.clientY - startY));
+        drawer.style.left = `${left}px`;
+        drawer.style.top = `${top}px`;
+      });
+
+      const stopDragging = (event) => {
+        if (event.pointerId !== pointerId) return;
+        pointerId = null;
+        if (header.hasPointerCapture(event.pointerId)) header.releasePointerCapture(event.pointerId);
+      };
+      header.addEventListener('pointerup', stopDragging);
+      header.addEventListener('pointercancel', stopDragging);
+    }
+
+    function setupVoiceInputs() {
+      const voiceButtons = Array.from(document.querySelectorAll('.voice-input-btn'));
+      const SpeechRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognitionConstructor) {
+        voiceButtons.forEach((button) => button.classList.add('hidden'));
+        return;
+      }
+
+      let activeRecognition = null;
+      let activeButton = null;
+      const resetButton = (recognition) => {
+        if (activeRecognition !== recognition) return;
+        if (activeButton) {
+          activeButton.textContent = '🎙';
+          activeButton.setAttribute('aria-pressed', 'false');
+          activeButton.setAttribute('aria-label', activeButton.dataset.voiceInputLabel || '音声入力');
+          activeButton.title = '音声入力';
+        }
+        activeRecognition = null;
+        activeButton = null;
+      };
+
+      voiceButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          if (activeRecognition && activeButton === button) {
+            activeRecognition.stop();
+            return;
+          }
+          if (activeRecognition) activeRecognition.abort();
+
+          const input = document.getElementById(button.dataset.voiceTarget);
+          if (!input) return;
+          const recognition = new SpeechRecognitionConstructor();
+          activeRecognition = recognition;
+          activeButton = button;
+          button.dataset.voiceInputLabel = button.getAttribute('aria-label') || '音声入力';
+          recognition.lang = 'ja-JP';
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          button.textContent = '■';
+          button.setAttribute('aria-pressed', 'true');
+          button.setAttribute('aria-label', '音声入力を停止');
+          button.title = '音声入力を停止';
+
+          recognition.addEventListener('result', (event) => {
+            const transcript = event.results && event.results[0] && event.results[0][0]
+              ? event.results[0][0].transcript.trim()
+              : '';
+            if (!transcript) return;
+            input.value = transcript;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+          recognition.addEventListener('error', (event) => {
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              showToast('音声入力が許可されていません。ブラウザーのマイク権限をご確認ください', 'warning');
+            } else if (event.error === 'no-speech') {
+              showToast('音声を聞き取れませんでした。もう一度お話しください', 'info');
+            } else if (event.error !== 'aborted') {
+              showToast('音声を認識できませんでした。もう一度お試しください', 'warning');
+            }
+          });
+          recognition.addEventListener('end', () => resetButton(recognition));
+          try {
+            recognition.start();
+          } catch (_) {
+            resetButton(recognition);
+            showToast('音声入力を開始できませんでした', 'warning');
+          }
+        });
+      });
+    }
+
     function bindGuideEvents() {
       els.openGuideBtn.addEventListener('click', () => openGuideModal('safety'));
       els.guideTabSafetyBtn.addEventListener('click', () => switchGuideTab('safety'));
@@ -5103,6 +5272,10 @@
     }
 
     function bindEvents() {
+      setupFloatingDrawer(els.controlDrawer);
+      setupFloatingDrawer(els.settingsDrawer);
+      setupVoiceInputs();
+
       // 権限解除モーダル
       els.closePermXBtn.addEventListener('click', closePermissionHelpModal);
       els.permCloseBtn.addEventListener('click', closePermissionHelpModal);
