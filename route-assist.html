@@ -85,9 +85,32 @@
     .mobile-search-pane.is-active {
       display: block;
     }
+    .mobile-settings-pane {
+      display: none;
+    }
+    .mobile-settings-pane.is-active {
+      display: block;
+    }
+    @media (max-width: 639px) {
+      .mobile-search-pane .ui-section-title.mobile-search-pane-title {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    }
     @media (min-width: 640px) {
       .mobile-search-pane,
       .mobile-search-pane.is-active {
+        display: contents;
+      }
+      .mobile-settings-pane,
+      .mobile-settings-pane.is-active {
         display: contents;
       }
     }
@@ -531,15 +554,15 @@
     <!-- 1 & 2 & 3 セットカード: 出発地 ＋ 目的地 ＋ 移動手段 ＋ ルート検索実行ボタン -->
     <form id="route-pair-search-form" class="ui-card space-y-4">
       <div class="mobile-search-tabs grid grid-cols-3 gap-1 sm:hidden" role="tablist" aria-label="ルート検索の項目">
-        <button type="button" class="mobile-search-tab rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-1.5 text-[10px] font-bold text-sky-200" data-search-pane-target="origin" role="tab" aria-selected="true">出発地</button>
-        <button type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="destination" role="tab" aria-selected="false">目的地</button>
-        <button type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="mode" role="tab" aria-selected="false">移動手段</button>
+        <button id="search-tab-origin" type="button" class="mobile-search-tab rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-1.5 text-[10px] font-bold text-sky-200" data-search-pane-target="origin" role="tab" aria-controls="search-pane-origin" aria-selected="true">出発地</button>
+        <button id="search-tab-destination" type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="destination" role="tab" aria-controls="search-pane-destination" aria-selected="false">目的地</button>
+        <button id="search-tab-mode" type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="mode" role="tab" aria-controls="search-pane-mode" aria-selected="false">移動手段</button>
       </div>
       <!-- 1. 出発地 -->
-      <div class="mobile-search-pane is-active" data-mobile-search-pane="origin">
+      <div id="search-pane-origin" class="mobile-search-pane is-active" data-mobile-search-pane="origin" role="tabpanel" aria-labelledby="search-tab-origin">
       <div class="pb-3 border-b border-slate-800/80">
         <div class="flex items-center justify-between mb-1.5">
-          <label for="origin-search-input" class="ui-section-title">
+          <label for="origin-search-input" class="ui-section-title mobile-search-pane-title">
             <span class="ui-step-badge">1</span>
             <span>出発地</span>
           </label>
@@ -575,10 +598,10 @@
       </div>
 
       <!-- 2. 目的地 -->
-      <div class="mobile-search-pane" data-mobile-search-pane="destination">
+      <div id="search-pane-destination" class="mobile-search-pane" data-mobile-search-pane="destination" role="tabpanel" aria-labelledby="search-tab-destination">
       <div class="pb-3 border-b border-slate-800/80">
         <div class="flex items-center justify-between mb-1.5">
-          <label for="dest-search-input" class="ui-section-title">
+          <label for="dest-search-input" class="ui-section-title mobile-search-pane-title">
             <span class="ui-step-badge">2</span>
             <span>目的地</span>
           </label>
@@ -611,9 +634,9 @@
       </div>
 
       <!-- 3. 移動手段プロファイル -->
-      <div class="mobile-search-pane" data-mobile-search-pane="mode">
+      <div id="search-pane-mode" class="mobile-search-pane" data-mobile-search-pane="mode" role="tabpanel" aria-labelledby="search-tab-mode">
       <div class="pt-0.5">
-        <div class="ui-section-title mb-2">
+        <div class="ui-section-title mobile-search-pane-title mb-2">
           <span class="ui-step-badge">3</span>
           <span>移動手段</span>
         </div>
@@ -631,13 +654,13 @@
         </div>
       </div>
 
-      <!-- ルート検索実行ボタン（実行系統一スタイル・右半分幅） -->
+      </div>
+      <!-- ルート検索には出発地・目的地・移動手段すべてが必要なため、タブ共通領域に配置 -->
       <div class="flex justify-end pt-1">
         <button id="pair-search-submit-btn" type="submit"
           class="btn-exec-emerald w-full sm:w-1/2 py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition">
           <span>ルート検索</span>
         </button>
-      </div>
       </div>
     </form>
 
@@ -669,8 +692,8 @@
 
   <!-- ==================== 「設定」ドロワー（AR画面ON/OFFを1番に統合） ==================== -->
   <aside id="settings-drawer"
-    class="floating-drawer hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[400px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
-    <div class="drawer-header drawer-drag-handle sticky top-0 z-10 flex items-center justify-between gap-2 pb-2 border-b border-slate-800 bg-slate-950/95">
+    class="floating-drawer hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[400px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] flex flex-col overflow-hidden shadow-2xl transition-all">
+    <div class="drawer-header drawer-drag-handle shrink-0 flex items-center justify-between gap-2 pb-2 border-b border-slate-800 bg-slate-950/95">
       <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex-1">アプリ設定・画面表示・音声</h3>
       <div class="flex items-center gap-1">
         <button class="drawer-collapse-btn p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" type="button" aria-label="パネルを折りたたむ" aria-expanded="true" title="折りたたむ">
@@ -686,6 +709,15 @@
       </div>
     </div>
 
+    <div class="mobile-settings-tabs grid grid-cols-4 gap-1 py-2 sm:hidden" role="tablist" aria-label="アプリ設定の項目">
+      <button id="settings-tab-display" type="button" class="mobile-settings-tab rounded-lg border border-sky-400 bg-sky-500/20 px-1 py-1.5 text-[10px] font-bold text-sky-200" data-settings-pane-target="display" role="tab" aria-controls="settings-pane-display" aria-selected="true">表示</button>
+      <button id="settings-tab-voice" type="button" class="mobile-settings-tab rounded-lg border border-slate-700 bg-slate-900 px-1 py-1.5 text-[10px] font-bold text-slate-300" data-settings-pane-target="voice" role="tab" aria-controls="settings-pane-voice" aria-selected="false">音声</button>
+      <button id="settings-tab-route" type="button" class="mobile-settings-tab rounded-lg border border-slate-700 bg-slate-900 px-1 py-1.5 text-[10px] font-bold text-slate-300" data-settings-pane-target="route" role="tab" aria-controls="settings-pane-route" aria-selected="false">ルート</button>
+      <button id="settings-tab-guidance" type="button" class="mobile-settings-tab rounded-lg border border-slate-700 bg-slate-900 px-1 py-1.5 text-[10px] font-bold text-slate-300" data-settings-pane-target="guidance" role="tab" aria-controls="settings-pane-guidance" aria-selected="false">案内</button>
+    </div>
+
+    <div id="settings-scroll-content" class="min-h-0 flex-1 overflow-y-auto overscroll-contain space-y-3">
+    <div id="settings-pane-display" class="mobile-settings-pane is-active" data-mobile-settings-pane="display" role="tabpanel" aria-labelledby="settings-tab-display">
     <!-- 1. 画面表示・デバイスのON/OFF -->
     <div class="ui-card space-y-2">
       <div class="ui-section-title">
@@ -715,7 +747,9 @@
         <span>移動速度: -- km/h</span>
       </div>
     </div>
+    </div>
 
+    <div id="settings-pane-voice" class="mobile-settings-pane" data-mobile-settings-pane="voice" role="tabpanel" aria-labelledby="settings-tab-voice">
     <!-- 2. カーナビ音声ルート案内（消音・音量・声質/性別・トーン設定） -->
     <div class="ui-card space-y-2">
       <div class="flex items-center justify-between">
@@ -793,7 +827,9 @@
         </div>
       </div>
     </div>
+    </div>
 
+    <div id="settings-pane-route" class="mobile-settings-pane" data-mobile-settings-pane="route" role="tabpanel" aria-labelledby="settings-tab-route">
     <!-- 3. ルート手動編集機能・道路補正（デフォルトON） -->
     <div class="ui-card space-y-2.5">
       <div class="flex items-center justify-between gap-2">
@@ -839,7 +875,9 @@
         </button>
       </div>
     </div>
+    </div>
 
+    <div id="settings-pane-guidance" class="mobile-settings-pane" data-mobile-settings-pane="guidance" role="tabpanel" aria-labelledby="settings-tab-guidance">
     <!-- 5. 向き調整バー表示・センサー感度・回転促し基準角度 -->
     <div class="ui-card space-y-2">
       <div class="flex items-center justify-between">
@@ -897,6 +935,8 @@
         </div>
         <input id="reroute-threshold-slider" type="range" min="10" max="500" step="1" value="80" class="w-full" />
       </div>
+    </div>
+    </div>
     </div>
   </aside>
 
@@ -5267,6 +5307,29 @@
       });
     }
 
+    function setupMobileSettingsTabs() {
+      const tabs = Array.from(document.querySelectorAll('.mobile-settings-tab'));
+      const panes = Array.from(document.querySelectorAll('[data-mobile-settings-pane]'));
+      const content = document.querySelector('#settings-scroll-content');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.settingsPaneTarget;
+          tabs.forEach((item) => {
+            const selected = item === tab;
+            item.setAttribute('aria-selected', String(selected));
+            item.classList.toggle('border-sky-400', selected);
+            item.classList.toggle('bg-sky-500/20', selected);
+            item.classList.toggle('text-sky-200', selected);
+            item.classList.toggle('border-slate-700', !selected);
+            item.classList.toggle('bg-slate-900', !selected);
+            item.classList.toggle('text-slate-300', !selected);
+          });
+          panes.forEach((pane) => pane.classList.toggle('is-active', pane.dataset.mobileSettingsPane === target));
+          if (content) content.scrollTop = 0;
+        });
+      });
+    }
+
     function setupVoiceInputs() {
       const voiceButtons = Array.from(document.querySelectorAll('.voice-input-btn'));
       const SpeechRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -5357,6 +5420,7 @@
       setupFloatingDrawer(els.controlDrawer);
       setupFloatingDrawer(els.settingsDrawer);
       setupMobileSearchTabs();
+      setupMobileSettingsTabs();
       setupVoiceInputs();
 
       // 権限解除モーダル
