@@ -73,6 +73,24 @@
     .floating-drawer.drawer-collapsed > :not(.drawer-header) {
       display: none !important;
     }
+    .floating-drawer {
+      max-width: calc(100vw - 1rem);
+    }
+    .floating-drawer.is-dragging {
+      transition: none !important;
+    }
+    .mobile-search-pane {
+      display: none;
+    }
+    .mobile-search-pane.is-active {
+      display: block;
+    }
+    @media (min-width: 640px) {
+      .mobile-search-pane,
+      .mobile-search-pane.is-active {
+        display: contents;
+      }
+    }
 
     /* 実行系コマンドの統一スタイル（背景の透け具合・枠線・文字色を完全統一） */
     .btn-exec-emerald {
@@ -430,7 +448,7 @@
         <button id="open-guide-btn" type="button"
           class="glass-pill bg-slate-900/90 hover:bg-slate-800 border-slate-600/80 active:scale-95 transition px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-100 flex items-center gap-1">
           <span>📖</span>
-          <span>ガイド</span>
+          <span>使い方</span>
         </button>
 
         <button id="toggle-drawer-btn" type="button"
@@ -512,7 +530,13 @@
 
     <!-- 1 & 2 & 3 セットカード: 出発地 ＋ 目的地 ＋ 移動手段 ＋ ルート検索実行ボタン -->
     <form id="route-pair-search-form" class="ui-card space-y-4">
+      <div class="mobile-search-tabs grid grid-cols-3 gap-1 sm:hidden" role="tablist" aria-label="ルート検索の項目">
+        <button type="button" class="mobile-search-tab rounded-lg border border-sky-400 bg-sky-500/20 px-2 py-1.5 text-[10px] font-bold text-sky-200" data-search-pane-target="origin" role="tab" aria-selected="true">出発地</button>
+        <button type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="destination" role="tab" aria-selected="false">目的地</button>
+        <button type="button" class="mobile-search-tab rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[10px] font-bold text-slate-300" data-search-pane-target="mode" role="tab" aria-selected="false">移動手段</button>
+      </div>
       <!-- 1. 出発地 -->
+      <div class="mobile-search-pane is-active" data-mobile-search-pane="origin">
       <div class="pb-3 border-b border-slate-800/80">
         <div class="flex items-center justify-between mb-1.5">
           <label for="origin-search-input" class="ui-section-title">
@@ -548,8 +572,10 @@
           <ul id="origin-results-list" class="divide-y divide-slate-800 bg-slate-950 border-x border-b border-slate-700 rounded-b-xl overflow-hidden max-h-36 overflow-y-auto shadow-lg"></ul>
         </div>
       </div>
+      </div>
 
       <!-- 2. 目的地 -->
+      <div class="mobile-search-pane" data-mobile-search-pane="destination">
       <div class="pb-3 border-b border-slate-800/80">
         <div class="flex items-center justify-between mb-1.5">
           <label for="dest-search-input" class="ui-section-title">
@@ -582,8 +608,10 @@
           <ul id="search-results-list" class="divide-y divide-slate-800 bg-slate-950 border-x border-b border-slate-700 rounded-b-xl overflow-hidden max-h-40 overflow-y-auto shadow-lg"></ul>
         </div>
       </div>
+      </div>
 
       <!-- 3. 移動手段プロファイル -->
+      <div class="mobile-search-pane" data-mobile-search-pane="mode">
       <div class="pt-0.5">
         <div class="ui-section-title mb-2">
           <span class="ui-step-badge">3</span>
@@ -606,9 +634,10 @@
       <!-- ルート検索実行ボタン（実行系統一スタイル・右半分幅） -->
       <div class="flex justify-end pt-1">
         <button id="pair-search-submit-btn" type="submit"
-          class="btn-exec-emerald w-1/2 py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition">
+          class="btn-exec-emerald w-full sm:w-1/2 py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition">
           <span>ルート検索</span>
         </button>
+      </div>
       </div>
     </form>
 
@@ -641,7 +670,7 @@
   <!-- ==================== 「設定」ドロワー（AR画面ON/OFFを1番に統合） ==================== -->
   <aside id="settings-drawer"
     class="floating-drawer hidden fixed bottom-2 md:bottom-auto md:top-12 left-2 right-2 md:left-auto md:right-3 md:w-[400px] z-50 glass-panel rounded-2xl p-3.5 sm:p-4 max-h-[74dvh] md:max-h-[calc(100dvh-4.5rem)] overflow-y-auto shadow-2xl transition-all space-y-3">
-    <div class="drawer-header drawer-drag-handle flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+    <div class="drawer-header drawer-drag-handle sticky top-0 z-10 flex items-center justify-between gap-2 pb-2 border-b border-slate-800 bg-slate-950/95">
       <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-wide flex-1">アプリ設定・画面表示・音声</h3>
       <div class="flex items-center gap-1">
         <button class="drawer-collapse-btn p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition" type="button" aria-label="パネルを折りたたむ" aria-expanded="true" title="折りたたむ">
@@ -4298,32 +4327,41 @@
           );
           const li = document.createElement('li');
           li.className = isSelected
-            ? 'px-3 py-2 bg-sky-500/20 border-l-4 border-sky-400 cursor-pointer flex items-center justify-between gap-2 transition'
-            : 'px-3 py-2 hover:bg-slate-900 cursor-pointer flex items-center justify-between gap-2 transition';
-          const verifiedBadge = cand.sourceCount >= 2
-            ? `<span class="text-[8px] font-bold px-1 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0">複数確認</span>`
-            : '';
+            ? 'px-2.5 py-2 bg-sky-500/15 border-l-4 border-sky-400 transition'
+            : 'px-2.5 py-2 hover:bg-slate-900 transition';
           const selectedBadge = isSelected
             ? `<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-500/30 text-sky-200 border border-sky-400/60 shrink-0">✓ 選択中</span>`
             : '';
           const catLabel = formatCategoryLabel(cand.category);
           li.innerHTML = `
-            <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="candidate-select-btn min-w-0 flex-1 text-left" aria-label="${escapeHtml(cand.name)}を選択">
               <div class="flex items-center gap-1.5">
                 <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/40 shrink-0">${escapeHtml(catLabel)}</span>
-                ${verifiedBadge}
                 ${selectedBadge}
                 <span class="text-xs font-bold text-white truncate">${escapeHtml(cand.name)}</span>
               </div>
-              <div class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(cand.address || '')}</div>
+              </button>
+              <span class="text-[10px] font-bold text-slate-300 shrink-0">${formatDistance(cand.distMeters)}</span>
+              <button type="button" class="candidate-details-btn rounded-lg border border-slate-700 px-2 py-1 text-[9px] font-bold text-slate-300 hover:bg-slate-800 shrink-0" aria-expanded="false">詳細</button>
             </div>
-            <span class="text-[10px] font-bold text-slate-300 shrink-0">${formatDistance(cand.distMeters)}</span>
+            <div class="candidate-details hidden mt-1.5 rounded-lg border border-slate-800 bg-slate-900/80 px-2.5 py-2 text-[10px] leading-relaxed text-slate-300">
+              <div>${escapeHtml(cand.address || '住所情報はありません')}</div>
+              <div class="mt-1 text-slate-400">${cand.sourceCount >= 2 ? '複数の検索元で確認済み' : '検索元の確認数: 1'}</div>
+            </div>
           `;
-          li.addEventListener('click', () => {
+          li.querySelector('.candidate-select-btn').addEventListener('click', () => {
             const addressInput = listEl.querySelector('[data-candidate-address-input]');
             if (document.activeElement === addressInput) addressInput.blur();
             onSelect(cand);
             renderCandidateDropdown(listEl, candidates, onSelect, cand, false);
+          });
+          const detailsButton = li.querySelector('.candidate-details-btn');
+          const details = li.querySelector('.candidate-details');
+          detailsButton.addEventListener('click', () => {
+            const expanded = details.classList.toggle('hidden') === false;
+            detailsButton.setAttribute('aria-expanded', String(expanded));
+            detailsButton.textContent = expanded ? '閉じる' : '詳細';
           });
           listEl.appendChild(li);
         });
@@ -4835,6 +4873,8 @@
 
       const mod = hasUpcomingTurn ? (activeStep.modifier || 'straight') : 'straight';
       const isStepUturn = mod.includes('uturn');
+      const isStepRight = mod === 'right' || mod === 'sharp right';
+      const isStepLeft = mod === 'left' || mod === 'sharp left';
       // 上部道案内バナー（次のアクション予告：カーナビの上部ガイドと同じ役割）
       let bannerDirText = '直進';
       let bannerRotateDeg = 0;
@@ -4858,7 +4898,7 @@
       els.nextStepDist.textContent = formatDistance(distToNextTurn);
       els.nextStepDirLabel.textContent = bannerDirText;
       els.nextStepText.textContent = hasUpcomingTurn
-        ? activeStep.instruction
+        ? `${formatDistance(distToNextTurn)}先で${activeStep.instruction}`
         : `目的地「${state.destPos.name}」まで直進します`;
       els.turnIconSvg.style.transform = `rotate(${bannerRotateDeg}deg)`;
 
@@ -4876,7 +4916,10 @@
 
       // 下部ARは直近のルート進行方向だけを示し、将来の曲がりは上部バナーに任せる
       els.arMainArrowSvg.classList.remove('hidden');
-      els.arWaypointDist.textContent = `今進む向き（次の曲がり角まで ${formatDistance(distToNextTurn)}）`;
+      const nextTargetLabel = hasUpcomingTurn && mod !== 'straight'
+        ? `次の${bannerDirText}`
+        : '次の案内地点';
+      els.arWaypointDist.textContent = `今進む向き（${nextTargetLabel}まで ${formatDistance(distToNextTurn)}）`;
       els.arRelativeAngle.textContent = `(${relDirText})`;
       state.targetArrowAngle = Math.max(-65, Math.min(65, roadRelAngle));
 
@@ -5149,6 +5192,20 @@
       let startY = 0;
       let startLeft = 0;
       let startTop = 0;
+      const getViewportSize = () => ({
+        width: window.visualViewport ? window.visualViewport.width : window.innerWidth,
+        height: window.visualViewport ? window.visualViewport.height : window.innerHeight
+      });
+      const clampPosition = () => {
+        if (!drawer.style.left || !drawer.style.top) return;
+        const viewport = getViewportSize();
+        const maxLeft = Math.max(8, viewport.width - drawer.offsetWidth - 8);
+        const maxTop = Math.max(8, viewport.height - drawer.offsetHeight - 8);
+        drawer.style.left = `${Math.max(8, Math.min(maxLeft, parseFloat(drawer.style.left) || 0))}px`;
+        drawer.style.top = `${Math.max(8, Math.min(maxTop, parseFloat(drawer.style.top) || 0))}px`;
+      };
+      window.addEventListener('resize', clampPosition);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', clampPosition);
       header.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 || event.target.closest('button, input, select, a')) return;
         const rect = drawer.getBoundingClientRect();
@@ -5157,6 +5214,8 @@
         startY = event.clientY;
         startLeft = rect.left;
         startTop = rect.top;
+        drawer.classList.add('is-dragging');
+        drawer.style.width = `${rect.width}px`;
         drawer.style.left = `${rect.left}px`;
         drawer.style.top = `${rect.top}px`;
         drawer.style.right = 'auto';
@@ -5168,10 +5227,11 @@
 
       header.addEventListener('pointermove', (event) => {
         if (event.pointerId !== pointerId) return;
-        const maxLeft = Math.max(0, window.innerWidth - drawer.offsetWidth);
-        const maxTop = Math.max(0, window.innerHeight - drawer.offsetHeight);
-        const left = Math.min(maxLeft, Math.max(0, startLeft + event.clientX - startX));
-        const top = Math.min(maxTop, Math.max(0, startTop + event.clientY - startY));
+        const viewport = getViewportSize();
+        const maxLeft = Math.max(8, viewport.width - drawer.offsetWidth - 8);
+        const maxTop = Math.max(8, viewport.height - drawer.offsetHeight - 8);
+        const left = Math.min(maxLeft, Math.max(8, startLeft + event.clientX - startX));
+        const top = Math.min(maxTop, Math.max(8, startTop + event.clientY - startY));
         drawer.style.left = `${left}px`;
         drawer.style.top = `${top}px`;
       });
@@ -5179,10 +5239,32 @@
       const stopDragging = (event) => {
         if (event.pointerId !== pointerId) return;
         pointerId = null;
+        drawer.classList.remove('is-dragging');
         if (header.hasPointerCapture(event.pointerId)) header.releasePointerCapture(event.pointerId);
       };
       header.addEventListener('pointerup', stopDragging);
       header.addEventListener('pointercancel', stopDragging);
+    }
+
+    function setupMobileSearchTabs() {
+      const tabs = Array.from(document.querySelectorAll('.mobile-search-tab'));
+      const panes = Array.from(document.querySelectorAll('[data-mobile-search-pane]'));
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.searchPaneTarget;
+          tabs.forEach((item) => {
+            const selected = item === tab;
+            item.setAttribute('aria-selected', String(selected));
+            item.classList.toggle('border-sky-400', selected);
+            item.classList.toggle('bg-sky-500/20', selected);
+            item.classList.toggle('text-sky-200', selected);
+            item.classList.toggle('border-slate-700', !selected);
+            item.classList.toggle('bg-slate-900', !selected);
+            item.classList.toggle('text-slate-300', !selected);
+          });
+          panes.forEach((pane) => pane.classList.toggle('is-active', pane.dataset.mobileSearchPane === target));
+        });
+      });
     }
 
     function setupVoiceInputs() {
@@ -5274,6 +5356,7 @@
     function bindEvents() {
       setupFloatingDrawer(els.controlDrawer);
       setupFloatingDrawer(els.settingsDrawer);
+      setupMobileSearchTabs();
       setupVoiceInputs();
 
       // 権限解除モーダル
